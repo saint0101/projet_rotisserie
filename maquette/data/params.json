@@ -1,0 +1,219 @@
+{
+  "seuil_livraison_offerte": 15000,
+  "alerte_cuisine_min": 10,
+  "preparation_standard_min": 15,
+  "plafond_especes_livreur": 50000,
+  "plafond_especes_commande": 30000,
+  "horaires": [
+    {
+      "jour": "Lundi",
+      "ouvert": true,
+      "debut": "10:30",
+      "fin": "22:30"
+    },
+    {
+      "jour": "Mardi",
+      "ouvert": true,
+      "debut": "10:30",
+      "fin": "22:30"
+    },
+    {
+      "jour": "Mercredi",
+      "ouvert": true,
+      "debut": "10:30",
+      "fin": "22:30"
+    },
+    {
+      "jour": "Jeudi",
+      "ouvert": true,
+      "debut": "10:30",
+      "fin": "22:30"
+    },
+    {
+      "jour": "Vendredi",
+      "ouvert": true,
+      "debut": "10:30",
+      "fin": "22:30"
+    },
+    {
+      "jour": "Samedi",
+      "ouvert": true,
+      "debut": "10:30",
+      "fin": "22:30"
+    },
+    {
+      "jour": "Dimanche",
+      "ouvert": true,
+      "debut": "12:00",
+      "fin": "22:00"
+    }
+  ],
+  "messages_types": [
+    {
+      "id": "recu",
+      "titre": "Envoi du justificatif",
+      "texte": "Bonjour {client}, merci pour votre commande #{numero} chez Tasty Roasty ({total}). Votre justificatif : {lien}"
+    },
+    {
+      "id": "depart",
+      "titre": "Commande en route",
+      "texte": "Bonjour {client}, votre commande #{numero} est partie. Livraison prévue vers {heure}."
+    },
+    {
+      "id": "menu",
+      "titre": "Menu et zones",
+      "texte": "Bonjour ! Notre carte : {lien_menu}. Nous livrons Cocody, Riviera, Angré, Marcory, Plateau, Treichville, Yopougon. Livraison offerte dès {seuil}."
+    },
+    {
+      "id": "ferme",
+      "titre": "Hors horaires",
+      "texte": "Bonjour, nous sommes fermés. Nous ouvrons à {ouverture}. À tout à l'heure !"
+    }
+  ],
+  "motifs_echec": [
+    {
+      "id": "injoignable",
+      "label": "Client injoignable",
+      "icon": "phone-off"
+    },
+    {
+      "id": "adresse",
+      "label": "Adresse introuvable",
+      "icon": "map-pin-off"
+    },
+    {
+      "id": "refus",
+      "label": "Refus du client",
+      "icon": "thumbs-down"
+    },
+    {
+      "id": "autre",
+      "label": "Autre",
+      "icon": "circle-help"
+    }
+  ],
+  "pin_gerant_demo": "0000",
+  "pin_demo": "1234",
+  "zones": [
+    {
+      "id": "cocody",
+      "nom": "Cocody",
+      "frais": 1000,
+      "trajet_min": 15
+    },
+    {
+      "id": "riviera",
+      "nom": "Riviera",
+      "frais": 1000,
+      "trajet_min": 15
+    },
+    {
+      "id": "angre",
+      "nom": "Angré",
+      "frais": 1500,
+      "trajet_min": 20
+    },
+    {
+      "id": "plateau",
+      "nom": "Plateau",
+      "frais": 1500,
+      "trajet_min": 20
+    },
+    {
+      "id": "marcory",
+      "nom": "Marcory",
+      "frais": 1500,
+      "trajet_min": 25
+    },
+    {
+      "id": "treichville",
+      "nom": "Treichville",
+      "frais": 1500,
+      "trajet_min": 25
+    },
+    {
+      "id": "koumassi",
+      "nom": "Koumassi",
+      "frais": 2000,
+      "trajet_min": 30
+    },
+    {
+      "id": "yopougon",
+      "nom": "Yopougon",
+      "frais": 2000,
+      "trajet_min": 35
+    },
+    {
+      "id": "abobo",
+      "nom": "Abobo",
+      "frais": 2500,
+      "trajet_min": 40
+    }
+  ],
+  "motifs_remise": [
+    "Client fidèle",
+    "Retard",
+    "Erreur de commande",
+    "Geste commercial",
+    "Autre"
+  ],
+  "motifs_annulation": [
+    "Client a annulé",
+    "Doublon",
+    "Produit épuisé",
+    "Adresse hors zone",
+    "Autre"
+  ],
+  "moyens_paiement": [
+    {
+      "id": "wave",
+      "label": "Wave",
+      "icon": "smartphone",
+      "ref": true
+    },
+    {
+      "id": "orange_money",
+      "label": "Orange Money",
+      "icon": "smartphone",
+      "ref": true
+    },
+    {
+      "id": "mtn_momo",
+      "label": "MTN MoMo",
+      "icon": "smartphone",
+      "ref": true
+    },
+    {
+      "id": "moov",
+      "label": "Moov Money",
+      "icon": "smartphone",
+      "ref": true
+    },
+    {
+      "id": "carte",
+      "label": "Carte",
+      "icon": "credit-card",
+      "ref": true
+    },
+    {
+      "id": "especes",
+      "label": "Espèces",
+      "icon": "banknote",
+      "ref": false
+    },
+    {
+      "id": "plateforme",
+      "label": "Plateforme",
+      "icon": "store",
+      "ref": false
+    }
+  ],
+  "entreprise": {
+    "nom": "Tasty Roasty",
+    "raison_sociale": "LA RÔTISSERIE SARL",
+    "adresse": "Riviera 2, Abidjan, Côte d'Ivoire",
+    "telephone": "27 22 00 00 00",
+    "rccm": "CI-ABJ-2026-B-00000",
+    "ncc": "0000000 X"
+  }
+}

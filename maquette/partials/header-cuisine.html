@@ -1,0 +1,27 @@
+<!-- En-tête du rôle Cuisine (thème sombre). {% include "components/header_cuisine.html" with actif="file|epuises" %} -->
+<header class="bg-surface border-b border-line shrink-0" x-data="{ u: TR.currentUser().role === 'CUISINE' ? TR.currentUser() : { nom: 'Moussa Coulibaly', role_label: 'Chef cuisine', poste: 'Cuisine', couleur: '#842719' } }"
+        x-init="$el.querySelector('[data-tab={{actif}}]')?.setAttribute('aria-current', 'page')">
+  <div class="flex items-center gap-2 px-4 h-16 2xl:h-20">
+    <a href="{{root}}index.html" class="flex items-center gap-2 pr-3 shrink-0" aria-label="Sommaire de la maquette">
+      <img src="{{root}}assets/img/emblem-dark.svg" alt="" class="h-11 w-11 2xl:h-14 2xl:w-14">
+      <span class="font-display font-extrabold text-2xl leading-none text-ink-brand">Cuisine</span>
+    </a>
+    <nav class="flex gap-1" aria-label="Navigation cuisine">
+      <a href="{{root}}cuisine/file.html" class="nav-tab nav-tab-dark 2xl:text-xl" data-tab="file"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#chef-hat"/></svg>File de production</a>
+      <a href="{{root}}cuisine/epuises.html" class="nav-tab nav-tab-dark 2xl:text-xl" data-tab="epuises"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#ban"/></svg>Épuisés</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-3 shrink-0">
+      <span class="font-display text-3xl 2xl:text-4xl font-extrabold tabular" x-text="($store.clock.now, TR.hhmm(Date.now()))" aria-label="Heure"></span>
+      <button type="button" class="btn btn-ghost !px-3" @click="$store.net.toggle()" title="Démo : basculer le réseau"
+              :class="$store.net.online ? '!text-[#6FD08C]' : '!text-warning-500'">
+        <svg class="icon" aria-hidden="true"><use :href="TR.icon($store.net.online ? 'wifi' : 'wifi-off')"/></svg>
+        <span x-text="$store.net.online ? 'En ligne' : 'Hors ligne'"></span>
+      </button>
+      <div class="flex items-center gap-2 pl-3 border-l border-line">
+        <span class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white" :style="`background:${u.couleur}`" x-text="TR.initials(u.nom)" aria-hidden="true"></span>
+        <span class="leading-tight hidden lg:block"><b class="block text-sm" x-text="u.nom"></b><span class="text-xs text-ink-muted" x-text="u.role_label"></span></span>
+        <a href="{{root}}auth/pin.html" class="btn btn-ghost btn-icon" aria-label="Changer d'utilisateur"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#log-out"/></svg></a>
+      </div>
+    </div>
+  </div>
+</header>

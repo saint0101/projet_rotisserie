@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Ressaisie des bons papier · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 10 · Mode dégradé : ressaisie d'un bon papier avec l'heure réelle et le badge « Ressaisie » (T-60) -->
+<body class="min-h-screen flex flex-col" x-data="ressaisies()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div data-include="partials/header-operateur.html" data-arg-actif="ressaisie"></div>
+
+<main class="flex-1 w-full max-w-5xl mx-auto p-4 md:p-6 space-y-5">
+  <section class="card card-pad grid md:grid-cols-[1fr_auto] gap-5 items-center">
+    <div class="space-y-2">
+      <h1>Ressaisie des bons papier</h1>
+      <p class="text-lg">Pendant une coupure, les commandes sont notées sur le carnet de bons. Au retour, ressaisissez chaque bon avec <b>l'heure écrite dessus</b> : elles comptent dans les indicateurs du jour.</p>
+      <ol class="grid sm:grid-cols-3 gap-2 pt-2">
+        <li class="rounded-md bg-surface-2 p-3"><b class="font-display text-2xl text-ink-brand">1</b><p>Choisir le canal et l'heure réelle</p></li>
+        <li class="rounded-md bg-surface-2 p-3"><b class="font-display text-2xl text-ink-brand">2</b><p>Client et articles, comme d'habitude</p></li>
+        <li class="rounded-md bg-surface-2 p-3"><b class="font-display text-2xl text-ink-brand">3</b><p>Valider : badge « Ressaisie » ajouté</p></li>
+      </ol>
+    </div>
+    <a href="saisie.html?mode=ressaisie" class="btn btn-lg btn-cta !min-h-[72px] !text-xl"><svg class="icon w-6 h-6" aria-hidden="true"><use href="../assets/icons/sprite.svg#file-text"/></svg>Ressaisir un bon</a>
+  </section>
+
+  <section class="space-y-3" aria-labelledby="rs-t">
+    <h2 id="rs-t">Bons ressaisis aujourd'hui <span class="text-ink-muted tabular" x-text="'(' + list.length + ')'"></span></h2>
+    <div class="card overflow-hidden">
+      <table class="w-full text-left">
+        <thead class="bg-surface-2 text-sm"><tr><th class="p-3">N°</th><th class="p-3">Canal</th><th class="p-3">Client</th><th class="p-3">Heure réelle</th><th class="p-3">Ressaisie à</th><th class="p-3">Statut</th><th class="p-3 text-right">Total</th></tr></thead>
+        <tbody>
+          <template x-for="o in list" :key="o.id">
+            <tr class="border-t border-line hover:bg-surface-2 cursor-pointer" @click="location.href = 'commande.html?id=' + o.id">
+              <td class="p-3 font-display text-xl font-extrabold tabular"><a :href="'commande.html?id=' + o.id" x-text="'#' + o.id"></a></td>
+              <td class="p-3"><span data-include="partials/badge-canal.html" data-arg-canal="o.canal" data-arg-variante="soft"></span></td>
+              <td class="p-3 font-bold" x-text="o.client_nom"></td>
+              <td class="p-3 tabular font-bold" x-text="TR.hhmm(TR.sinceValidation(o))"></td>
+              <td class="p-3 tabular text-ink-muted" x-text="saisieA(o)"></td>
+              <td class="p-3"><span data-include="partials/badge-statut.html" data-arg-statut="o.statut" data-arg-variante="soft"></span></td>
+              <td class="p-3 text-right tabular font-bold" x-text="TR.fcfa(TR.orderTotal(o, d).total)"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div x-show="d && !list.length"><div data-include="partials/empty-state.html" data-arg-icone="file-text" data-arg-titre="Aucun bon ressaisi" data-arg-texte="Tant qu'il n'y a pas de coupure, rien à faire ici."></div></div>
+    </div>
+  </section>
+</main>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function ressaisies() {
+  return {
+    d: null,
+    async init() {
+      this.d = await TR.load();
+      const sent = TR.q("envoyee");
+      if (sent) { this.$store.toasts.push(`Bon ressaisi : commande #${sent} envoyée en cuisine`, "success", 5000); history.replaceState(null, "", location.pathname); }
+    },
+    get list() { return this.d ? this.d.orders.filter((o) => o.ressaisie).sort((a, b) => b.id.localeCompare(a.id)) : []; },
+    saisieA(o) {
+      const note = o.events.find((e) => e.note?.startsWith("Ressaisie à"));
+      return note ? note.note.replace("Ressaisie à ", "") : TR.hhmm(TR.sinceValidation(o) + 25 * TR.MIN);
+    },
+  };
+}
+</script>
+</body>
+</html>

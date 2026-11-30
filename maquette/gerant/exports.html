@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Exports · Gérant · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 27 · Exports (T-07, EF-58) : commandes, clients, catalogue, paiements, journal, en 1 clic.
+     Dans la maquette, les fichiers sont réellement générés avec les données fictives du jour. -->
+<body class="min-h-screen" x-data="exports()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="lg:flex">
+<div data-include="partials/nav-gerant.html" data-arg-actif="exports" data-arg-titre="Exports"></div>
+<main class="flex-1 min-w-0 p-3 sm:p-4 lg:p-6">
+<template x-if="d"><div class="space-y-5 max-w-5xl">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="flex-1 min-w-0">
+      <h1 class="text-3xl hidden lg:block">Exports</h1>
+      <p class="text-ink-muted">Vos données vous appartiennent : téléchargez-les à tout moment, dans un format ouvert.</p>
+    </div>
+    <label class="field !gap-1"><span class="label text-sm">Période</span>
+      <select class="input" x-model="periode"><option value="jour">Aujourd'hui</option><option value="semaine">Cette semaine</option><option value="mois">Ce mois</option><option value="tout">Tout l'historique</option></select></label>
+  </div>
+
+  <div class="grid sm:grid-cols-2 gap-4">
+    <template x-for="e in jeux" :key="e.id">
+      <article class="card card-pad flex flex-col gap-3">
+        <div class="flex items-start gap-3">
+          <span class="w-12 h-12 rounded-lg bg-primary-50 text-primary-700 flex items-center justify-center shrink-0"><svg class="icon w-6 h-6" aria-hidden="true"><use :href="TR.icon(e.icon)"/></svg></span>
+          <div class="flex-1 min-w-0">
+            <h2 class="text-xl" x-text="e.titre"></h2>
+            <p class="text-sm text-ink-muted" x-text="e.desc"></p>
+          </div>
+          <span class="badge bg-surface-2 !text-ink tabular" x-text="e.rows().length + ' lignes'"></span>
+        </div>
+        <p class="text-xs text-ink-muted" x-text="'Colonnes : ' + e.cols.join(', ')"></p>
+        <div class="grid grid-cols-2 gap-2 mt-auto">
+          <button type="button" class="btn btn-secondary" @click="telecharger(e, 'csv')"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#download"/></svg>CSV</button>
+          <button type="button" class="btn btn-primary" @click="telecharger(e, 'excel')"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#file-down"/></svg>Excel</button>
+        </div>
+      </article>
+    </template>
+  </div>
+  <p class="hint">CSV : séparateur virgule, UTF-8. Excel : séparateur point-virgule, s'ouvre directement dans Excel en français. Montants en FCFA, heures d'Abidjan.
+    <span x-show="periode !== 'jour'">Maquette : seules les données du jour existent.</span></p>
+
+  <section class="card overflow-hidden" aria-labelledby="h-t" x-show="historique.length">
+    <h2 id="h-t" class="text-xl px-5 pt-5 pb-2">Derniers exports</h2>
+    <ul class="divide-y divide-line">
+      <template x-for="(h, i) in historique" :key="i">
+        <li class="flex items-center gap-3 px-5 py-3"><svg class="icon text-success-700" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-check"/></svg>
+          <span class="flex-1" x-text="h.fichier"></span><span class="text-sm text-ink-muted tabular" x-text="TR.hhmm(h.ts) + ' · ' + h.n + ' lignes'"></span></li>
+      </template>
+    </ul>
+  </section>
+</div></template>
+</main>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function exports() {
+  return {
+    d: null, periode: "jour", historique: TR.ls.get("exports", []), audit: [],
+    async init() {
+      const d = await TR.load();
+      const a = TR.ls.get("anchor") || Date.now();
+      this.audit = [...(await TR.json("data/audit.json")).map((e) => ({ ...e, ts: a - e.min_ago * TR.MIN })), ...TR.ls.get("audit", [])];
+      this.d = d;
+    },
+    moy(id) { return this.d.params.moyens_paiement.find((m) => m.id === id)?.label || ""; },
+    get jeux() {
+      const d = this.d, date = (ts) => (ts ? new Date(ts).toLocaleDateString("fr-FR") + " " + TR.hhmm(ts) : "");
+      return [
+        { id: "commandes", titre: "Commandes", icon: "receipt", desc: "Une ligne par commande, avec statut, canal, total et horaires.",
+          cols: ["numero", "date_validation", "canal", "mode", "statut", "client", "telephone", "zone", "articles", "frais", "remise", "total", "paiement", "statut_paiement", "livreur", "livree_a", "ressaisie"],
+          rows: () => d.orders.filter((o) => o.statut !== "brouillon").map((o) => { const t = TR.orderTotal(o, d); return [o.id, date(TR.sinceValidation(o)), TR.ch(o.canal).label, o.mode, TR.st(o.statut).label, o.client_nom, o.telephone || "", d.zones[o.zone]?.nom || "", t.articles, t.frais, t.remise, t.total, this.moy(o.paiement.moyen), TR.PAY_ST[o.paiement.statut], o.livreur || "", date(TR.evTs(o, "livree")), o.ressaisie ? "oui" : "non"]; }) },
+        { id: "lignes", titre: "Lignes de commande", icon: "list-filter", desc: "Détail des articles vendus, pour les analyses produit.",
+          cols: ["numero", "canal", "produit", "options", "quantite", "prix_unitaire", "montant"],
+          rows: () => d.orders.filter((o) => o.statut !== "brouillon").flatMap((o) => o.lignes.map((l) => [o.id, TR.ch(o.canal).label, l.nom, l.options_label, l.qte, l.prix, l.prix * l.qte])) },
+        { id: "clients", titre: "Clients", icon: "users", desc: "Coordonnées, quartier, nombre de commandes et consentement daté.",
+          cols: ["id", "nom", "telephones", "quartier", "repere", "commandes", "consentement"],
+          rows: () => d.clients.map((c) => [c.id, c.nom, c.telephones.join(" / "), c.quartier, c.repere, c.nb_commandes, c.consentement || ""]) },
+        { id: "catalogue", titre: "Catalogue", icon: "utensils", desc: "Produits, catégories et prix direct / Yango / Glovo.",
+          cols: ["id", "nom", "categorie", "prix_direct", "prix_yango", "prix_glovo", "disponible"],
+          rows: () => d.produitsList.map((p) => [p.id, p.nom, p.categorie, p.prix.direct, p.prix.yango, p.prix.glovo, p.epuise ? "épuisé" : "oui"]) },
+        { id: "paiements", titre: "Paiements", icon: "wallet", desc: "Encaissements par moyen, avec référence de transaction.",
+          cols: ["numero", "moyen", "reference", "montant", "recu", "fne"],
+          rows: () => d.orders.filter((o) => o.paiement.statut === "paye").map((o) => [o.id, this.moy(o.paiement.moyen), o.paiement.ref || "", TR.orderTotal(o, d).total, o.recu_no ? String(o.recu_no).padStart(6, "0") : "", o.fne || ""]) },
+        { id: "audit", titre: "Journal d'audit", icon: "history", desc: "Toutes les actions sensibles, avec valeur avant et après.",
+          cols: ["date", "auteur", "poste", "action", "objet", "avant", "apres"],
+          rows: () => this.audit.map((e) => [date(e.ts), e.auteur, e.poste, e.action, e.objet, e.avant, e.apres]) },
+      ];
+    },
+    telecharger(e, fmt) {
+      const sep = fmt === "csv" ? "," : ";";
+      const esc = (v) => { const s = String(v ?? ""); return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+      const rows = e.rows();
+      const txt = "﻿" + [e.cols, ...rows].map((r) => r.map(esc).join(sep)).join("\r\n");
+      const fichier = `tasty-roasty_${e.id}_${new Date().toISOString().slice(0, 10)}${fmt === "excel" ? "_excel" : ""}.csv`;
+      Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" })), download: fichier }).click();
+      this.historique = [{ fichier, ts: Date.now(), n: rows.length }, ...this.historique].slice(0, 5);
+      TR.ls.set("exports", this.historique);
+      this.$store.toasts.push(`${fichier} téléchargé`, "success");
+    },
+  };
+}
+</script>
+</body>
+</html>

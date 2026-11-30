@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Django
+/src/staticfiles/
+/media/
+/src/static/dist/
+
+# Node
+node_modules/
+
+# OS / éditeurs
+.DS_Store
+.idea/
+.vscode/
+
+# Maquette : artefacts lourds régénérables
+maquette/.venv/
+maquette/screenshots/
+maquette/screenshots.zip
+maquette/*.pptx
+maquette/tools/presentation/node_modules/

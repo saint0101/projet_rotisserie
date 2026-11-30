@@ -1,0 +1,27 @@
+<!-- En-tête du rôle Opérateur. {% include "components/header_operateur.html" with actif="saisie|suivi|recus|ressaisie" %} -->
+<header class="bg-surface border-b border-line shrink-0" x-data="{ u: TR.currentUser() }" x-init="$el.querySelector('[data-tab={{actif}}]')?.setAttribute('aria-current', 'page')">
+  <div class="flex items-center gap-1 px-3 h-16">
+    <a href="{{root}}index.html" class="flex items-center gap-2 pr-2 shrink-0" aria-label="Sommaire de la maquette">
+      <img src="{{root}}assets/img/emblem.svg" alt="" class="h-11 w-11">
+      <span class="font-display font-extrabold text-xl leading-none text-ink-brand hidden 2xl:inline">Tasty Roasty</span>
+    </a>
+    <nav class="flex gap-1 min-w-0" aria-label="Navigation opérateur">
+      <a href="{{root}}operateur/saisie.html" class="nav-tab" data-tab="saisie"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#plus"/></svg>Nouvelle commande</a>
+      <a href="{{root}}operateur/suivi.html" class="nav-tab" data-tab="suivi"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#list-filter"/></svg>Suivi</a>
+      <a href="{{root}}operateur/justificatif.html" class="nav-tab" data-tab="recus"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#receipt"/></svg>Reçus</a>
+      <a href="{{root}}operateur/ressaisie.html" class="nav-tab" data-tab="ressaisie"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#file-text"/></svg>Ressaisie</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-2 shrink-0">
+      <button type="button" class="btn btn-ghost !px-3" @click="$store.net.toggle()" :title="'Démo : basculer le réseau'"
+              :class="$store.net.online ? '!text-success-700' : '!text-warning-700'">
+        <svg class="icon" aria-hidden="true"><use :href="TR.icon($store.net.online ? 'wifi' : 'wifi-off')"/></svg>
+        <span class="hidden lg:inline" x-text="$store.net.online ? 'En ligne' : 'Hors ligne'"></span>
+      </button>
+      <div class="flex items-center gap-2 pl-2 border-l border-line">
+        <span class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white" :style="`background:${u.couleur}`" x-text="TR.initials(u.nom)" aria-hidden="true"></span>
+        <span class="leading-tight hidden md:block"><b class="block text-sm" x-text="u.nom"></b><span class="text-xs text-ink-muted" x-text="u.role_label + ' · ' + u.poste"></span></span>
+        <a href="{{root}}auth/pin.html" class="btn btn-ghost btn-icon" aria-label="Changer d'utilisateur"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#log-out"/></svg></a>
+      </div>
+    </div>
+  </div>
+</header>

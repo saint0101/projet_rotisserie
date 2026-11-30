@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Suivi des commandes · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 6 · Suivi des commandes du jour : colonnes par statut, filtres canal, recherche, « Prête » sonore (T-27, T-31)
+     États de démo : ?etat=vide | chargement | erreur -->
+<body class="h-screen overflow-hidden flex flex-col" x-data="suivi()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div data-include="partials/header-operateur.html" data-arg-actif="suivi"></div>
+<div data-include="partials/offline-banner.html" data-arg-detail="· les statuts se mettront à jour au retour du réseau"></div>
+
+<!-- Barre d'outils -->
+<div class="shrink-0 flex flex-wrap items-center gap-2 px-3 pt-3">
+  <div class="relative w-60">
+    <svg class="icon absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden="true"><use href="../assets/icons/sprite.svg#search"/></svg>
+    <input class="input !pl-10" type="search" placeholder="N°, nom, téléphone" x-model="q" aria-label="Rechercher une commande">
+  </div>
+  <div class="flex gap-1.5" role="group" aria-label="Filtrer par canal">
+    <button type="button" class="choice !px-3" :aria-pressed="!canal" @click="canal = null">Tous</button>
+    <template x-for="(c, k) in TR.CH" :key="k">
+      <button type="button" class="choice !px-3" :aria-pressed="canal === k" @click="canal = canal === k ? null : k" :aria-label="'Canal ' + c.label">
+        <svg class="icon" aria-hidden="true"><use :href="TR.icon(c.icon)"/></svg><span class="hidden 2xl:inline" x-text="c.label"></span>
+      </button>
+    </template>
+  </div>
+  <div class="ml-auto flex gap-1.5">
+    <div class="flex rounded-md border-2 border-line overflow-hidden" role="group" aria-label="Vue">
+      <button type="button" class="px-4 min-h-tap font-bold" :class="vue === 'cours' ? 'bg-primary-700 text-white' : 'bg-surface'" @click="vue = 'cours'">En cours</button>
+      <button type="button" class="px-4 min-h-tap font-bold" :class="vue === 'fini' ? 'bg-primary-700 text-white' : 'bg-surface'" @click="vue = 'fini'">Terminées</button>
+    </div>
+    <button type="button" class="btn btn-secondary btn-icon" :aria-pressed="son" @click="son = !son; son && TR.ding()" :aria-label="son ? 'Couper le son' : 'Activer le son'">
+      <svg class="icon" aria-hidden="true"><use :href="TR.icon(son ? 'volume-2' : 'bell')"/></svg>
+    </button>
+    <button type="button" class="btn btn-ghost border-2 border-dashed border-line" @click="simulerPrete()" title="Démo : la cuisine termine une commande">
+      <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#bell-ring"/></svg>Démo « Prête »
+    </button>
+  </div>
+</div>
+
+<main class="flex-1 min-h-0 p-3">
+  <!-- Chargement -->
+  <div x-show="etat === 'chargement'" class="grid grid-cols-4 gap-3 h-full" aria-busy="true" aria-label="Chargement">
+    <template x-for="i in 4" :key="i"><div class="space-y-3"><div class="skeleton h-10"></div><div class="skeleton h-36"></div><div class="skeleton h-36"></div></div></template>
+  </div>
+  <div x-show="etat === 'erreur'" x-cloak class="card max-w-xl mx-auto mt-10"><div data-include="partials/error-state.html" data-arg-quoi="les commandes"></div></div>
+  <div x-show="ready && !orders.length" x-cloak class="card max-w-xl mx-auto mt-10">
+    <div data-include="partials/empty-state.html" data-arg-icone="inbox" data-arg-titre="Aucune commande aujourd'hui" data-arg-texte="Les commandes validées apparaîtront ici en temps réel."></div>
+  </div>
+
+  <!-- Colonnes par statut -->
+  <div x-show="ready && orders.length && vue === 'cours'" class="grid grid-cols-4 gap-3 h-full">
+    <template x-for="col in cols" :key="col.k">
+      <section class="flex flex-col min-h-0 rounded-lg bg-surface-3/60 p-2" :aria-label="col.titre">
+        <header class="flex items-center gap-2 px-1 pb-2">
+          <span data-include="partials/badge-statut.html" data-arg-statut="col.k" data-arg-variante="solid"></span>
+          <span class="text-sm text-ink-muted" x-text="col.aide"></span>
+          <span class="ml-auto font-display text-2xl font-extrabold tabular" x-text="list(col.k).length"></span>
+        </header>
+        <div class="flex-1 overflow-y-auto space-y-2 pr-0.5">
+          <template x-for="o in list(col.k)" :key="o.id">
+            <div data-include="partials/order-card.html" data-arg-o="o"></div>
+          </template>
+          <p x-show="!list(col.k).length" class="text-center text-ink-muted py-6">Aucune</p>
+        </div>
+      </section>
+    </template>
+  </div>
+
+  <!-- Terminées -->
+  <div x-show="ready && orders.length && vue === 'fini'" x-cloak class="h-full overflow-y-auto">
+    <div class="grid grid-cols-3 gap-3">
+      <template x-for="o in finies" :key="o.id">
+        <div class="space-y-1">
+          <span data-include="partials/badge-statut.html" data-arg-statut="o.statut" data-arg-variante="soft"></span>
+          <div data-include="partials/order-card.html" data-arg-o="o"></div>
+        </div>
+      </template>
+    </div>
+  </div>
+</main>
+
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function suivi() {
+  return {
+    d: null, all: [], ready: false, etat: TR.q("etat") || "", q: "", canal: null, vue: "cours", son: TR.ls.get("son", true),
+    cols: [
+      { k: "validee", titre: "Nouvelles", aide: "" },
+      { k: "en_preparation", titre: "En préparation", aide: "" },
+      { k: "prete", titre: "Prêtes", aide: "à remettre" },
+      { k: "partie", titre: "En livraison", aide: "" },
+    ],
+    async init() {
+      if (this.etat === "chargement" || this.etat === "erreur") return;
+      this.d = await TR.load();
+      this.$store.clock.alerteMin = this.d.params.alerte_cuisine_min;
+      this.all = this.etat === "vide" ? [] : this.d.orders.map((o) => ({ ...o, _total: TR.orderTotal(o, this.d).total }));
+      this.ready = true;
+      this.$watch("son", (v) => TR.ls.set("son", v));
+      // Autre onglet (écran cuisine) : une commande passe « Prête » → notification (T-27)
+      addEventListener("storage", (e) => { if (/(patches|orders)$/.test(e.key || "")) this.sync(); });
+      // Démo : une commande sort de cuisine 20 s après l'ouverture de l'écran
+      if (!this.etat && !TR.q("calme")) setTimeout(() => this.simulerPrete(), 20000);
+    },
+    get orders() {
+      const q = this.q.trim().toLowerCase().replace(/\s/g, "");
+      return this.all.filter((o) => (!this.canal || o.canal === this.canal) &&
+        (!q || o.id.includes(q) || (o.client_nom || "").toLowerCase().replace(/\s/g, "").includes(q) || (o.telephone || "").includes(q) || (o.ref_plateforme || "").toLowerCase().includes(q)));
+    },
+    list(k) { return this.orders.filter((o) => o.statut === k).sort((a, b) => TR.sinceValidation(a) - TR.sinceValidation(b)); },
+    get finies() { return this.orders.filter((o) => ["livree", "echec", "annulee"].includes(o.statut)).sort((a, b) => b.id.localeCompare(a.id)); },
+    notifyPrete(o) {
+      this.$store.clock.flash = o.id;
+      setTimeout(() => (this.$store.clock.flash = null), 6000);
+      if (this.son) TR.ding();
+      this.$store.toasts.push(`Commande #${o.id} prête · ${o.client_nom}`, "info", 6000, { href: `commande.html?id=${o.id}`, label: "Ouvrir" });
+    },
+    simulerPrete() {
+      const o = this.list("en_preparation")[0] || this.all.filter((x) => x.statut === "en_preparation")[0];
+      if (!o) { this.$store.toasts.push("Aucune commande en préparation", "warning"); return; }
+      const src = this.d.orders.find((x) => x.id === o.id);
+      TR.setStatus(src, "prete", { auteur: "Moussa Coulibaly", poste: "Cuisine" });
+      Object.assign(o, { statut: "prete", events: src.events });
+      this.notifyPrete(o);
+    },
+    sync() {
+      const { nouvelles, changees } = TR.refresh(this.d);
+      nouvelles.forEach((o) => this.all.push({ ...o, _total: TR.orderTotal(o, this.d).total }));
+      changees.forEach(([src]) => {
+        const o = this.all.find((x) => x.id === src.id);
+        if (!o) return;
+        const was = o.statut;
+        Object.assign(o, { statut: src.statut, events: src.events, paiement: src.paiement, livreur: src.livreur });
+        if (src.statut === "prete" && was !== "prete") this.notifyPrete(o);
+        // Retour du livreur (T-34, T-35)
+        if (src.statut === "livree" && was !== "livree") this.$store.toasts.push(`#${o.id} livrée · ${src.livreur}`, "success", 5000);
+        if (src.statut === "echec" && was !== "echec") {
+          if (this.son) TR.ding();
+          const m = [...src.events].reverse().find((e) => e.statut === "echec")?.motif;
+          this.$store.toasts.push(`Échec de livraison #${o.id} · ${m} · rappeler ${o.client_nom}`, "danger", 9000, { href: `commande.html?id=${o.id}`, label: "Ouvrir" });
+        }
+      });
+    },
+  };
+}
+</script>
+</body>
+</html>

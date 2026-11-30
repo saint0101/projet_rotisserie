@@ -1,0 +1,4 @@
+<!-- État d'une ligne de rapprochement : ok | ecart | a_saisir. {% include "components/badge_rappro.html" with e=ligne.etat %} -->
+<span class="badge" :class="{ ok: 'bg-success-100 text-success-700', ecart: 'bg-danger-100 text-danger-700', a_saisir: 'bg-neutral-100 text-ink-muted' }[{{e}}]">
+  <svg class="icon" aria-hidden="true"><use :href="TR.icon({ ok: 'circle-check', ecart: 'triangle-alert', a_saisir: 'pencil-line' }[{{e}}])"/></svg>
+  <span x-text="{ ok: 'Conforme', ecart: 'Écart', a_saisir: 'À saisir' }[{{e}}]"></span></span>

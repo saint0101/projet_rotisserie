@@ -1,0 +1,51 @@
+<!-- Navigation du gérant : barre latérale (PC) et tiroir (smartphone). {% include "components/nav_gerant.html" with actif="live" titre="Opérations en direct" %} -->
+<div x-data="{ open: false }" class="contents" x-init="$el.querySelectorAll('[data-tab={{actif}}]').forEach((a) => a.setAttribute('aria-current', 'page'))">
+  <!-- Barre mobile -->
+  <header class="lg:hidden sticky top-0 z-30 bg-primary-700 text-white flex items-center gap-2 px-2 h-16 shrink-0">
+    <button type="button" class="btn btn-icon !text-white hover:!bg-primary-800" @click="open = true" aria-label="Ouvrir le menu" :aria-expanded="open"><svg class="icon w-7 h-7" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#menu"/></svg></button>
+    <img src="{{root}}assets/img/emblem-dark.svg" alt="" class="h-9 w-9">
+    <p class="flex-1 min-w-0 font-display font-extrabold text-lg truncate">{{titre}}</p>
+    <span class="w-10 h-10 rounded-full bg-neutral-800 flex items-center justify-center font-bold text-sm mr-1" aria-label="Akissi Bamba, gérante">AB</span>
+  </header>
+  <div class="lg:hidden fixed inset-0 z-40 bg-neutral-950/60" x-show="open" x-cloak x-transition.opacity @click="open = false"></div>
+
+  <!-- Barre latérale -->
+  <aside class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 lg:w-64 shrink-0 bg-surface border-r border-line flex flex-col transition-transform lg:translate-x-0"
+         :class="open ? 'translate-x-0 shadow-lg' : '-translate-x-full'" aria-label="Menu gérant" @keydown.escape.window="open = false">
+    <div class="flex items-center gap-2 px-4 h-16 border-b border-line shrink-0">
+      <a href="{{root}}index.html" class="flex items-center gap-2 flex-1" aria-label="Sommaire de la maquette">
+        <img src="{{root}}assets/img/emblem.svg" alt="" class="h-10 w-10">
+        <span class="leading-tight"><b class="font-display text-lg text-ink-brand block">Tasty Roasty</b><span class="text-xs text-ink-muted">Espace gérant</span></span>
+      </a>
+      <button type="button" class="lg:hidden btn btn-ghost btn-icon" @click="open = false" aria-label="Fermer le menu"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#x"/></svg></button>
+    </div>
+    <nav class="flex-1 overflow-y-auto p-2 space-y-4 text-base">
+      <div>
+        <p class="px-3 pb-1 text-xs font-bold text-ink-muted">Pilotage</p>
+        <a href="{{root}}gerant/live.html" data-tab="live" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#bell-ring"/></svg>En direct</a>
+        <a href="{{root}}gerant/journee.html" data-tab="journee" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#chart-column"/></svg>Journée</a>
+        <a href="{{root}}gerant/rapprochement.html" data-tab="rapprochement" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#repeat"/></svg>Rapprochement</a>
+        <a href="{{root}}gerant/caisses.html" data-tab="caisses" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#wallet"/></svg>Caisses livreurs</a>
+      </div>
+      <div>
+        <p class="px-3 pb-1 text-xs font-bold text-ink-muted">Gestion</p>
+        <a href="{{root}}gerant/catalogue.html" data-tab="catalogue" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#utensils"/></svg>Catalogue</a>
+        <a href="{{root}}gerant/clients.html" data-tab="clients" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#users"/></svg>Clients</a>
+        <a href="{{root}}gerant/parametres.html" data-tab="parametres" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#settings"/></svg>Paramètres</a>
+        <a href="{{root}}gerant/utilisateurs.html" data-tab="utilisateurs" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#shield"/></svg>Utilisateurs</a>
+        <a href="{{root}}gerant/audit.html" data-tab="audit" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#history"/></svg>Journal d'audit</a>
+        <a href="{{root}}gerant/exports.html" data-tab="exports" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#file-down"/></svg>Exports</a>
+      </div>
+      <div>
+        <p class="px-3 pb-1 text-xs font-bold text-ink-muted">Postes</p>
+        <a href="{{root}}operateur/suivi.html" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#store"/></svg>Caisse</a>
+        <a href="{{root}}cuisine/file.html" class="nav-side"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#chef-hat"/></svg>Cuisine</a>
+      </div>
+    </nav>
+    <div class="flex items-center gap-2 p-3 border-t border-line">
+      <span class="w-10 h-10 rounded-full bg-neutral-800 text-white flex items-center justify-center font-bold text-sm" aria-hidden="true">AB</span>
+      <span class="flex-1 leading-tight"><b class="block text-sm">Akissi Bamba</b><span class="text-xs text-ink-muted">Gérante · 2FA active</span></span>
+      <a href="{{root}}auth/gerant.html" class="btn btn-ghost btn-icon" aria-label="Se déconnecter"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#log-out"/></svg></a>
+    </div>
+  </aside>
+</div>

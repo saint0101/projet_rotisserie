@@ -1,0 +1,400 @@
+[
+  {
+    "lot": "Lot B1 · Authentification + Opérateur",
+    "device": "Tablette 1280×800 / PC / mobile",
+    "screens": [
+      {
+        "n": 1,
+        "title": "Choix utilisateur + pavé PIN",
+        "href": "auth/pin.html",
+        "tasks": "T-04, T-08",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Pavé PIN",
+            "href": "auth/pin.html?user=awa"
+          },
+          {
+            "label": "Verrouillé",
+            "href": "auth/pin.html?user=didier"
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "title": "Connexion gérant + 2FA",
+        "href": "auth/gerant.html",
+        "tasks": "T-08",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Code 2FA",
+            "href": "auth/gerant.html?etape=2fa"
+          }
+        ]
+      },
+      {
+        "n": 3,
+        "title": "Saisie multicanal (écran clé)",
+        "href": "operateur/saisie.html",
+        "tasks": "T-13 à T-20",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Exemple rempli",
+            "href": "operateur/saisie.html#demo"
+          },
+          {
+            "label": "Options",
+            "href": "operateur/saisie.html#options"
+          },
+          {
+            "label": "Chargement",
+            "href": "operateur/saisie.html?etat=chargement"
+          },
+          {
+            "label": "Erreur",
+            "href": "operateur/saisie.html?etat=erreur"
+          }
+        ]
+      },
+      {
+        "n": 4,
+        "title": "Modale de remise + PIN gérant",
+        "href": "operateur/saisie.html#remise",
+        "tasks": "T-18",
+        "ready": true,
+        "variantes": []
+      },
+      {
+        "n": 5,
+        "title": "Récapitulatif et validation",
+        "href": "operateur/recap.html",
+        "tasks": "T-22",
+        "ready": true,
+        "variantes": []
+      },
+      {
+        "n": 6,
+        "title": "Suivi des commandes du jour",
+        "href": "operateur/suivi.html",
+        "tasks": "T-27, T-31",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Terminées / vide",
+            "href": "operateur/suivi.html?etat=vide"
+          },
+          {
+            "label": "Chargement",
+            "href": "operateur/suivi.html?etat=chargement"
+          },
+          {
+            "label": "Erreur",
+            "href": "operateur/suivi.html?etat=erreur"
+          }
+        ]
+      },
+      {
+        "n": 7,
+        "title": "Détail commande / annulation",
+        "href": "operateur/commande.html?id=045",
+        "tasks": "T-23",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Annulation bloquée",
+            "href": "operateur/commande.html?id=044#annuler"
+          },
+          {
+            "label": "Annulation libre",
+            "href": "operateur/commande.html?id=047#annuler"
+          }
+        ]
+      },
+      {
+        "n": 8,
+        "title": "Paiement et encaissement",
+        "href": "operateur/paiement.html?id=042",
+        "tasks": "T-38, T-39",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Référence en double",
+            "href": "operateur/paiement.html?id=046#doublon"
+          },
+          {
+            "label": "Déjà payé",
+            "href": "operateur/paiement.html?id=040"
+          }
+        ]
+      },
+      {
+        "n": 9,
+        "title": "Justificatif + WhatsApp + RNE/FNE",
+        "href": "operateur/justificatif.html",
+        "tasks": "T-43 à T-45",
+        "ready": true,
+        "variantes": []
+      },
+      {
+        "n": 10,
+        "title": "Mode dégradé (ressaisie papier)",
+        "href": "operateur/ressaisie.html",
+        "tasks": "T-60",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Saisie d'un bon",
+            "href": "operateur/saisie.html?mode=ressaisie"
+          }
+        ]
+      },
+      {
+        "n": 11,
+        "title": "Bannière réseau faible",
+        "href": "operateur/saisie.html#horsligne",
+        "tasks": "T-24",
+        "ready": true,
+        "variantes": []
+      }
+    ]
+  },
+  {
+    "lot": "Lot B2 · Cuisine (thème sombre)",
+    "device": "TV 1920×1080 / tablette",
+    "screens": [
+      {
+        "n": 12,
+        "title": "File de production",
+        "href": "cuisine/file.html?calme=1",
+        "tasks": "T-26 à T-29",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "TV 1920",
+            "href": "cuisine/file.html"
+          },
+          {
+            "label": "Vide",
+            "href": "cuisine/file.html?etat=vide"
+          },
+          {
+            "label": "Chargement",
+            "href": "cuisine/file.html?etat=chargement"
+          }
+        ]
+      },
+      {
+        "n": 13,
+        "title": "Produits épuisés",
+        "href": "cuisine/epuises.html",
+        "tasks": "T-10",
+        "ready": true,
+        "variantes": []
+      }
+    ]
+  },
+  {
+    "lot": "Lot B3 · Livreur",
+    "device": "Smartphone 390×844",
+    "screens": [
+      {
+        "n": 14,
+        "title": "Mes courses",
+        "href": "livreur/courses.html?calme=1",
+        "tasks": "T-34",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Vide",
+            "href": "livreur/courses.html?etat=vide"
+          },
+          {
+            "label": "Chargement",
+            "href": "livreur/courses.html?etat=chargement"
+          }
+        ]
+      },
+      {
+        "n": 15,
+        "title": "Détail d'une course",
+        "href": "livreur/course.html",
+        "tasks": "T-34",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Prête à partir",
+            "href": "livreur/course.html?id=042"
+          },
+          {
+            "label": "Encaissement",
+            "href": "livreur/course.html?id=039#encaisser"
+          }
+        ]
+      },
+      {
+        "n": 16,
+        "title": "Échec de livraison",
+        "href": "livreur/echec.html",
+        "tasks": "T-35",
+        "ready": true,
+        "variantes": []
+      },
+      {
+        "n": 17,
+        "title": "Ma caisse",
+        "href": "livreur/caisse.html",
+        "tasks": "T-36",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Plafond dépassé",
+            "href": "livreur/caisse.html?plafond=10000"
+          },
+          {
+            "label": "Clôture",
+            "href": "livreur/caisse.html#cloture"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lot": "Lot B4 · Gérant",
+    "device": "PC 1440 · smartphone (18, 19)",
+    "screens": [
+      {
+        "n": 18,
+        "title": "Tableau de bord live",
+        "href": "gerant/live.html",
+        "tasks": "T-48",
+        "ready": true,
+        "variantes": []
+      },
+      {
+        "n": 19,
+        "title": "Journée KPI-01 à KPI-15",
+        "href": "gerant/journee.html",
+        "tasks": "T-48",
+        "ready": true,
+        "variantes": []
+      },
+      {
+        "n": 20,
+        "title": "Rapprochement plateformes",
+        "href": "gerant/rapprochement.html",
+        "tasks": "T-49",
+        "ready": true,
+        "variantes": []
+      },
+      {
+        "n": 21,
+        "title": "Catalogue",
+        "href": "gerant/catalogue.html",
+        "tasks": "T-09 à T-11",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Nouveau produit",
+            "href": "gerant/catalogue.html?nouveau=1"
+          }
+        ]
+      },
+      {
+        "n": 22,
+        "title": "Clients",
+        "href": "gerant/clients.html",
+        "tasks": "T-14",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Fiche Aya Kouassi",
+            "href": "gerant/clients.html?id=1"
+          }
+        ]
+      },
+      {
+        "n": 23,
+        "title": "Paramètres métier",
+        "href": "gerant/parametres.html",
+        "tasks": "T-05",
+        "ready": true,
+        "variantes": []
+      },
+      {
+        "n": 24,
+        "title": "Utilisateurs et rôles",
+        "href": "gerant/utilisateurs.html",
+        "tasks": "T-04",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Création",
+            "href": "gerant/utilisateurs.html#nouveau"
+          }
+        ]
+      },
+      {
+        "n": 25,
+        "title": "Journal d'audit",
+        "href": "gerant/audit.html",
+        "tasks": "T-06",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "Filtre paiements",
+            "href": "gerant/audit.html?action=paiement"
+          }
+        ]
+      },
+      {
+        "n": 26,
+        "title": "Clôture caisses livreurs",
+        "href": "gerant/caisses.html",
+        "tasks": "T-36",
+        "ready": true,
+        "variantes": []
+      },
+      {
+        "n": 27,
+        "title": "Exports CSV / Excel",
+        "href": "gerant/exports.html",
+        "tasks": "T-07",
+        "ready": true,
+        "variantes": []
+      }
+    ]
+  },
+  {
+    "lot": "Lot B5 · Public",
+    "device": "Web + impression A5 / ticket",
+    "screens": [
+      {
+        "n": 28,
+        "title": "Justificatif client",
+        "href": "public/recu.html",
+        "tasks": "T-43",
+        "ready": true,
+        "variantes": [
+          {
+            "label": "FNE en attente",
+            "href": "public/recu.html?id=040"
+          },
+          {
+            "label": "Format A5",
+            "href": "public/recu.html?id=031&format=a5"
+          },
+          {
+            "label": "Pas encore payée",
+            "href": "public/recu.html?id=045"
+          },
+          {
+            "label": "Lien invalide",
+            "href": "public/recu.html?id=999"
+          }
+        ]
+      }
+    ]
+  }
+]

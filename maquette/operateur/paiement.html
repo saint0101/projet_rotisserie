@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Encaissement · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 8 · Paiement et encaissement : moyen, référence obligatoire et unique, à payer / payé (T-38, T-39) · ?id=042 -->
+<body class="min-h-screen flex flex-col" x-data="paiement()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div data-include="partials/header-operateur.html" data-arg-actif="suivi"></div>
+<div data-include="partials/offline-banner.html"></div>
+
+<main class="flex-1 w-full max-w-5xl mx-auto p-4 md:p-6" x-show="o">
+  <a :href="'commande.html?id=' + o?.id" class="btn btn-ghost -ml-3 mb-2"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#arrow-left"/></svg>Commande <span x-text="'#' + o?.id"></span></a>
+  <template x-if="o">
+    <div class="grid md:grid-cols-[1fr_340px] gap-4 items-start">
+      <section class="card card-pad space-y-5" aria-labelledby="pay-t">
+        <div class="flex items-center gap-3">
+          <h1 id="pay-t" class="flex-1">Encaissement</h1>
+          <span data-include="partials/badge-paiement.html" data-arg-p="o.paiement"></span>
+        </div>
+
+        <template x-if="o.paiement.statut === 'paye'">
+          <div class="rounded-lg bg-success-50 p-5 space-y-2 text-success-700">
+            <p class="text-2xl font-display font-extrabold flex items-center gap-2"><svg class="icon w-8 h-8" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-check"/></svg>Payé</p>
+            <p class="text-lg"><span x-text="label(o.paiement.moyen)"></span><span class="tabular" x-show="o.paiement.ref" x-text="' · ' + o.paiement.ref"></span></p>
+            <a :href="'justificatif.html?id=' + o.id" class="btn btn-lg btn-primary"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#receipt"/></svg>Voir le justificatif</a>
+          </div>
+        </template>
+
+        <div x-show="o.paiement.statut !== 'paye'" class="space-y-5">
+          <div class="field">
+            <span class="label text-base">Moyen de paiement</span>
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2" role="radiogroup" aria-label="Moyen de paiement">
+              <template x-for="m in moyens" :key="m.id">
+                <button type="button" role="radio" class="choice flex-col !gap-1 min-h-[84px] !text-lg" :aria-checked="moyen === m.id" @click="choose(m.id)"
+                        :disabled="m.id === 'plateforme' && !TR.isPlatform(o.canal)" :class="m.id === 'plateforme' && !TR.isPlatform(o.canal) && 'opacity-40 cursor-not-allowed'">
+                  <svg class="icon w-7 h-7" aria-hidden="true"><use :href="TR.icon(m.icon)"/></svg><span x-text="m.label"></span>
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <!-- Référence de transaction (mobile money, carte) -->
+          <div class="field" x-show="needRef">
+            <label class="label text-base" for="ref">Référence de la transaction *</label>
+            <input id="ref" class="input input-lg uppercase tabular" x-model="ref" @input="ref = ref.toUpperCase(); check()" :placeholder="placeholder"
+                   :aria-invalid="!!err" aria-describedby="ref-hint ref-err" autocomplete="off">
+            <span id="ref-hint" class="hint">Recopiez la référence du SMS de confirmation reçu par le client.</span>
+            <span id="ref-err" class="error-msg" x-show="err" x-cloak><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-alert"/></svg><span x-text="err"></span></span>
+          </div>
+
+          <!-- Espèces : rendu monnaie -->
+          <div class="field" x-show="moyen === 'especes'">
+            <label class="label text-base" for="recu">Montant reçu</label>
+            <input id="recu" class="input input-lg tabular" inputmode="numeric" :value="recu || ''" @input="recu = +$event.target.value.replace(/\D/g, '')" placeholder="0">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="choice" @click="recu = t.total">Montant exact</button>
+              <template x-for="b in billets" :key="b"><button type="button" class="choice" @click="recu = b" x-text="TR.fcfa(b)"></button></template>
+            </div>
+            <p x-show="recu >= t.total" class="text-xl font-bold mt-2">Monnaie à rendre : <span class="font-display text-2xl tabular text-success-700" x-text="TR.fcfa(recu - t.total)"></span></p>
+            <p x-show="recu && recu < t.total" class="error-msg">Montant insuffisant</p>
+          </div>
+
+          <div x-show="o.mode === 'livraison' && moyen === 'especes'" class="rounded-md bg-info-50 text-info-700 p-3 flex gap-2">
+            <svg class="icon mt-0.5" aria-hidden="true"><use href="../assets/icons/sprite.svg#bike"/></svg>
+            <span>Paiement à la livraison ? <button type="button" class="underline font-bold" @click="aLaLivraison()">Laisser « à payer » : le livreur encaissera</button></span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card card-pad space-y-3 md:sticky md:top-4">
+        <p class="hint">Commande <span x-text="'#' + o.id"></span> · <span x-text="o.client_nom"></span></p>
+        <p class="font-display text-4xl font-extrabold tabular" x-text="TR.fcfa(t.total)"></p>
+        <p class="text-sm text-ink-muted" x-text="o.lignes.map(l => l.qte + ' ' + l.nom).join(' · ')"></p>
+        <button x-show="o.paiement.statut !== 'paye'" type="button" class="btn btn-lg btn-cta btn-block !min-h-[64px]" :disabled="!ok" @click="encaisser()">
+          <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#check"/></svg>Confirmer · payé
+        </button>
+        <p x-show="o.paiement.statut !== 'paye' && !ok" class="hint" x-text="!moyen ? 'Choisissez un moyen de paiement.' : needRef && !ref ? 'La référence est obligatoire.' : err ? 'Référence déjà utilisée.' : 'Saisissez le montant reçu.'"></p>
+      </aside>
+    </div>
+  </template>
+</main>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function paiement() {
+  return {
+    d: null, o: null, moyen: null, ref: "", err: "", recu: 0,
+    async init() {
+      this.d = await TR.load();
+      this.o = this.d.orders.find((x) => x.id === (TR.q("id") || "042")) || this.d.orders[0];
+      if (TR.isPlatform(this.o.canal)) this.moyen = "plateforme";
+      if (location.hash === "#doublon") { this.choose("wave"); this.ref = "WV-7F3K2M9Q"; this.check(); }
+    },
+    get moyens() { return this.d.params.moyens_paiement; },
+    get t() { return TR.orderTotal(this.o, this.d); },
+    get needRef() { return !!this.moyens.find((m) => m.id === this.moyen)?.ref; },
+    get placeholder() { return { wave: "WV-XXXXXXXX", orange_money: "OM-AAMMJJ.HHMM.XXXXXX", mtn_momo: "MP-AAMMJJ.HHMM.XXXXXX", moov: "MV-XXXXXXXX", carte: "N° d'autorisation" }[this.moyen] || ""; },
+    get billets() { const t = this.t.total; return [5000, 10000, 20000].filter((b) => b > t).slice(0, 2); },
+    get ok() {
+      if (!this.moyen) return false;
+      if (this.needRef) return !!this.ref.trim() && !this.err;
+      if (this.moyen === "especes") return this.recu >= this.t.total;
+      return true;
+    },
+    label(id) { return this.moyens.find((m) => m.id === id)?.label || ""; },
+    choose(id) { this.moyen = id; this.check(); },
+    // Référence unique en base (T-39)
+    check() {
+      const r = this.ref.trim();
+      const dup = r && this.d.orders.find((x) => x.id !== this.o.id && x.paiement.ref === r);
+      this.err = dup ? `Référence déjà utilisée pour la commande #${dup.id}` : "";
+    },
+    encaisser() {
+      const recu_no = this.o.recu_no || TR.nextReceiptNo(this.d);
+      TR.patchOrder(this.o, { paiement: { moyen: this.moyen, statut: "paye", ref: this.needRef ? this.ref.trim() : null }, recu_no });
+      TR.audit("paiement", `Commande #${this.o.id} · ${this.label(this.moyen)}`, "À payer", "Payé" + (this.needRef ? " · réf. " + this.ref.trim() : ""));
+      this.$store.toasts.push(`Paiement enregistré · ${TR.fcfa(this.t.total)}`, "success", 5000, { href: `justificatif.html?id=${this.o.id}`, label: "Justificatif" });
+    },
+    aLaLivraison() {
+      TR.patchOrder(this.o, { paiement: { moyen: "especes", statut: "a_payer", ref: null } });
+      this.$store.toasts.push("Le livreur encaissera en espèces à la livraison", "info");
+    },
+  };
+}
+</script>
+</body>
+</html>

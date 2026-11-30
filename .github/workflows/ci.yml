@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DJANGO_SETTINGS_MODULE: config.settings.test
+  DATABASE_URL: postgres://rotisserie:rotisserie@localhost:5432/rotisserie
+  REDIS_URL: redis://localhost:6379/0
+
+jobs:
+  quality:
+    name: Lint · types · tests
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: rotisserie
+          POSTGRES_USER: rotisserie
+          POSTGRES_PASSWORD: rotisserie
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U rotisserie" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          enable-cache: true
+      - name: Bibliothèques WeasyPrint
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+      - name: Dépendances
+        run: uv sync --frozen
+      - name: Ruff (lint)
+        run: uv run ruff check --output-format=github .
+      - name: Ruff (format)
+        run: uv run ruff format --check .
+      - name: Mypy
+        run: uv run mypy src
+      - name: Migrations à jour
+        run: uv run src/manage.py makemigrations --check --dry-run
+      - name: check --deploy (settings prod)
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          DJANGO_SECRET_KEY: ci-${{ github.run_id }}-${{ github.run_attempt }}-not-a-real-secret-0123456789abcdef
+          DJANGO_ALLOWED_HOSTS: example.com
+        run: uv run src/manage.py check --deploy --fail-level WARNING
+      - name: Tests
+        run: uv run pytest --cov --cov-report=term --cov-report=xml
+      # Seuil ≥ 80 % sur orders, payments, receipts, delivery : activé dès que ces apps ont du code (phase 4+).
+      - name: pip-audit (non bloquant)
+        continue-on-error: true
+        run: uv export --frozen --no-dev --no-hashes --format requirements-txt > /tmp/req.txt && uv run pip-audit -r /tmp/req.txt --disable-pip --no-deps
+
+  image:
+    name: Build de l'image
+    runs-on: ubuntu-24.04
+    needs: quality
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: runtime
+          push: false
+          load: true
+          tags: rotisserie:ci
+          build-args: GIT_SHA=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trivy (non bloquant)
+        uses: aquasecurity/trivy-action@v0.36.0
+        continue-on-error: true
+        with:
+          image-ref: rotisserie:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"

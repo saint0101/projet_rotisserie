@@ -1,0 +1,38 @@
+<!-- Justificatif (ticket 80 mm / A5). {% include "components/receipt.html" with o=commande d=donnees %}
+     Réutilisé par operateur/justificatif.html et public/recu.html (T-43). -->
+<article class="receipt bg-white text-neutral-900 rounded-md shadow-lg mx-auto w-full max-w-[380px] p-6 font-sans" x-data="{ get t() { return TR.orderTotal({{o}}, {{d}}) } }" aria-label="Justificatif">
+  <header class="text-center space-y-1 pb-4 border-b-2 border-dashed border-neutral-300">
+    <img src="{{root}}assets/img/logo.svg" alt="Tasty Roasty" class="h-16 mx-auto">
+    <p class="text-sm" x-text="{{d}}.params.entreprise.raison_sociale + ' · ' + {{d}}.params.entreprise.adresse"></p>
+    <p class="text-sm" x-text="'Tél. ' + {{d}}.params.entreprise.telephone"></p>
+  </header>
+  <div class="py-3 border-b-2 border-dashed border-neutral-300 text-sm space-y-0.5">
+    <p class="flex justify-between"><span>Reçu n°</span><b class="tabular" x-text="{{o}}.recu_no ? 'TR-2026-' + String({{o}}.recu_no).padStart(6, '0') : 'à attribuer au paiement'"></b></p>
+    <p class="flex justify-between"><span>Commande</span><b class="tabular" x-text="'#' + {{o}}.id + ' · ' + TR.ch({{o}}.canal).label"></b></p>
+    <p class="flex justify-between"><span>Date</span><b class="tabular" x-text="new Date(TR.sinceValidation({{o}})).toLocaleDateString('fr-FR') + ' ' + TR.hhmm(TR.sinceValidation({{o}}))"></b></p>
+    <p class="flex justify-between"><span>Client</span><b x-text="{{o}}.client_nom"></b></p>
+  </div>
+  <table class="w-full text-sm my-3">
+    <thead><tr class="text-left text-neutral-600"><th class="font-bold pb-1">Article</th><th class="font-bold pb-1 pl-2 text-right">Qté</th><th class="font-bold pb-1 pl-3 text-right">Montant</th></tr></thead>
+    <tbody>
+      <template x-for="(l, i) in {{o}}.lignes" :key="i">
+        <tr class="align-top"><td class="py-0.5"><span x-text="l.nom"></span><span class="block text-xs text-neutral-600" x-show="l.options_label" x-text="l.options_label"></span></td>
+          <td class="pl-2 text-right tabular" x-text="l.qte"></td><td class="pl-3 text-right tabular whitespace-nowrap" x-text="TR.fcfa(l.prix * l.qte)"></td></tr>
+      </template>
+    </tbody>
+  </table>
+  <div class="border-t-2 border-dashed border-neutral-300 pt-2 text-sm space-y-0.5">
+    <p class="flex justify-between"><span>Articles</span><span class="tabular" x-text="TR.fcfa(t.articles)"></span></p>
+    <p class="flex justify-between" x-show="t.livraison"><span>Livraison</span><span class="tabular" x-text="t.offerte ? 'Offerte' : TR.fcfa(t.frais)"></span></p>
+    <p class="flex justify-between" x-show="t.remise"><span>Remise</span><span class="tabular" x-text="'− ' + TR.fcfa(t.remise)"></span></p>
+    <p class="flex justify-between text-xl font-display font-extrabold pt-1"><span>TOTAL</span><span class="tabular" x-text="TR.fcfa(t.total)"></span></p>
+    <p class="flex justify-between"><span>Paiement</span><span x-text="({{d}}.params.moyens_paiement.find(m => m.id === {{o}}.paiement.moyen)?.label || '—') + ' · ' + TR.PAY_ST[{{o}}.paiement.statut]"></span></p>
+    <p class="flex justify-between" x-show="{{o}}.paiement.ref"><span>Réf.</span><span class="tabular" x-text="{{o}}.paiement.ref"></span></p>
+  </div>
+  <footer class="mt-4 pt-3 border-t-2 border-dashed border-neutral-300 text-xs text-neutral-600 space-y-1 text-center">
+    <p x-show="{{o}}.fne" class="text-sm text-neutral-900 font-bold" >Facture normalisée (FNE) n° <span class="whitespace-nowrap" x-text="{{o}}.fne"></span></p>
+    <p x-text="'RCCM ' + {{d}}.params.entreprise.rccm + ' · NCC ' + {{d}}.params.entreprise.ncc"></p>
+    <p>Montants en francs CFA. Mentions fiscales à confirmer avec le comptable (question ouverte).</p>
+    <p class="font-bold text-sm text-primary-700">Merci et à bientôt chez <span class="whitespace-nowrap">Tasty Roasty !</span></p>
+  </footer>
+</article>

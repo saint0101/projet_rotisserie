@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Accueil{% endblock %}
+{% block body %}
+<main class="flex-grow-1 d-flex flex-column align-items-center justify-content-center gap-4 p-3 p-md-5 text-center">
+  <img src="{% static 'img/logo.svg' %}" alt="Tasty Roasty, Saveurs du monde" class="img-fluid" style="height: 7rem">
+  <div style="max-width: 36rem">
+    <h1 class="display-6">Application de gestion</h1>
+    <p class="lead text-body-secondary mb-0">Commandes, cuisine, livraison et tableau de bord de La Rôtisserie.</p>
+  </div>
+  <div class="card shadow-sm" style="max-width: 28rem">
+    <div class="card-body text-body-secondary">
+      Les espaces Opérateur, Cuisine, Livreur et Gérant arrivent avec les prochaines phases.
+    </div>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="root" content="../">
+  <title>Échec de livraison · Livreur · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 16 · Échec de livraison (T-35) : motif obligatoire (injoignable, adresse introuvable, refus, autre).
+     La caisse est prévenue ; la commande revient au restaurant, son paiement reste « à payer ». ?id=039 -->
+<body class="min-h-screen bg-neutral-200" x-data="echec()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="max-w-[480px] mx-auto min-h-[calc(100vh-24px)] bg-bg flex flex-col shadow-lg">
+<div data-include="partials/header-livreur.html" data-arg-titre="Échec"></div>
+<div data-include="partials/offline-banner.html" data-arg-detail="· vos actions partiront au retour du réseau"></div>
+
+<main class="flex-1 p-3 space-y-4" x-show="o">
+  <template x-if="o && !fait">
+    <form class="space-y-4" @submit.prevent="declarer()" id="f-echec">
+      <a :href="'course.html?id=' + o.id" class="btn btn-ghost !px-2 -ml-1"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#arrow-left"/></svg>Course <span x-text="'#' + o.id"></span></a>
+      <div>
+        <h1 class="text-3xl !text-ink">Pourquoi la livraison échoue ?</h1>
+        <p class="text-lg text-ink-muted"><span x-text="'#' + o.id + ' · ' + o.client_nom + ' · ' + o.quartier"></span></p>
+      </div>
+
+      <!-- Dernier essai avant de déclarer -->
+      <div class="rounded-lg bg-info-50 text-info-700 p-3 flex items-center gap-3">
+        <svg class="icon w-7 h-7 shrink-0" aria-hidden="true"><use href="../assets/icons/sprite.svg#info"/></svg>
+        <p class="flex-1">Un dernier appel au client ?</p>
+        <a :href="'tel:+225' + o.telephone" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#phone"/></svg>Appeler</a>
+      </div>
+
+      <fieldset>
+        <legend class="label text-lg mb-2">Motif *</legend>
+        <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Motif de l'échec">
+          <template x-for="m in motifs" :key="m.id">
+            <button type="button" role="radio" class="choice flex-col !gap-2 min-h-tap-xl !text-lg text-center" :aria-checked="motif === m.id" @click="motif = m.id">
+              <svg class="icon w-9 h-9" aria-hidden="true"><use :href="TR.icon(m.icon)"/></svg><span x-text="m.label"></span></button>
+          </template>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label class="label" for="precision" x-text="motif === 'autre' ? 'Précisez *' : 'Précision (facultatif)'"></label>
+        <textarea id="precision" class="input min-h-[96px] py-3" x-model="precision" :placeholder="motif === 'adresse' ? 'Ex. : aucun portail vert près de la pharmacie' : 'Ex. : client absent, voisin injoignable'"></textarea>
+      </div>
+    </form>
+  </template>
+
+  <!-- Confirmation -->
+  <template x-if="o && fait">
+    <section class="card card-pad text-center space-y-4 mt-6" role="status">
+      <span class="mx-auto w-20 h-20 rounded-full bg-danger-50 text-danger-600 flex items-center justify-center"><svg class="icon w-10 h-10" aria-hidden="true"><use href="../assets/icons/sprite.svg#rotate-ccw"/></svg></span>
+      <h1 class="text-3xl !text-ink">Échec enregistré</h1>
+      <p class="text-xl"><b x-text="'#' + o.id"></b> · <span x-text="libelle"></span> · <span class="tabular" x-text="TR.hhmm(TR.evTs(o, 'echec'))"></span></p>
+      <p class="text-lg">Rapportez la commande au restaurant. <b>La caisse est prévenue</b> et rappellera le client.</p>
+      <p class="hint" x-show="TR.aEncaisser(o, d)">Rien à encaisser : la commande reste « à payer ».</p>
+      <a href="courses.html" class="btn btn-xl btn-primary btn-block"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#bike"/></svg>Mes courses</a>
+    </section>
+  </template>
+</main>
+
+<div class="sticky bottom-0 z-20 bg-surface border-t-2 border-line p-3" x-show="o && !fait">
+  <button type="submit" form="f-echec" class="btn btn-xl btn-danger btn-block" :disabled="!ok">
+    <svg class="icon w-7 h-7" aria-hidden="true"><use href="../assets/icons/sprite.svg#triangle-alert"/></svg>Déclarer l'échec</button>
+  <p class="hint text-center mt-1" x-show="!ok" x-text="!motif ? 'Choisissez un motif.' : 'Précisez le motif « Autre ».'"></p>
+</div>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function echec() {
+  return {
+    d: null, o: null, motif: null, precision: "", fait: false,
+    async init() {
+      this.d = await TR.load();
+      this.o = this.d.orders.find((x) => x.id === (TR.q("id") || "039"));
+      this.fait = this.o?.statut === "echec";
+    },
+    get motifs() { return this.d.params.motifs_echec; },
+    get ok() { return !!this.motif && (this.motif !== "autre" || !!this.precision.trim()); },
+    get libelle() { return [...this.o.events].reverse().find((e) => e.statut === "echec")?.motif || ""; },
+    declarer() {
+      if (!this.ok) return;
+      const m = this.motifs.find((x) => x.id === this.motif);
+      const motif = this.motif === "autre" ? this.precision.trim() : m.label;
+      const note = this.motif !== "autre" && this.precision.trim() ? this.precision.trim() : undefined;
+      TR.setStatus(this.o, "echec", { auteur: TR.livreur().nom, poste: "Mobile", motif, ...(note ? { note } : {}) });
+      this.fait = true;
+      if (navigator.vibrate) navigator.vibrate(100);
+    },
+  };
+}
+</script>
+</body>
+</html>

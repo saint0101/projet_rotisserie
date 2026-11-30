@@ -1,0 +1,235 @@
+/* ==========================================================
+   Tasty Roasty · tokens de la charte (GÉNÉRÉ — ne pas éditer)
+   Source : tools/build_tokens.py
+   Couleurs en canaux RGB : rgb(var(--c-primary-700) / 50%)
+   Chemins des polices relatifs à dist/app.css (fichier compilé)
+   ========================================================== */
+
+@font-face { font-family: "Baloo 2"; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url("../assets/fonts/baloo2-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Baloo 2"; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url("../assets/fonts/baloo2-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("../assets/fonts/atkinson-next-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("../assets/fonts/atkinson-next-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  /* Palette */
+  --c-primary-50: 253 244 240; /* #FDF4F0 */
+  --c-primary-100: 250 228 218; /* #FAE4DA */
+  --c-primary-200: 243 197 179; /* #F3C5B3 */
+  --c-primary-300: 230 156 131; /* #E69C83 */
+  --c-primary-400: 210 112 86; /* #D27056 */
+  --c-primary-500: 180 75 50; /* #B44B32 */
+  --c-primary-600: 154 54 35; /* #9A3623 */
+  --c-primary-700: 132 39 25; /* #842719 */
+  --c-primary-800: 106 31 20; /* #6A1F14 */
+  --c-primary-900: 78 23 16; /* #4E1710 */
+  --c-primary-950: 46 13 9; /* #2E0D09 */
+  --c-secondary-50: 255 246 236; /* #FFF6EC */
+  --c-secondary-100: 255 233 209; /* #FFE9D1 */
+  --c-secondary-200: 253 207 160; /* #FDCFA0 */
+  --c-secondary-300: 251 176 103; /* #FBB067 */
+  --c-secondary-400: 248 149 58; /* #F8953A */
+  --c-secondary-500: 246 130 35; /* #F68223 */
+  --c-secondary-600: 220 100 18; /* #DC6412 */
+  --c-secondary-700: 176 75 14; /* #B04B0E */
+  --c-secondary-800: 140 60 17; /* #8C3C11 */
+  --c-secondary-900: 113 50 18; /* #713212 */
+  --c-secondary-950: 61 24 6; /* #3D1806 */
+  --c-accent-50: 255 250 235; /* #FFFAEB */
+  --c-accent-100: 254 240 199; /* #FEF0C7 */
+  --c-accent-200: 253 223 138; /* #FDDF8A */
+  --c-accent-300: 251 201 77; /* #FBC94D */
+  --c-accent-400: 248 165 32; /* #F8A520 */
+  --c-accent-500: 234 140 11; /* #EA8C0B */
+  --c-accent-600: 201 106 6; /* #C96A06 */
+  --c-accent-700: 159 76 9; /* #9F4C09 */
+  --c-accent-800: 129 60 14; /* #813C0E */
+  --c-accent-900: 106 50 16; /* #6A3210 */
+  --c-accent-950: 61 25 3; /* #3D1903 */
+  --c-neutral-0: 255 255 255; /* #FFFFFF */
+  --c-neutral-25: 255 251 245; /* #FFFBF5 */
+  --c-neutral-50: 255 248 236; /* #FFF8EC */
+  --c-neutral-100: 246 237 225; /* #F6EDE1 */
+  --c-neutral-200: 233 220 203; /* #E9DCCB */
+  --c-neutral-300: 213 195 174; /* #D5C3AE */
+  --c-neutral-400: 177 156 134; /* #B19C86 */
+  --c-neutral-500: 138 117 98; /* #8A7562 */
+  --c-neutral-600: 108 90 74; /* #6C5A4A */
+  --c-neutral-700: 84 68 57; /* #544439 */
+  --c-neutral-800: 59 47 40; /* #3B2F28 */
+  --c-neutral-900: 38 30 26; /* #261E1A */
+  --c-neutral-950: 23 17 14; /* #17110E */
+  --c-success-50: 238 249 240; /* #EEF9F0 */
+  --c-success-100: 211 240 217; /* #D3F0D9 */
+  --c-success-500: 46 154 78; /* #2E9A4E */
+  --c-success-600: 31 122 58; /* #1F7A3A */
+  --c-success-700: 23 97 48; /* #176130 */
+  --c-success-900: 14 59 29; /* #0E3B1D */
+  --c-warning-50: 255 248 230; /* #FFF8E6 */
+  --c-warning-100: 254 235 184; /* #FEEBB8 */
+  --c-warning-500: 224 161 0; /* #E0A100 */
+  --c-warning-600: 179 122 0; /* #B37A00 */
+  --c-warning-700: 138 90 0; /* #8A5A00 */
+  --c-warning-900: 77 50 0; /* #4D3200 */
+  --c-danger-50: 254 242 241; /* #FEF2F1 */
+  --c-danger-100: 253 220 218; /* #FDDCDA */
+  --c-danger-500: 226 64 59; /* #E2403B */
+  --c-danger-600: 202 40 36; /* #CA2824 */
+  --c-danger-700: 166 31 28; /* #A61F1C */
+  --c-danger-900: 94 17 15; /* #5E110F */
+  --c-info-50: 238 245 253; /* #EEF5FD */
+  --c-info-100: 214 231 250; /* #D6E7FA */
+  --c-info-500: 47 123 209; /* #2F7BD1 */
+  --c-info-600: 29 95 168; /* #1D5FA8 */
+  --c-info-700: 23 76 135; /* #174C87 */
+  --c-info-900: 12 40 70; /* #0C2846 */
+
+  /* Canaux */
+  --ch-telephone-solid: 29 95 168;
+  --ch-telephone-on: 255 255 255;
+  --ch-telephone-soft: 230 240 251;
+  --ch-telephone-ink: 23 76 135;
+  --ch-whatsapp-solid: 20 128 74;
+  --ch-whatsapp-on: 255 255 255;
+  --ch-whatsapp-soft: 227 245 234;
+  --ch-whatsapp-ink: 15 94 55;
+  --ch-yango-solid: 179 36 95;
+  --ch-yango-on: 255 255 255;
+  --ch-yango-soft: 251 230 239;
+  --ch-yango-ink: 142 28 75;
+  --ch-glovo-solid: 255 200 61;
+  --ch-glovo-on: 58 42 0;
+  --ch-glovo-soft: 255 245 214;
+  --ch-glovo-ink: 107 78 0;
+  --ch-comptoir-solid: 132 39 25;
+  --ch-comptoir-on: 255 255 255;
+  --ch-comptoir-soft: 250 228 218;
+  --ch-comptoir-ink: 106 31 20;
+
+  /* Statuts */
+  --st-brouillon-solid: 108 90 74;
+  --st-brouillon-on: 255 255 255;
+  --st-brouillon-soft: 246 237 225;
+  --st-brouillon-ink: 84 68 57;
+  --st-validee-solid: 29 95 168;
+  --st-validee-on: 255 255 255;
+  --st-validee-soft: 230 240 251;
+  --st-validee-ink: 23 76 135;
+  --st-en_preparation-solid: 176 75 14;
+  --st-en_preparation-on: 255 255 255;
+  --st-en_preparation-soft: 255 233 209;
+  --st-en_preparation-ink: 140 60 17;
+  --st-prete-solid: 31 122 58;
+  --st-prete-on: 255 255 255;
+  --st-prete-soft: 211 240 217;
+  --st-prete-ink: 23 97 48;
+  --st-partie-solid: 106 63 181;
+  --st-partie-on: 255 255 255;
+  --st-partie-soft: 239 232 251;
+  --st-partie-ink: 85 48 154;
+  --st-livree-solid: 14 90 43;
+  --st-livree-on: 255 255 255;
+  --st-livree-soft: 211 240 217;
+  --st-livree-ink: 14 59 29;
+  --st-echec-solid: 202 40 36;
+  --st-echec-on: 255 255 255;
+  --st-echec-soft: 253 220 218;
+  --st-echec-ink: 166 31 28;
+  --st-annulee-solid: 59 47 40;
+  --st-annulee-on: 255 255 255;
+  --st-annulee-soft: 233 220 203;
+  --st-annulee-ink: 59 47 40;
+
+  /* Typographie : base 18 px (tactile), jamais moins de 16 px (ENF-19) */
+  --font-display: "Baloo 2", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  --text-xs: 0.875rem;   /* 14 px : mentions légales, horodatages secondaires uniquement */
+  --text-sm: 1rem;       /* 16 px : minimum pour du texte courant */
+  --text-base: 1.125rem; /* 18 px : texte par défaut */
+  --text-lg: 1.25rem;    /* 20 px */
+  --text-xl: 1.5rem;     /* 24 px */
+  --text-2xl: 1.875rem;  /* 30 px */
+  --text-3xl: 2.25rem;   /* 36 px */
+  --text-4xl: 3rem;      /* 48 px : numéros de commande cuisine */
+  --text-5xl: 4rem;      /* 64 px : chronomètre / numéro TV */
+
+  /* Rayons */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Ombres (teintées brun, pas de noir pur) */
+  --shadow-sm: 0 1px 2px rgb(78 23 16 / 0.08);
+  --shadow-md: 0 4px 12px rgb(78 23 16 / 0.10), 0 1px 3px rgb(78 23 16 / 0.08);
+  --shadow-lg: 0 12px 32px rgb(78 23 16 / 0.16), 0 2px 6px rgb(78 23 16 / 0.10);
+
+  /* Espacements (grille de 4 px) */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px;
+
+  /* Cibles tactiles */
+  --tap-min: 48px;      /* minimum partout */
+  --tap-primary: 56px;  /* boutons principaux */
+  --tap-kitchen: 88px;  /* Commencer / Terminer en cuisine */
+
+  /* Mouvement */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+
+  /* Thème clair (par défaut) */
+  --bg: 255 251 245;
+  --surface: 255 255 255;
+  --surface-2: 255 248 236;
+  --surface-3: 246 237 225;
+  --border: 233 220 203;
+  --border-strong: 138 117 98;
+  --text: 38 30 26;
+  --text-muted: 108 90 74;
+  --text-brand: 132 39 25;
+  --btn-primary: 132 39 25;
+  --btn-primary-hover: 106 31 20;
+  --on-btn-primary: 255 255 255;
+  --btn-cta: 248 149 58;
+  --btn-cta-hover: 246 130 35;
+  --on-btn-cta: 46 13 9;
+  --focus: 159 76 9;
+  --alert: 202 40 36;
+  --on-alert: 255 255 255;
+  color-scheme: light;
+}
+
+/* Thème sombre : écran cuisine (data-theme="cuisine" sur <html> ou un conteneur) */
+[data-theme="cuisine"] {
+  --bg: 23 17 14;
+  --surface: 38 30 26;
+  --surface-2: 59 47 40;
+  --surface-3: 84 68 57;
+  --border: 84 68 57;
+  --border-strong: 138 117 98;
+  --text: 255 243 226;
+  --text-muted: 213 195 174;
+  --text-brand: 251 201 77;
+  --btn-primary: 248 165 32;
+  --btn-primary-hover: 251 201 77;
+  --on-btn-primary: 23 17 14;
+  --btn-cta: 46 154 78;
+  --btn-cta-hover: 55 178 92;
+  --on-btn-cta: 23 17 14;
+  --focus: 251 201 77;
+  --alert: 255 90 79;
+  --on-alert: 23 17 14;
+  --shadow-md: 0 4px 16px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.55);
+  color-scheme: dark;
+}

@@ -1,0 +1,6 @@
+<!-- Barre d'onglets du livreur (pouce). {% include "components/nav_livreur.html" with actif="courses|caisse" %} -->
+<nav class="sticky bottom-0 z-30 bg-surface border-t-2 border-line grid grid-cols-2 shrink-0" aria-label="Navigation livreur"
+     x-init="$el.querySelector('[data-tab={{actif}}]')?.setAttribute('aria-current', 'page')">
+  <a href="{{root}}livreur/courses.html" data-tab="courses" class="tab-livreur"><svg class="icon w-7 h-7" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#bike"/></svg>Mes courses</a>
+  <a href="{{root}}livreur/caisse.html" data-tab="caisse" class="tab-livreur"><svg class="icon w-7 h-7" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#wallet"/></svg>Ma caisse</a>
+</nav>

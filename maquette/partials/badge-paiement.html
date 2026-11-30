@@ -1,0 +1,2 @@
+<!-- {% include "components/badge_paiement.html" with p=commande.paiement %} -->
+<span class="badge" :class="{{p}}.statut === 'paye' ? 'bg-success-100 text-success-700' : 'bg-warning-100 text-warning-700'"><svg class="icon" aria-hidden="true"><use :href="TR.icon({{p}}.statut === 'paye' ? 'circle-check' : 'wallet')"/></svg><span x-text="TR.PAY_ST[{{p}}.statut]"></span></span>

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Journée · Gérant · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 19 · Tableau « Journée » : KPI-01 à KPI-15 (CDC §6.1) comparés à la veille à la même heure, lisible sur smartphone.
+     Graphiques en SVG (une seule teinte par série, légende + tableau équivalent). -->
+<body class="min-h-screen" x-data="journee()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="lg:flex">
+<div data-include="partials/nav-gerant.html" data-arg-actif="journee" data-arg-titre="Journée"></div>
+<main class="flex-1 min-w-0 p-3 sm:p-4 lg:p-6">
+<template x-if="k"><div class="space-y-5">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="flex-1 min-w-0">
+      <h1 class="text-3xl hidden lg:block">Journée</h1>
+      <p class="text-ink-muted">Aujourd'hui jusqu'à <b class="tabular text-ink" x-text="TR.hhmm(Date.now())"></b>, comparé à <b class="text-ink">hier à la même heure</b>.</p>
+    </div>
+    <a href="exports.html" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#file-down"/></svg>Exporter</a>
+  </div>
+
+  <!-- Phrase de synthèse -->
+  <p class="card card-pad text-lg">
+    <b class="tabular" x-text="TR.fcfa(k.ca)"></b> encaissés sur <b x-text="k.livrees"></b> commandes livrées.
+    <span x-show="k.livraison_p90 != null">9 commandes sur 10 livrées en moins de <b class="tabular" x-text="Math.ceil(k.livraison_p90) + ' min'"></b>.</span>
+    <span x-text="Math.round(k.especes * 100) + ' % payés en espèces.'"></span>
+  </p>
+
+  <!-- KPI par groupe -->
+  <template x-for="g in groupes" :key="g.titre">
+    <section :aria-label="g.titre">
+      <h2 class="text-xl mb-2" x-text="g.titre"></h2>
+      <div class="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 gap-3">
+        <template x-for="c in g.cartes" :key="c.id">
+          <div class="kpi">
+            <span class="text-xs font-bold text-ink-muted tabular" x-text="c.id"></span>
+            <span class="font-bold leading-tight" x-text="c.label"></span>
+            <span class="font-display text-2xl sm:text-3xl font-extrabold tabular" x-text="c.val"></span>
+            <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="delta" :class="c.cls" x-show="c.delta">
+                <svg class="icon w-4 h-4" aria-hidden="true"><use :href="TR.icon(c.fleche)"/></svg><span x-text="c.delta"></span></span>
+              <span class="text-sm text-ink-muted" x-text="c.hierTxt"></span>
+            </span>
+            <span class="text-sm text-ink-muted" x-show="c.aide" x-text="c.aide"></span>
+          </div>
+        </template>
+      </div>
+    </section>
+  </template>
+
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+    <!-- KPI-05 Heures de pointe -->
+    <section class="card card-pad min-w-0" aria-labelledby="hp-t">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="hp-t" class="text-xl flex-1">Heures de pointe <span class="text-sm text-ink-muted font-sans">KPI-05</span></h2>
+        <button type="button" class="btn btn-ghost !min-h-tap text-sm" @click="tableHP = !tableHP" x-text="tableHP ? 'Voir le graphique' : 'Voir en tableau'"></button>
+      </div>
+      <p class="hint">Commandes validées par tranche de 15 min.</p>
+      <div class="flex gap-4 text-sm mt-2" aria-hidden="true">
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-primary-600"></span>Aujourd'hui</span>
+        <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 bg-neutral-500"></span><span class="w-2 h-2 rounded-full bg-neutral-500 -ml-2.5"></span>Hier</span>
+      </div>
+      <div x-show="!tableHP" class="relative mt-2" @mouseleave="hov = null">
+        <div x-html="svgHP" @mouseover="const i = $event.target.dataset?.i; if (i != null) hov = +i" @focusin="const i = $event.target.dataset?.i; if (i != null) hov = +i"></div>
+        <div x-show="hov !== null" x-cloak class="absolute top-0 pointer-events-none card px-3 py-2 text-sm shadow-md whitespace-nowrap"
+             :style="hov !== null && `left:${Math.min(70, Math.max(0, bx(hov) / W * 100 - 10))}%`">
+          <b class="tabular" x-text="hov !== null && lbl(k.tranches[hov].t) + ' – ' + lbl(k.tranches[hov].t + 15 * TR.MIN)"></b>
+          <p><span class="inline-block w-2.5 h-2.5 rounded-sm bg-primary-600 mr-1"></span>Aujourd'hui <b class="tabular" x-text="hov !== null && k.tranches[hov].n"></b></p>
+          <p><span class="inline-block w-2.5 h-2.5 rounded-full bg-neutral-500 mr-1"></span>Hier <b class="tabular" x-text="hov !== null && hier(hov)"></b></p>
+        </div>
+      </div>
+      <table x-show="tableHP" class="table mt-2 text-sm">
+        <thead><tr><th>Tranche</th><th class="text-right">Aujourd'hui</th><th class="text-right">Hier</th></tr></thead>
+        <tbody><template x-for="(s, i) in k.tranches" :key="i"><tr><td class="tabular" x-text="lbl(s.t)"></td><td class="text-right tabular" x-text="s.n"></td><td class="text-right tabular" x-text="hier(i)"></td></tr></template></tbody>
+      </table>
+    </section>
+
+    <!-- KPI-02 par canal -->
+    <section class="card card-pad min-w-0" aria-labelledby="ca-t">
+      <h2 id="ca-t" class="text-xl">Commandes livrées par canal <span class="text-sm text-ink-muted font-sans">KPI-02</span></h2>
+      <p class="hint mb-3">Barre : aujourd'hui · repère gris : hier à la même heure.</p>
+      <ul class="space-y-3">
+        <template x-for="c in canaux" :key="c.k">
+          <li class="grid grid-cols-[112px_minmax(0,1fr)_88px] items-center gap-3">
+            <span class="flex items-center gap-2 font-bold text-sm sm:text-base"><svg class="icon shrink-0" aria-hidden="true"><use :href="TR.icon(TR.ch(c.k).icon)"/></svg><span x-text="TR.ch(c.k).label"></span></span>
+            <span class="relative h-6 bg-surface-2" :title="c.n + ' aujourd’hui, ' + c.h + ' hier'">
+              <span class="block h-full bg-primary-600 rounded-r-[4px]" :style="`width:${c.n / maxCanal * 100}%`"></span>
+              <span class="absolute -top-1 -bottom-1 w-1 rounded-full bg-neutral-500 ring-2 ring-surface" :style="`left:calc(${c.h / maxCanal * 100}% - 2px)`" aria-hidden="true"></span>
+            </span>
+            <span class="text-right leading-tight"><b class="tabular" x-text="c.n"></b><span class="block text-xs text-ink-muted tabular" x-text="TR.fcfa(c.ca)"></span></span>
+          </li>
+        </template>
+      </ul>
+    </section>
+
+    <!-- KPI-04 Top / flop -->
+    <section class="card card-pad min-w-0" aria-labelledby="tf-t">
+      <h2 id="tf-t" class="text-xl mb-3">Produits <span class="text-sm text-ink-muted font-sans">KPI-04</span></h2>
+      <div class="grid sm:grid-cols-2 gap-5">
+        <div>
+          <h3 class="font-bold text-success-700 flex items-center gap-1.5 mb-2"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#arrow-up"/></svg>Top 5</h3>
+          <ol class="space-y-2">
+            <template x-for="([id, n], i) in k.top" :key="id">
+              <li class="grid grid-cols-[1fr_auto] gap-x-2 text-sm">
+                <span class="truncate"><b class="tabular" x-text="(i + 1) + '.'"></b> <span x-text="nomP(id)"></span></span><b class="tabular" x-text="n"></b>
+                <span class="col-span-2 h-2 bg-surface-2"><span class="block h-full bg-primary-600 rounded-r-[4px]" :style="`width:${n / Math.max(1, k.top[0][1]) * 100}%`"></span></span>
+              </li>
+            </template>
+          </ol>
+        </div>
+        <div>
+          <h3 class="font-bold text-ink-muted flex items-center gap-1.5 mb-2"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#arrow-down"/></svg>Flop 5</h3>
+          <ol class="space-y-1.5 text-sm">
+            <template x-for="([id, n]) in k.flop" :key="id">
+              <li class="flex justify-between gap-2"><span class="truncate" x-text="nomP(id)"></span><span class="tabular text-ink-muted" x-text="n ? n + ' vendu(s)' : 'aucune vente'"></span></li>
+            </template>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI-15 Livreurs -->
+    <section class="card min-w-0 overflow-hidden" aria-labelledby="lv-t">
+      <h2 id="lv-t" class="text-xl px-5 pt-5 pb-3">Activité par livreur <span class="text-sm text-ink-muted font-sans">KPI-15</span></h2>
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead><tr><th>Livreur</th><th class="text-right">Courses</th><th class="text-right">Échecs</th><th class="text-right">Trajet médian</th><th class="text-right">Espèces</th></tr></thead>
+          <tbody>
+            <template x-for="l in k.livreurs" :key="l.nom">
+              <tr><td class="font-bold whitespace-nowrap" x-text="l.nom"></td><td class="text-right tabular" x-text="l.courses"></td><td class="text-right tabular" x-text="l.echecs"></td>
+                <td class="text-right tabular" x-text="l.trajet != null ? Math.round(l.trajet) + ' min' : '—'"></td><td class="text-right tabular whitespace-nowrap" x-text="TR.fcfa(l.especes)"></td></tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div></template>
+</main>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function journee() {
+  const pct = (x) => (x == null ? "—" : Math.round(x * 100) + " %");
+  const min = (x) => (x == null ? "—" : Math.round(x) + " min");
+  return {
+    d: null, k: null, h: null, hov: null, tableHP: false,
+    W: 640, H: 250, PL: 32, PT: 12, PB: 30,
+    async init() {
+      this.d = await TR.load();
+      this.h = this.d.stats.hier;
+      if (innerWidth < 640) this.W = 380;   // smartphone : moins de largeur, textes lisibles
+      this.k = TR.kpis(this.d);
+    },
+    // Écart vs hier. sens : +1 = plus c'est haut mieux c'est, -1 = l'inverse, 0 = neutre.
+    carte(id, label, val, cur, prev, sens, type, aide = "") {
+      let delta = "", cls = "bg-neutral-100 text-ink-muted", fleche = "minus";
+      if (cur != null && prev != null) {
+        const diff = cur - prev;
+        delta = type === "pct" ? `${diff >= 0 ? "+" : "−"}${Math.abs(Math.round(diff * 100))} pts`
+          : type === "min" ? `${diff >= 0 ? "+" : "−"}${Math.abs(Math.round(diff))} min`
+          : type === "s" ? `${diff >= 0 ? "+" : "−"}${Math.abs(Math.round(diff))} s`
+          : `${diff >= 0 ? "+" : "−"}${Math.abs(Math.round((diff / (prev || 1)) * 100))} %`;
+        const bon = Math.sign(diff) * sens;
+        if (Math.abs(diff) < 1e-9) { delta = "="; }
+        else {
+          fleche = diff > 0 ? "arrow-up" : "arrow-down";
+          cls = bon > 0 ? "bg-success-100 text-success-700" : bon < 0 ? "bg-danger-100 text-danger-700" : "bg-neutral-100 text-ink-muted";
+        }
+      }
+      const hierTxt = prev == null ? "" : "hier " + (type === "pct" ? pct(prev) : type === "min" ? min(prev) : type === "s" ? Math.round(prev) + " s" : type === "fcfa" ? TR.fcfa(prev) : prev);
+      return { id, label, val, delta, cls, fleche, hierTxt, aide };
+    },
+    get groupes() {
+      const k = this.k, h = this.h, c = this.carte.bind(this);
+      const canaux = Object.entries(k.par_canal).filter(([, n]) => n).map(([ch, n]) => `${TR.ch(ch).label} ${n}`).join(" · ");
+      return [
+        { titre: "Ventes", cartes: [
+          c("KPI-01", "Chiffre d'affaires", TR.fcfa(k.ca), k.ca, h.ca, 1, "fcfa", "Commandes livrées, frais compris"),
+          c("KPI-02", "Commandes livrées", String(k.livrees), k.livrees, h.livrees, 0, "n", canaux),
+          c("KPI-03", "Panier moyen", TR.fcfa(k.panier), k.panier, h.panier, 1, "fcfa"),
+          c("KPI-12", "Part des espèces", pct(k.especes), k.especes, h.especes, -1, "pct", "Objectif : la réduire"),
+        ] },
+        { titre: "Cuisine et livraison", cartes: [
+          c("KPI-06", "Attente avant préparation", min(k.reactivite_med), k.reactivite_med, h.reactivite_med, -1, "min", "Médiane · 9 sur 10 en " + min(k.reactivite_p90)),
+          c("KPI-07", "Durée de préparation", min(k.prep_med), k.prep_med, h.prep_med, -1, "min", "Médiane"),
+          c("KPI-08", "Commande → livrée", min(k.livraison_med), k.livraison_med, h.livraison_med, -1, "min", "9 sur 10 en moins de " + min(k.livraison_p90)),
+          c("KPI-11", "Délai annoncé tenu", pct(k.fiabilite), k.fiabilite, h.fiabilite, 1, "pct", "Livrées dans le délai annoncé"),
+          c("KPI-14", "Échecs de livraison", pct(k.echec), k.echec, h.echec, -1, "pct", `${k.nb_echecs} sur ${k.nb_departs} départs`),
+        ] },
+        { titre: "Saisie et caisse", cartes: [
+          c("KPI-09", "Durée de saisie", k.saisie_med != null ? Math.round(k.saisie_med) + " s" : "—", k.saisie_med, h.saisie_med, -1, "s", pct(k.saisie_35) + " en 35 s ou moins"),
+          c("KPI-10", "Retard de ressaisie plateforme", min(k.ressaisie_med), k.ressaisie_med, h.ressaisie_med, -1, "min", "Médiane, Yango et Glovo"),
+          c("KPI-13", "Taux d'annulation", pct(k.annulation), k.annulation, h.annulation, -1, "pct", k.annul_motifs.length ? "Motif : " + [...new Set(k.annul_motifs)].join(", ") : "Aucune annulation"),
+        ] },
+      ];
+    },
+    get canaux() {
+      return Object.keys(TR.CH).map((ch) => ({ k: ch, n: this.k.par_canal[ch], h: this.h.par_canal[ch] || 0, ca: this.k.ca_canal[ch] })).sort((a, b) => b.n - a.n);
+    },
+    get maxCanal() { return Math.max(1, ...this.canaux.flatMap((c) => [c.n, c.h])); },
+    nomP(id) { return this.d.produits[id]?.court || id; },
+    // Graphique heures de pointe
+    hier(i) { return this.d.stats.hier_tranches[i] ?? 0; },
+    get max() { return Math.max(3, ...this.k.tranches.map((s) => s.n), ...this.d.stats.hier_tranches); },
+    get ticks() { const m = this.max; return [0, Math.ceil(m / 2), m]; },
+    y(v) { return this.H - this.PB - (v / this.max) * (this.H - this.PT - this.PB); },
+    get bw() { return Math.min(24, ((this.W - this.PL - 8) / this.k.tranches.length) * 0.55); },
+    bx(i) { const step = (this.W - this.PL - 8) / this.k.tranches.length; return this.PL + step * (i + 0.5); },
+    // Colonne : coins arrondis 4 px en haut, carrés sur la ligne de base
+    col(cx, v) {
+      if (!v) return "";
+      const w = this.bw, x = cx - w / 2, y0 = this.H - this.PB, y1 = this.y(v), r = Math.min(4, (y0 - y1) / 2);
+      return `M${x},${y0} V${y1 + r} Q${x},${y1} ${x + r},${y1} H${x + w - r} Q${x + w},${y1} ${x + w},${y1 + r} V${y0} Z`;
+    },
+    lbl(t) { return TR.hhmm(t); },
+    // SVG généré en chaîne (les <template> Alpine ne fonctionnent pas dans un <svg>)
+    get svgHP() {
+      const { W, H, PL, PB } = this, tr = this.k.tranches, hov = this.hov;
+      let g = "";
+      for (const t of this.ticks) g += `<line x1="${PL}" x2="${W - 8}" y1="${this.y(t)}" y2="${this.y(t)}" stroke="rgb(var(--border))" stroke-width="1"/><text x="${PL - 8}" y="${this.y(t) + 4}" text-anchor="end" font-size="14" fill="rgb(var(--text-muted))">${t}</text>`;
+      tr.forEach((s, i) => {
+        const x = this.bx(i);
+        g += `<path d="${this.col(x, s.n)}" fill="rgb(var(--c-primary-600))" opacity="${hov === null || hov === i ? 1 : 0.45}"/>`;
+        if (i % (W < 500 ? 4 : 2) === 0) g += `<text x="${x}" y="${H - PB + 18}" text-anchor="middle" font-size="14" fill="rgb(var(--text-muted))">${this.lbl(s.t)}</text>`;
+      });
+      g += `<line x1="${PL}" x2="${W - 8}" y1="${H - PB}" y2="${H - PB}" stroke="rgb(var(--border-strong))" stroke-width="1"/>`;
+      g += `<polyline points="${tr.map((s, i) => this.bx(i) + "," + this.y(this.hier(i))).join(" ")}" fill="none" stroke="rgb(var(--c-neutral-500))" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      tr.forEach((s, i) => (g += `<circle cx="${this.bx(i)}" cy="${this.y(this.hier(i))}" r="4" fill="rgb(var(--c-neutral-500))" stroke="rgb(var(--surface))" stroke-width="2"/>`));
+      const step = (W - PL - 8) / tr.length;
+      tr.forEach((s, i) => (g += `<rect data-i="${i}" tabindex="0" x="${PL + step * i}" y="0" width="${step}" height="${H - PB}" fill="transparent" aria-label="${this.lbl(s.t)} : ${s.n} aujourd’hui, ${this.hier(i)} hier"/>`));
+      return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Commandes par tranche de 15 minutes, pic à ${this.pic}">${g}</svg>`;
+    },
+    get pic() { const m = Math.max(...this.k.tranches.map((s) => s.n)); return this.lbl(this.k.tranches.find((s) => s.n === m).t); },
+  };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- Pavé PIN : à placer dans un x-data="pinpad({...})" -->
+<div class="pin-dots mb-6" :class="shake && 'animate-[shake_.35s]'" role="status" :aria-label="pin.length + ' chiffres saisis sur ' + length">
+  <template x-for="i in length" :key="i"><span class="pin-dot" :data-filled="pin.length >= i"></span></template>
+</div>
+<div class="pinpad" @keydown.window="/^\d$/.test($event.key) ? press($event.key) : ($event.key === 'Backspace' && back())">
+  <template x-for="d in ['1','2','3','4','5','6','7','8','9']" :key="d">
+    <button type="button" class="pin-key" @click="press(d)" x-text="d"></button>
+  </template>
+  <button type="button" class="pin-key !text-lg !font-sans" @click="clear()" aria-label="Effacer tout">Effacer</button>
+  <button type="button" class="pin-key" @click="press('0')">0</button>
+  <button type="button" class="pin-key" @click="back()" aria-label="Effacer le dernier chiffre"><svg class="icon w-8 h-8" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#delete"/></svg></button>
+</div>

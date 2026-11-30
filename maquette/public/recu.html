@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="root" content="../">
+  <meta name="robots" content="noindex">
+  <title>Votre justificatif · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 28 · Justificatif électronique client (T-43, T-45). Page publique ouverte depuis le lien WhatsApp.
+     Maquette : ?id=031 (FNE émise) · ?id=040 (FNE en attente) · ?id=045 (pas encore payée) · ?id=999 (introuvable)
+     · &format=a5 · ?etat=chargement|erreur.
+     Django : URL signée et non devinable (/r/<jeton>/), pas l'identifiant de commande (Q-12). -->
+<body class="min-h-screen bg-neutral-100" x-data="recu()" x-init="init()">
+<div class="no-print" data-include="partials/maquette-banner.html"></div>
+
+<div class="max-w-[640px] mx-auto px-4 pb-10" :class="format === 'a5' && 'recu-a5'">
+  <header class="no-print flex items-center justify-between gap-3 py-4">
+    <img src="../assets/img/logo.svg" alt="Tasty Roasty" class="h-12">
+    <a :href="d ? 'tel:+225' + telEntreprise : null" x-show="d" class="btn btn-secondary">
+      <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#phone"/></svg>Appeler</a>
+  </header>
+
+  <!-- Chargement -->
+  <template x-if="etat === 'chargement'">
+    <div class="space-y-3" aria-busy="true" aria-label="Chargement du justificatif">
+      <div class="skeleton h-28 rounded-lg"></div><div class="skeleton h-[480px] rounded-lg max-w-[380px] mx-auto"></div>
+    </div>
+  </template>
+
+  <!-- Erreur réseau -->
+  <template x-if="etat === 'erreur'">
+    <div class="card"><div data-include="partials/error-state.html" data-arg-quoi="votre justificatif"></div></div>
+  </template>
+
+  <!-- Lien invalide -->
+  <template x-if="etat === 'introuvable'">
+    <div class="card">
+      <div data-include="partials/empty-state.html" data-arg-icone="file-text" data-arg-titre="Justificatif introuvable" data-arg-texte="Ce lien n'est pas valide ou a expiré. Appelez-nous : nous vous renverrons votre justificatif."></div>
+    </div>
+  </template>
+
+  <!-- Commande pas encore payée : pas de justificatif (le numéro est attribué au paiement, RG-09) -->
+  <template x-if="etat === 'attente'">
+    <div class="card card-pad text-center space-y-3">
+      <svg class="icon !w-12 !h-12 mx-auto text-warning-600" aria-hidden="true"><use href="../assets/icons/sprite.svg#clock"/></svg>
+      <h1 class="text-2xl">Justificatif disponible après paiement</h1>
+      <p class="text-ink-muted">Commande <b class="tabular text-ink" x-text="'#' + o.id"></b> · <span x-text="TR.st(o.statut).label"></span>.
+        Le justificatif apparaîtra ici dès que la commande sera réglée.</p>
+      <p class="font-display text-3xl font-extrabold tabular" x-text="TR.fcfa(TR.orderTotal(o, d).total)"></p>
+    </div>
+  </template>
+
+  <template x-if="etat === 'ok'">
+    <div class="space-y-4">
+      <!-- Résumé -->
+      <section class="no-print card card-pad flex items-center gap-4" aria-label="Résumé">
+        <span class="w-14 h-14 rounded-full bg-success-100 text-success-700 flex items-center justify-center shrink-0">
+          <svg class="icon !w-8 !h-8" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-check"/></svg></span>
+        <div class="flex-1 min-w-0">
+          <h1 class="text-2xl leading-tight" x-text="prenom ? 'Merci ' + prenom + '\u00a0!' : 'Merci\u00a0!'"></h1>
+          <p class="font-display text-3xl font-extrabold tabular whitespace-nowrap text-ink" x-text="TR.fcfa(TR.orderTotal(o, d).total)"></p>
+          <p class="text-ink-muted"><span x-text="moyen"></span> · payé le <span class="tabular whitespace-nowrap" x-text="dateCourte"></span></p>
+        </div>
+      </section>
+
+      <!-- Facture normalisée (T-45) -->
+      <p class="no-print flex items-start gap-3 rounded-lg px-4 py-3 font-bold"
+         :class="o.fne ? 'bg-success-50 text-success-700' : 'bg-info-50 text-info-700'">
+        <svg class="icon mt-0.5" aria-hidden="true"><use :href="'../assets/icons/sprite.svg#' + (o.fne ? 'shield-check' : 'info')"/></svg>
+        <span x-text="o.fne ? 'Facture normalisée (FNE) émise : ' + o.fne : 'Votre facture normalisée (FNE) sera ajoutée à cette page dès son émission. Le lien reste le même.'"></span>
+      </p>
+
+      <!-- Justificatif (même partial que l'écran 9) -->
+      <div data-include="partials/receipt.html" data-arg-o="o" data-arg-d="d"></div>
+
+      <!-- Actions -->
+      <section class="no-print card card-pad space-y-3" aria-label="Imprimer ou enregistrer">
+        <div class="grid grid-cols-2 rounded-md border-2 border-line overflow-hidden" role="radiogroup" aria-label="Format">
+          <button type="button" role="radio" class="min-h-tap font-bold flex items-center justify-center gap-2" :aria-checked="format === 'ticket'"
+                  :class="format === 'ticket' ? 'bg-primary-700 text-white' : 'bg-surface'" @click="setFormat('ticket')">
+            <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#receipt"/></svg>Ticket 80 mm</button>
+          <button type="button" role="radio" class="min-h-tap font-bold flex items-center justify-center gap-2" :aria-checked="format === 'a5'"
+                  :class="format === 'a5' ? 'bg-primary-700 text-white' : 'bg-surface'" @click="setFormat('a5')">
+            <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#file-text"/></svg>Page A5</button>
+        </div>
+        <button type="button" class="btn btn-lg btn-primary btn-block" @click="print()">
+          <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#printer"/></svg>Imprimer ou enregistrer en PDF</button>
+        <p class="hint text-center">Sur téléphone, choisissez « Enregistrer au format PDF » dans la fenêtre d'impression.</p>
+      </section>
+
+      <p class="no-print text-center text-sm text-ink-muted flex items-center justify-center gap-1.5">
+        <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#lock"/></svg>Lien personnel : ne le transférez qu'à qui vous voulez.</p>
+    </div>
+  </template>
+</div>
+
+<script>
+function recu() {
+  return {
+    d: null, o: null, etat: "chargement", format: "ticket",
+    async init() {
+      const force = TR.q("etat");
+      if (force === "chargement") return;
+      if (force === "erreur") { this.etat = "erreur"; return; }
+      this.format = TR.q("format") === "a5" ? "a5" : "ticket";
+      addEventListener("beforeprint", () => this.pageRule());
+      try { this.d = await TR.load(); } catch { this.etat = "erreur"; return; }
+      this.o = this.d.orders.find((x) => x.id === (TR.q("id") || "031")) || null;
+      this.etat = !this.o ? "introuvable" : this.o.paiement.statut === "paye" && this.o.recu_no ? "ok" : "attente";
+      this.$nextTick(() => this.pageRule());
+    },
+    get telEntreprise() { return this.d.params.entreprise.telephone.replace(/\D/g, ""); },
+    get prenom() { return /\(|Client comptoir/.test(this.o.client_nom) ? "" : this.o.client_nom.split(" ")[0]; },
+    get moyen() { return this.d.params.moyens_paiement.find((m) => m.id === this.o.paiement.moyen)?.label || "—"; },
+    get dateCourte() { const t = TR.sinceValidation(this.o); return new Date(t).toLocaleDateString("fr-FR") + " à " + TR.hhmm(t); },
+    setFormat(f) { this.format = f; this.$nextTick(() => this.pageRule()); },
+    /** Règle @page : feuille A5, ou ticket 80 mm dont la hauteur suit le contenu
+     *  (Chrome ne gère pas « size: 80mm auto » ; un rouleau thermique coupe après la dernière ligne). */
+    pageRule() {
+      let s = document.getElementById("page-format");
+      if (!s) { s = document.createElement("style"); s.id = "page-format"; document.head.appendChild(s); }
+      if (this.format === "a5") { s.textContent = "@page { size: A5; margin: 10mm 12mm; }"; return; }
+      const r = document.querySelector(".receipt");
+      let h = 200;
+      if (r) { // mesure du ticket à la largeur imprimable (72 mm ≈ 272 px), sans marge intérieure
+        const old = r.style.cssText;
+        r.style.cssText += ";width:272px;max-width:none;padding:0;box-sizing:content-box";
+        h = r.scrollHeight * 25.4 / 96;
+        r.style.cssText = old;
+      }
+      s.textContent = `@page { size: 80mm ${Math.ceil(h + 16)}mm; margin: 4mm; }`;
+    },
+    print() { window.print(); },
+  };
+}
+</script>
+</body>
+</html>

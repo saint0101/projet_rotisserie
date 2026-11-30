@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Utilisateurs · Gérant · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 24 · Utilisateurs et rôles (T-04, EF-54) : liste, création, réinitialisation du PIN, déverrouillage, matrice des droits en lecture.
+     #nouveau ouvre le formulaire de création. -->
+<body class="min-h-screen" x-data="utilisateurs()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="lg:flex">
+<div data-include="partials/nav-gerant.html" data-arg-actif="utilisateurs" data-arg-titre="Utilisateurs"></div>
+<main class="flex-1 min-w-0 p-3 sm:p-4 lg:p-6">
+<template x-if="d"><div class="space-y-5 max-w-6xl">
+  <div class="flex flex-wrap items-center gap-3">
+    <h1 class="text-3xl hidden lg:block flex-1">Utilisateurs et rôles</h1>
+    <button type="button" class="btn btn-primary" @click="ouvrirCreation()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#user-plus"/></svg>Nouvel utilisateur</button>
+  </div>
+
+  <section class="card overflow-hidden" aria-label="Comptes">
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Nom</th><th>Rôle</th><th>Poste</th><th>Connexion</th><th>État</th><th class="text-right">Actions</th></tr></thead>
+        <tbody>
+          <template x-for="u in d.users" :key="u.id">
+            <tr>
+              <td><span class="flex items-center gap-3 whitespace-nowrap"><span class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm shrink-0" :style="`background:${u.couleur}`" x-text="TR.initials(u.nom)" aria-hidden="true"></span><b x-text="u.nom"></b></span></td>
+              <td><span class="badge" :class="ROLES[u.role].cls" x-text="u.role_label"></span></td>
+              <td class="whitespace-nowrap" x-text="u.poste"></td>
+              <td class="text-sm text-ink-muted" x-text="u.role === 'GERANT' ? 'Identifiant + 2FA' : 'PIN 4 chiffres'"></td>
+              <td><span class="badge whitespace-nowrap" :class="bloque(u) ? 'bg-danger-100 text-danger-700' : u.inactif ? 'bg-neutral-100 text-ink-muted' : 'bg-success-100 text-success-700'">
+                <svg class="icon" aria-hidden="true"><use :href="TR.icon(bloque(u) ? 'lock' : u.inactif ? 'ban' : 'circle-check')"/></svg>
+                <span x-text="bloque(u) ? 'Verrouillé' : u.inactif ? 'Désactivé' : 'Actif'"></span></span></td>
+              <td class="text-right whitespace-nowrap">
+                <button type="button" class="btn btn-secondary !min-h-tap" x-show="u.role !== 'GERANT'" @click="reinit(u)"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#rotate-ccw"/></svg><span x-text="bloque(u) ? 'Débloquer' : 'Nouveau PIN'"></span></button>
+                <button type="button" class="btn btn-ghost btn-icon" x-show="u.role !== 'GERANT'" @click="activer(u)" :aria-label="(u.inactif ? 'Réactiver ' : 'Désactiver ') + u.nom" :title="u.inactif ? 'Réactiver' : 'Désactiver'"><svg class="icon" aria-hidden="true"><use :href="TR.icon(u.inactif ? 'rotate-ccw' : 'ban')"/></svg></button>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Matrice des droits (lecture seule) -->
+  <section class="card overflow-hidden" aria-labelledby="mx-t">
+    <div class="px-5 pt-5 pb-3">
+      <h2 id="mx-t" class="text-xl">Matrice des droits</h2>
+      <p class="hint">Lecture seule. Chaque rôle n'accède qu'à ces écrans (EF-54). Une modification passe par une demande au prestataire.</p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Fonction</th><template x-for="r in ['OPERATEUR', 'CUISINE', 'LIVREUR', 'GERANT']" :key="r"><th class="text-center" x-text="ROLES[r].label"></th></template></tr></thead>
+        <tbody>
+          <template x-for="l in MATRICE" :key="l[0]">
+            <tr>
+              <td x-text="l[0]"></td>
+              <template x-for="(v, i) in l.slice(1)" :key="i">
+                <td class="text-center">
+                  <span x-show="v === 1" class="inline-flex text-success-700" title="Autorisé"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#check"/></svg><span class="sr-only">Autorisé</span></span>
+                  <span x-show="v === 2" class="inline-flex items-center gap-1 text-warning-700 text-sm font-bold" title="Avec code du gérant"><svg class="icon w-4 h-4" aria-hidden="true"><use href="../assets/icons/sprite.svg#lock-keyhole"/></svg>code</span>
+                  <span x-show="!v" class="text-ink-muted" title="Interdit">—<span class="sr-only">Interdit</span></span>
+                </td>
+              </template>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint px-5 py-3 flex items-center gap-2"><svg class="icon w-4 h-4 text-warning-700" aria-hidden="true"><use href="../assets/icons/sprite.svg#lock-keyhole"/></svg>« code » : autorisé seulement avec le code du gérant sur le poste.</p>
+  </section>
+</div></template>
+</main>
+</div>
+
+<!-- Création -->
+<div class="modal-backdrop" x-show="creation" x-cloak x-transition.opacity @keydown.escape.window="creation = false">
+  <form class="modal" role="dialog" aria-modal="true" aria-labelledby="c-t" @submit.prevent="creer()" @click.outside="creation = false">
+    <div class="modal-head"><h2 id="c-t" class="text-2xl">Nouvel utilisateur</h2>
+      <button type="button" class="btn btn-ghost btn-icon" @click="creation = false" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#x"/></svg></button></div>
+    <div class="modal-body space-y-4">
+      <div class="field"><label class="label" for="n-nom">Prénom et nom *</label><input id="n-nom" class="input" x-model="nv.nom" required></div>
+      <div class="field"><span class="label">Rôle *</span>
+        <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Rôle">
+          <template x-for="r in ['OPERATEUR', 'CUISINE', 'LIVREUR']" :key="r">
+            <button type="button" role="radio" class="choice" :aria-checked="nv.role === r" @click="nv.role = r" x-text="ROLES[r].label"></button>
+          </template>
+        </div></div>
+      <div class="field"><label class="label" for="n-poste">Poste</label><input id="n-poste" class="input" x-model="nv.poste" :placeholder="{ OPERATEUR: 'Caisse 2', CUISINE: 'Cuisine', LIVREUR: 'Moto 3' }[nv.role]"></div>
+      <p class="hint">Un PIN provisoire est créé ; la personne le change à sa première connexion.</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-lg btn-secondary" @click="creation = false">Annuler</button>
+      <button class="btn btn-lg btn-primary flex-1" :disabled="!nv.nom.trim()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#check"/></svg>Créer</button>
+    </div>
+  </form>
+</div>
+
+<!-- PIN provisoire -->
+<div class="modal-backdrop" x-show="pin" x-cloak x-transition.opacity>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="p-t">
+    <div class="modal-body text-center space-y-3 pt-6">
+      <h2 id="p-t" class="text-2xl" x-text="'PIN provisoire de ' + (pin?.nom || '')"></h2>
+      <p class="font-display text-6xl font-extrabold tracking-[0.3em] tabular" x-text="pin?.code"></p>
+      <p>Communiquez-le de vive voix. Il ne sera plus affiché.</p>
+      <p class="hint">Valable 24 h ; à changer à la première connexion.</p>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-lg btn-primary btn-block" @click="pin = null">C'est noté</button></div>
+  </div>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function utilisateurs() {
+  return {
+    d: null, creation: false, pin: null, nv: { nom: "", role: "OPERATEUR", poste: "" }, fails: TR.ls.get("fails", {}),
+    ROLES: {
+      OPERATEUR: { label: "Opérateur", cls: "bg-info-100 text-info-700" },
+      CUISINE: { label: "Cuisine", cls: "bg-secondary-100 text-secondary-800" },
+      LIVREUR: { label: "Livreur", cls: "bg-success-100 text-success-700" },
+      GERANT: { label: "Gérant", cls: "bg-primary-100 text-primary-800" },
+    },
+    // [fonction, opérateur, cuisine, livreur, gérant] — 1 autorisé, 2 avec code gérant, 0 interdit
+    MATRICE: [
+      ["Saisir et valider une commande", 1, 0, 0, 1],
+      ["Modifier avant préparation", 1, 0, 0, 1],
+      ["Annuler après le début de la préparation", 2, 0, 0, 1],
+      ["Accorder une remise", 2, 0, 0, 1],
+      ["Encaisser, saisir une référence de paiement", 1, 0, 1, 1],
+      ["Commencer / terminer la préparation", 0, 1, 0, 1],
+      ["Marquer un produit épuisé", 1, 1, 0, 1],
+      ["Partie / livrée / échec", 1, 0, 1, 1],
+      ["Clôturer sa caisse livreur", 0, 0, 1, 0],
+      ["Valider les clôtures, les écarts", 0, 0, 0, 1],
+      ["Catalogue et prix", 0, 0, 0, 1],
+      ["Paramètres, utilisateurs", 0, 0, 0, 1],
+      ["Tableaux de bord, rapprochement", 0, 0, 0, 1],
+      ["Journal d'audit, exports", 0, 0, 0, 1],
+    ],
+    async init() { this.d = await TR.load(); if (location.hash === "#nouveau") this.ouvrirCreation(); },
+    bloque(u) { return !u.debloque && (u.verrouille || (this.fails[u.id] || 0) >= 5); },
+    patch(u, p) { Object.assign(u, p); const all = TR.ls.get("users_patch", {}); all[u.id] = { ...(all[u.id] || {}), ...p }; TR.ls.set("users_patch", all); },
+    reinit(u) {
+      const etait = this.bloque(u);
+      this.patch(u, { verrouille: false, debloque: true });
+      this.fails[u.id] = 0; TR.ls.set("fails", this.fails); this.fails = { ...this.fails };
+      this.pin = { nom: u.nom, code: String(1000 + Math.floor(Math.random() * 9000)) };
+      TR.audit("utilisateur", `${u.nom} · PIN`, etait ? "Verrouillé" : "—", "PIN réinitialisé");
+    },
+    activer(u) {
+      this.patch(u, { inactif: !u.inactif });
+      TR.audit("utilisateur", `${u.nom} · compte`, u.inactif ? "Actif" : "Désactivé", u.inactif ? "Désactivé" : "Actif");
+      this.$store.toasts.push(u.inactif ? `${u.nom} ne peut plus se connecter` : `${u.nom} réactivé`, "info");
+    },
+    ouvrirCreation() { this.nv = { nom: "", role: "OPERATEUR", poste: "" }; this.creation = true; },
+    creer() {
+      const r = this.nv.role;
+      const u = { id: "u" + Date.now(), nom: this.nv.nom.trim(), role: r, role_label: this.ROLES[r].label, poste: this.nv.poste || { OPERATEUR: "Caisse 2", CUISINE: "Cuisine", LIVREUR: "Moto 3" }[r], couleur: "#5E4B3C" };
+      TR.ls.set("users_new", [...TR.ls.get("users_new", []), u]);
+      this.d.users.push(u);
+      TR.audit("utilisateur", `${u.nom} · création`, "—", u.role_label);
+      this.creation = false;
+      this.pin = { nom: u.nom, code: String(1000 + Math.floor(Math.random() * 9000)) };
+    },
+  };
+}
+</script>
+</body>
+</html>

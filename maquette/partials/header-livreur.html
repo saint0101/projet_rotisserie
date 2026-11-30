@@ -1,0 +1,18 @@
+<!-- En-tête mobile du livreur. {% include "components/header_livreur.html" with titre="Mes courses" %} -->
+<header class="sticky top-0 z-30 bg-primary-700 text-white shrink-0" x-data="{ dispo: TR.ls.get('dispo:' + TR.livreur().nom, true) }"
+        x-init="$watch('dispo', (v) => { TR.ls.set('dispo:' + TR.livreur().nom, v); $store.toasts.push(v ? 'Vous êtes disponible pour de nouvelles courses' : 'En pause : la caisse ne vous proposera pas de course', 'info') })">
+  <div class="flex items-center gap-2 pl-3 pr-1 h-16">
+    <a href="{{root}}index.html" class="shrink-0" aria-label="Sommaire de la maquette"><img src="{{root}}assets/img/emblem-dark.svg" alt="" class="h-9 w-9"></a>
+    <div class="flex-1 min-w-0 leading-tight">
+      <p class="font-display font-extrabold text-lg truncate">{{titre}}</p>
+      <p class="text-sm text-primary-100 truncate" x-text="TR.livreur().nom"></p>
+    </div>
+    <button type="button" role="switch" :aria-checked="dispo" @click="dispo = !dispo"
+            class="shrink-0 min-h-tap px-3 rounded-full font-bold text-sm whitespace-nowrap flex items-center gap-1.5 border-2"
+            :class="dispo ? 'bg-success-100 text-success-700 border-success-100' : 'bg-transparent text-white border-primary-300'">
+      <span class="w-3 h-3 rounded-full" :class="dispo ? 'bg-success-600' : 'bg-primary-300'" aria-hidden="true"></span>
+      <span x-text="dispo ? 'Disponible' : 'En pause'"></span>
+    </button>
+    <a href="{{root}}auth/pin.html" class="btn btn-icon !text-white hover:!bg-primary-800 !min-h-tap !w-11 !px-0" aria-label="Changer d'utilisateur"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#log-out"/></svg></a>
+  </div>
+</header>

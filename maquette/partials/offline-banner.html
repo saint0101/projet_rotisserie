@@ -1,0 +1,7 @@
+<!-- Bannière réseau faible (T-24). Le brouillon est conservé localement ; reprise automatique. -->
+<div class="offline-banner" role="status" x-show="!$store.net.online" x-cloak x-transition>
+  <svg class="icon w-6 h-6" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#wifi-off"/></svg>
+  <span class="flex-1">Hors ligne · brouillon conservé <span class="font-normal">{{detail}}</span></span>
+  <button type="button" class="btn btn-secondary" @click="$store.net.simOffline && $store.net.toggle(); $store.toasts.push('Connexion rétablie · brouillon synchronisé', 'success')">
+    <svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#rotate-ccw"/></svg>Réessayer</button>
+</div>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Récapitulatif · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 5 · Récapitulatif lu au client, puis validation → cuisine (T-22) -->
+<body class="min-h-screen flex flex-col" x-data="recap()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div data-include="partials/header-operateur.html" data-arg-actif="saisie"></div>
+<div data-include="partials/offline-banner.html" data-arg-detail="· la commande partira au retour du réseau"></div>
+
+<main class="flex-1 w-full max-w-5xl mx-auto p-4 md:p-6">
+  <template x-if="ready && !r">
+    <div class="card"><div data-include="partials/empty-state.html" data-arg-icone="shopping-bag" data-arg-titre="Aucune commande en cours" data-arg-texte="Commencez une nouvelle commande depuis l'écran de saisie."></div>
+      <div class="flex justify-center pb-8"><a href="saisie.html" class="btn btn-lg btn-primary">Nouvelle commande</a></div></div>
+  </template>
+
+  <template x-if="r">
+    <div class="grid md:grid-cols-[1fr_360px] gap-4 items-start">
+      <section class="card overflow-hidden" aria-labelledby="rc-t">
+        <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-line">
+          <h1 id="rc-t" class="text-2xl flex-1">À lire au client</h1>
+          <span data-include="partials/badge-canal.html" data-arg-canal="r.canal" data-arg-variante="solid" data-arg-taille="badge-lg"></span>
+          <span x-show="r.ressaisie" class="badge badge-lg bg-accent-100 text-accent-800"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#file-text"/></svg>Ressaisie</span>
+        </div>
+        <ul class="divide-y divide-line text-xl">
+          <template x-for="l in r.lignes" :key="l.key">
+            <li class="flex gap-4 px-5 py-3">
+              <span class="font-display font-extrabold tabular w-10" x-text="l.qte + '×'"></span>
+              <span class="flex-1"><b x-text="l.nom"></b>
+                <span class="block text-base text-ink-muted" x-show="l.options_label" x-text="l.options_label"></span>
+                <span class="block text-base font-bold text-accent-800" x-show="l.note" x-text="'« ' + l.note + ' »'"></span></span>
+              <span class="tabular font-bold" x-text="TR.fcfa(l.prix * l.qte)"></span>
+            </li>
+          </template>
+        </ul>
+        <div class="bg-surface-2 border-t border-line px-5 py-4 space-y-1.5 text-lg">
+          <div class="flex justify-between"><span>Articles</span><b class="tabular" x-text="TR.fcfa(t.articles)"></b></div>
+          <div class="flex justify-between" x-show="t.livraison"><span>Livraison</span>
+            <b class="tabular" x-text="t.offerte ? 'Offerte' : TR.fcfa(t.frais)" :class="t.offerte && 'text-success-700'"></b></div>
+          <div class="flex justify-between" x-show="t.remise"><span>Remise · <span x-text="r.motifRemise"></span></span><b class="tabular text-success-700" x-text="'− ' + TR.fcfa(t.remise)"></b></div>
+          <div class="flex justify-between items-baseline pt-2 border-t border-line"><span class="font-bold">Total à payer</span><span class="font-display text-4xl font-extrabold tabular" x-text="TR.fcfa(t.total)"></span></div>
+        </div>
+      </section>
+
+      <aside class="space-y-4">
+        <section class="card card-pad space-y-2" aria-label="Client">
+          <h2 class="text-xl" x-text="r.client ? r.client.nom : (r.nomLibre || (TR.isPlatform(r.canal) ? 'Client ' + TR.ch(r.canal).label : 'Client comptoir'))"></h2>
+          <p x-show="r.client" class="tabular text-ink-muted" x-text="r.client && TR.tel(r.client.telephones[0])"></p>
+          <template x-if="r.mode === 'livraison' && r.client">
+            <div class="rounded-md bg-surface-2 p-3">
+              <p class="font-bold flex items-center gap-1.5"><svg class="icon text-primary-700" aria-hidden="true"><use href="../assets/icons/sprite.svg#map-pin"/></svg><span x-text="r.client.quartier"></span></p>
+              <p class="text-sm" x-text="r.client.repere"></p>
+            </div>
+          </template>
+          <p x-show="r.mode === 'retrait'" class="font-bold flex items-center gap-1.5"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#store"/></svg>Retrait au comptoir</p>
+          <p x-show="TR.isPlatform(r.canal)" class="font-bold">Réf. <span class="tabular" x-text="r.plat.ref"></span> · <span x-text="r.plat.heure"></span></p>
+        </section>
+        <section class="card card-pad" aria-label="Délai estimé">
+          <p class="hint">Délai annoncé au client</p>
+          <p class="font-display text-4xl font-extrabold tabular" x-text="delai + ' min'"></p>
+          <p class="text-sm text-ink-muted" x-text="`${file} commande(s) en file · préparation ${d?.params.preparation_standard_min} min` + (r.mode === 'livraison' && r.zone ? ` · trajet ${r.zone.nom} ${r.zone.trajet_min} min` : '')"></p>
+        </section>
+        <div class="space-y-2">
+          <button type="button" class="btn btn-lg btn-cta btn-block !min-h-[72px] !text-lg" @click="valider()" :disabled="sending">
+            <svg class="icon w-6 h-6" aria-hidden="true"><use href="../assets/icons/sprite.svg#chef-hat"/></svg>Valider et envoyer en cuisine
+          </button>
+          <a href="saisie.html" class="btn btn-lg btn-secondary btn-block"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#pencil"/></svg>Modifier</a>
+        </div>
+      </aside>
+    </div>
+  </template>
+</main>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function recap() {
+  return {
+    d: null, r: null, ready: false, sending: false,
+    async init() {
+      this.d = await TR.load();
+      this.r = TR.ls.get("recap");
+      this.ready = true;
+    },
+    get t() { return TR.computeTotal({ lignes: this.r.lignes, canal: this.r.canal, mode: this.r.mode, zone: this.r.zone, remise: this.r.remise }, this.d.params); },
+    get file() { return this.d.orders.filter((o) => o.statut === "validee" || o.statut === "en_preparation").length; },
+    get delai() {
+      return this.file * 2 + this.d.params.preparation_standard_min + (this.r.mode === "livraison" && this.r.zone ? this.r.zone.trajet_min : 0);
+    },
+    valider() {
+      if (!this.$store.net.online) { this.$store.toasts.push("Hors ligne : la commande est gardée et partira au retour du réseau.", "warning", 5000); return; }
+      this.sending = true;
+      const r = this.r, d = this.d, u = TR.currentUser(), now = Date.now();
+      const plat = TR.isPlatform(r.canal);
+      let tSaisie = r.started || now - (r.duree_s || 30) * 1000, tValid = now;
+      if (r.ressaisie && r.heureReelle) {
+        const [h, m] = r.heureReelle.split(":").map(Number);
+        const real = new Date(); real.setHours(h, m, 0, 0);
+        tSaisie = real.getTime() - 60000; tValid = real.getTime();
+      }
+      const duree = r.started ? Math.round((now - r.started) / 1000) : r.duree_s; // ouverture → validation (T-16)
+      if (r.modifieId) { // Modification avant préparation : même numéro, nouvelle version tracée
+        const ex = d.orders.find((x) => x.id === r.modifieId);
+        TR.patchOrder(ex, { lignes: r.lignes.map(({ key, ...l }) => l), remise: r.remise, motif_remise: r.motifRemise || null });
+        TR.setStatus(ex, "validee", { note: "Commande modifiée" });
+        TR.ls.del("recap"); TR.ls.del("draft"); TR.ls.set("last_sent", null);
+        location.href = "commande.html?id=" + ex.id;
+        return;
+      }
+      const id = TR.nextId(d);
+      const o = {
+        id, canal: r.canal, statut: "validee", mode: r.mode,
+        client_id: r.client?.id ?? null, client_nom: r.client?.nom || r.nomLibre || (plat ? `Client ${TR.ch(r.canal).label}` : "Client comptoir"),
+        telephone: r.client?.telephones[0] ?? null, quartier: r.mode === "livraison" ? r.client?.quartier : null,
+        repere: r.mode === "livraison" ? r.client?.repere : null, zone: r.mode === "livraison" ? r.client?.zone : null,
+        lignes: r.lignes.map(({ key, ...l }) => l), note: "", remise: r.remise, motif_remise: r.motifRemise || null,
+        ref_plateforme: plat ? r.plat.ref.trim() : null, heure_plateforme: plat ? r.plat.heure : null,
+        paiement: plat ? { moyen: "plateforme", statut: "paye", ref: null } : { moyen: null, statut: "a_payer", ref: null },
+        livreur: null, ressaisie: !!r.ressaisie, fne: null, recu_no: plat ? TR.nextReceiptNo(d) : null,
+        duree_saisie_s: r.ressaisie ? null : duree,
+        events: [
+          { statut: "brouillon", ts: tSaisie, auteur: u.nom, poste: u.poste },
+          { statut: "validee", ts: tValid, auteur: u.nom, poste: u.poste, ...(r.ressaisie ? { note: `Ressaisie à ${TR.hhmm(now)}` } : {}) },
+        ],
+      };
+      TR.saveOrder(o, d);
+      TR.ls.del("recap"); TR.ls.del("draft");
+      TR.ls.set("last_sent", r.ressaisie ? null : duree);
+      location.href = (r.ressaisie ? "ressaisie.html?envoyee=" : "saisie.html?envoyee=") + id;
+    },
+  };
+}
+</script>
+</body>
+</html>

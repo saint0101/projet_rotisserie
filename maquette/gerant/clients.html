@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Clients · Gérant · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 22 · Clients (T-14) : liste, recherche par nom ou téléphone, fiche (téléphones, adresses, historique, consentement daté).
+     Loi n° 2013-450 : consentement préalable à tout message commercial ; droits d'accès et de suppression. ?id=3 -->
+<body class="min-h-screen" x-data="clients()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="lg:flex">
+<div data-include="partials/nav-gerant.html" data-arg-actif="clients" data-arg-titre="Clients"></div>
+<main class="flex-1 min-w-0 p-3 sm:p-4 lg:p-6">
+<template x-if="d"><div class="grid grid-cols-1 xl:grid-cols-[400px_minmax(0,1fr)] gap-4 items-start">
+  <!-- Liste -->
+  <section class="card overflow-hidden" aria-label="Liste des clients">
+    <div class="p-4 space-y-3 border-b border-line">
+      <h1 class="text-3xl hidden lg:block">Clients</h1>
+      <div class="relative">
+        <svg class="icon absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden="true"><use href="../assets/icons/sprite.svg#search"/></svg>
+        <input class="input !pl-10" type="search" placeholder="Nom ou téléphone" x-model="q" aria-label="Rechercher un client">
+      </div>
+      <div class="flex gap-2 text-sm">
+        <button type="button" class="choice !min-h-tap" :aria-pressed="filtre === 'tous'" @click="filtre = 'tous'">Tous</button>
+        <button type="button" class="choice !min-h-tap" :aria-pressed="filtre === 'fideles'" @click="filtre = 'fideles'">Fidèles (10+)</button>
+        <button type="button" class="choice !min-h-tap" :aria-pressed="filtre === 'sans'" @click="filtre = 'sans'">Sans consentement</button>
+      </div>
+    </div>
+    <ul class="divide-y divide-line max-h-[70vh] overflow-y-auto">
+      <template x-for="c in liste" :key="c.id">
+        <li><button type="button" class="w-full text-left px-4 py-3 flex items-center gap-3 min-h-tap-lg" :class="sel?.id === c.id ? 'bg-primary-50' : 'hover:bg-surface-2'" @click="sel = c" :aria-current="sel?.id === c.id">
+          <span class="w-11 h-11 rounded-full bg-secondary-100 text-secondary-800 flex items-center justify-center font-bold shrink-0" x-text="TR.initials(c.nom)" aria-hidden="true"></span>
+          <span class="flex-1 min-w-0"><b class="block truncate" x-text="c.nom"></b><span class="text-sm text-ink-muted tabular" x-text="TR.tel(c.telephones[0]) + ' · ' + c.quartier"></span></span>
+          <span class="text-right text-sm"><b class="block tabular" x-text="c.nb_commandes"></b><span class="text-ink-muted">cdes</span></span>
+        </button></li>
+      </template>
+      <li x-show="!liste.length"><div data-include="partials/empty-state.html" data-arg-icone="search" data-arg-titre="Aucun client" data-arg-texte="Vérifiez le numéro ou l'orthographe."></div></li>
+    </ul>
+  </section>
+
+  <!-- Fiche -->
+  <template x-if="sel">
+    <div class="space-y-4 min-w-0">
+      <section class="card card-pad flex flex-wrap items-center gap-4">
+        <span class="w-16 h-16 rounded-full bg-secondary-100 text-secondary-800 flex items-center justify-center font-display text-2xl font-extrabold" x-text="TR.initials(sel.nom)" aria-hidden="true"></span>
+        <div class="flex-1 min-w-0">
+          <h2 class="text-3xl !text-ink" x-text="sel.nom"></h2>
+          <p class="text-ink-muted" x-text="'Client depuis ' + (sel.nb_commandes > 20 ? '2025' : '2026') + ' · ' + sel.nb_commandes + ' commandes · dernière il y a ' + (sel.derniere.jours === 0 ? 'moins d’un jour' : sel.derniere.jours + ' j')"></p>
+        </div>
+        <div class="text-right"><p class="hint">Dépense moyenne</p><p class="font-display text-2xl font-extrabold tabular" x-text="TR.fcfa(panier)"></p></div>
+      </section>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <section class="card card-pad space-y-2" aria-labelledby="tel-t">
+          <h3 id="tel-t" class="text-xl">Téléphones</h3>
+          <template x-for="(t, i) in sel.telephones" :key="t">
+            <div class="flex items-center gap-2">
+              <a :href="'tel:+225' + t" class="flex-1 font-bold tabular text-lg" x-text="TR.tel(t)"></a>
+              <span class="badge bg-surface-2 !text-ink-muted" x-text="i === 0 ? 'Principal' : 'Secondaire'"></span>
+            </div>
+          </template>
+        </section>
+        <section class="card card-pad space-y-2" aria-labelledby="adr-t">
+          <h3 id="adr-t" class="text-xl">Adresses</h3>
+          <div class="flex gap-2"><svg class="icon mt-1 text-ink-muted shrink-0" aria-hidden="true"><use href="../assets/icons/sprite.svg#map-pin"/></svg>
+            <div><b x-text="sel.quartier"></b> <span class="badge bg-surface-2 !text-ink-muted ml-1" x-text="'Zone ' + (d.zones[sel.zone]?.nom || '') + ' · ' + TR.fcfa(d.zones[sel.zone]?.frais)"></span>
+              <p x-text="sel.repere"></p></div></div>
+        </section>
+      </div>
+
+      <!-- Consentement (loi 2013-450) -->
+      <section class="card card-pad space-y-3" aria-labelledby="cons-t">
+        <h3 id="cons-t" class="text-xl flex items-center gap-2"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#shield-check"/></svg>Consentement aux messages commerciaux</h3>
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="badge badge-lg" :class="sel.consentement ? 'bg-success-100 text-success-700' : 'bg-neutral-100 text-ink-muted'">
+            <svg class="icon" aria-hidden="true"><use :href="TR.icon(sel.consentement ? 'circle-check' : 'ban')"/></svg>
+            <span x-text="sel.consentement ? 'Accepté le ' + new Date(sel.consentement).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Pas de consentement'"></span></span>
+          <button type="button" class="btn btn-secondary" @click="consentement()" x-text="sel.consentement ? 'Retirer (demande du client)' : 'Enregistrer l’accord du client'"></button>
+        </div>
+        <p class="hint">Sans accord daté, le client ne reçoit que les messages liés à ses commandes (justificatif, départ). Chaque changement est tracé.</p>
+      </section>
+
+      <!-- Historique -->
+      <section class="card overflow-hidden" aria-labelledby="hist-t">
+        <h3 id="hist-t" class="text-xl px-5 pt-5 pb-2">Historique</h3>
+        <ul class="divide-y divide-line">
+          <template x-for="o in historique" :key="o.id">
+            <li><a :href="'../operateur/commande.html?id=' + o.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-surface-2">
+              <span class="font-display text-lg font-extrabold tabular" x-text="'#' + o.id"></span>
+              <span data-include="partials/badge-statut.html" data-arg-statut="o.statut" data-arg-variante="soft"></span>
+              <span class="flex-1 min-w-[160px] text-sm" x-text="o.lignes.map(l => l.qte + ' ' + l.nom).join(' · ')"></span>
+              <span class="text-sm text-ink-muted tabular" x-text="'Aujourd’hui ' + TR.hhmm(TR.sinceValidation(o))"></span>
+              <b class="tabular" x-text="TR.fcfa(TR.orderTotal(o, d).total)"></b></a></li>
+          </template>
+          <li class="flex flex-wrap items-center gap-x-3 px-5 py-3 text-ink-muted">
+            <span class="tabular font-bold" x-text="'Il y a ' + sel.derniere.jours + ' j'" x-show="sel.derniere.jours"></span>
+            <span class="flex-1 text-sm" x-text="sel.derniere.resume"></span>
+            <span class="text-sm" x-text="'+ ' + Math.max(0, sel.nb_commandes - historique.length - 1) + ' commandes plus anciennes'"></span></li>
+        </ul>
+      </section>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn btn-secondary" @click="exporter()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#download"/></svg>Exporter ses données (droit d'accès)</button>
+        <button type="button" class="btn btn-ghost text-danger-700" @click="$store.toasts.push('Anonymisation : demande enregistrée, à confirmer par la gérante (droit de suppression)', 'info', 5000)"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#user-x"/></svg>Anonymiser</button>
+      </div>
+    </div>
+  </template>
+</div></template>
+</main>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function clients() {
+  return {
+    d: null, q: "", filtre: "tous", sel: null,
+    async init() {
+      const d = await TR.load();
+      const cons = TR.ls.get("consentements", {});
+      d.clients.forEach((c) => { if (c.id in cons) c.consentement = cons[c.id]; });
+      this.sel = d.clients.find((c) => c.id === +(TR.q("id") || 3)) || d.clients[0];
+      this.d = d;
+    },
+    get liste() {
+      const q = this.q.trim().toLowerCase(), qd = q.replace(/\D/g, "");
+      return this.d.clients.filter((c) => (this.filtre === "tous" || (this.filtre === "fideles" ? c.nb_commandes >= 10 : !c.consentement)) &&
+        (!q || c.nom.toLowerCase().includes(q) || (qd && c.telephones.some((t) => t.includes(qd))))).sort((a, b) => b.nb_commandes - a.nb_commandes);
+    },
+    get historique() { return this.d.orders.filter((o) => o.client_id === this.sel.id).sort((a, b) => b.id.localeCompare(a.id)); },
+    get panier() { const h = this.historique.filter((o) => o.statut !== "annulee"); return h.length ? h.reduce((s, o) => s + TR.orderTotal(o, this.d).total, 0) / h.length : 7500; },
+    consentement() {
+      const c = this.sel, avant = c.consentement;
+      c.consentement = avant ? null : new Date().toISOString().slice(0, 10);
+      TR.ls.set("consentements", { ...TR.ls.get("consentements", {}), [c.id]: c.consentement });
+      TR.audit("client", `${c.nom} · consentement`, avant ? "Accepté le " + avant : "Aucun", c.consentement ? "Accepté le " + c.consentement : "Retiré");
+      this.$store.toasts.push(c.consentement ? "Accord enregistré et daté" : "Consentement retiré", "success");
+    },
+    exporter() {
+      const c = this.sel;
+      const txt = JSON.stringify({ client: c, commandes: this.historique.map((o) => ({ id: o.id, statut: o.statut, total: TR.orderTotal(o, this.d).total, lignes: o.lignes })) }, null, 2);
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([txt], { type: "application/json" })), download: `client-${c.id}.json` });
+      a.click();
+    },
+  };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+# Développement local : make up → http://localhost:8000 · Mailpit http://localhost:8025
+# Ports publiés sur 127.0.0.1 uniquement.
+name: rotisserie-dev
+
+x-app: &app
+  image: rotisserie:dev
+  pull_policy: never  # construite par le service web (une seule fois)
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.dev
+    DATABASE_URL: postgres://rotisserie:rotisserie@db:5432/rotisserie
+    REDIS_URL: redis://redis:6379/0
+    EMAIL_HOST: mailpit
+    EMAIL_PORT: "1025"
+  volumes:
+    - ./src:/app/src
+    - ./tests:/app/tests
+    - ./pyproject.toml:/app/pyproject.toml:ro
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  web:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: dev
+    pull_policy: build
+    command: ["dev"]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  worker:
+    <<: *app
+    command: ["worker"]
+
+  beat:
+    <<: *app
+    command: ["beat"]
+    depends_on:  # web applique les migrations (tables django_celery_beat) avant
+      web:
+        condition: service_healthy
+
+  css:
+    image: node:24-alpine
+    working_dir: /app/frontend
+    command: sh -c "npm ci --no-audit --no-fund && npm run watch"
+    volumes:
+      - ./frontend:/app/frontend
+      - /app/frontend/node_modules
+      - ./src/static:/app/src/static
+    profiles: ["css"]
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rotisserie
+      POSTGRES_USER: rotisserie
+      POSTGRES_PASSWORD: rotisserie
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rotisserie -d rotisserie"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
+volumes:
+  pgdata:

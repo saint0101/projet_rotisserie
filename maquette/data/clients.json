@@ -1,0 +1,246 @@
+[
+  {
+    "id": 1,
+    "nom": "Aya Kouassi",
+    "telephones": [
+      "0707123456"
+    ],
+    "zone": "riviera",
+    "quartier": "Riviera 3",
+    "repere": "Près de la pharmacie Sainte-Famille, portail vert",
+    "nb_commandes": 23,
+    "consentement": "2026-11-02",
+    "derniere": {
+      "jours": 3,
+      "resume": "1 Poulet entier · 2 Attiéké · 1 Bissap",
+      "lignes": [
+        [
+          "poulet-entier",
+          1,
+          {
+            "accomp": "attieke",
+            "sauce": "piment",
+            "cuisson": "normal"
+          }
+        ],
+        [
+          "attieke",
+          1,
+          {}
+        ],
+        [
+          "bissap",
+          1,
+          {}
+        ]
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "nom": "Koffi Yao",
+    "telephones": [
+      "0545678912"
+    ],
+    "zone": "angre",
+    "quartier": "Angré 8e tranche",
+    "repere": "Derrière la station Total, immeuble jaune",
+    "nb_commandes": 9,
+    "consentement": "2026-11-05",
+    "derniere": {
+      "jours": 6,
+      "resume": "2 Demi-poulets · 2 Alloco",
+      "lignes": [
+        [
+          "demi-poulet",
+          2,
+          {
+            "accomp": "alloco",
+            "sauce": "piment",
+            "cuisson": "grille"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "nom": "Mariam Traoré",
+    "telephones": [
+      "0102345678",
+      "0749001122"
+    ],
+    "zone": "marcory",
+    "quartier": "Marcory Zone 4",
+    "repere": "Rue du Dr Blanchard, immeuble bleu, 2e étage",
+    "nb_commandes": 15,
+    "consentement": "2026-10-28",
+    "derniere": {
+      "jours": 1,
+      "resume": "1 Menu Famille",
+      "lignes": [
+        [
+          "menu-famille",
+          1,
+          {}
+        ]
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "nom": "Jean-Marc Kouadio",
+    "telephones": [
+      "0778901234"
+    ],
+    "zone": "cocody",
+    "quartier": "Cocody Danga",
+    "repere": "En face de l'école Sainte-Marie",
+    "nb_commandes": 4,
+    "consentement": null,
+    "derniere": {
+      "jours": 12,
+      "resume": "1 Quart · 1 Frites · 1 Coca-Cola",
+      "lignes": [
+        [
+          "quart-poulet",
+          1,
+          {
+            "accomp": "frites",
+            "sauce": "moutarde",
+            "cuisson": "normal"
+          }
+        ],
+        [
+          "coca",
+          1,
+          {}
+        ]
+      ]
+    }
+  },
+  {
+    "id": 5,
+    "nom": "Fatou Diallo",
+    "telephones": [
+      "0556781234"
+    ],
+    "zone": "yopougon",
+    "quartier": "Yopougon Selmer",
+    "repere": "Carrefour Siporex, boutique Chez Ali",
+    "nb_commandes": 7,
+    "consentement": "2026-11-10",
+    "derniere": {
+      "jours": 4,
+      "resume": "2 Menus Solo",
+      "lignes": [
+        [
+          "menu-solo",
+          2,
+          {
+            "boisson": "gingembre"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "id": 6,
+    "nom": "Serge N'Guessan",
+    "telephones": [
+      "0123456789"
+    ],
+    "zone": "plateau",
+    "quartier": "Plateau",
+    "repere": "Tour B, cité administrative, accueil",
+    "nb_commandes": 31,
+    "consentement": "2026-09-30",
+    "derniere": {
+      "jours": 0,
+      "resume": "1 Demi-poulet · 1 Riz · 1 Eau",
+      "lignes": [
+        [
+          "demi-poulet",
+          1,
+          {
+            "accomp": "sans",
+            "sauce": "piment",
+            "cuisson": "normal"
+          }
+        ],
+        [
+          "riz",
+          1,
+          {}
+        ],
+        [
+          "eau",
+          1,
+          {}
+        ]
+      ]
+    }
+  },
+  {
+    "id": 7,
+    "nom": "Adjoua Konan",
+    "telephones": [
+      "0709876543"
+    ],
+    "zone": "angre",
+    "quartier": "Angré Château",
+    "repere": "Villa 112, à côté de la mosquée",
+    "nb_commandes": 2,
+    "consentement": "2026-11-20",
+    "derniere": {
+      "jours": 9,
+      "resume": "1 Poulet entier · 2 Alloco",
+      "lignes": [
+        [
+          "poulet-entier",
+          1,
+          {
+            "accomp": "alloco",
+            "sauce": "piment",
+            "cuisson": "grille"
+          }
+        ],
+        [
+          "alloco",
+          1,
+          {}
+        ]
+      ]
+    }
+  },
+  {
+    "id": 8,
+    "nom": "Ibrahim Ouattara",
+    "telephones": [
+      "0587654321"
+    ],
+    "zone": "treichville",
+    "quartier": "Treichville Avenue 16",
+    "repere": "Au-dessus de la quincaillerie Bamba",
+    "nb_commandes": 11,
+    "consentement": "2026-10-15",
+    "derniere": {
+      "jours": 2,
+      "resume": "3 Brochettes ×4 · 3 Attiéké",
+      "lignes": [
+        [
+          "brochettes",
+          3,
+          {
+            "sauce": "piment"
+          }
+        ],
+        [
+          "attieke",
+          3,
+          {}
+        ]
+      ]
+    }
+  }
+]

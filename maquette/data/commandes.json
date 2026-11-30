@@ -1,0 +1,1382 @@
+[
+  {
+    "id": "031",
+    "canal": "telephone",
+    "statut": "livree",
+    "mode": "livraison",
+    "client_id": 6,
+    "client_nom": "Serge N'Guessan",
+    "telephone": "0123456789",
+    "quartier": "Plateau",
+    "repere": "Tour B, cité administrative, accueil",
+    "zone": "plateau",
+    "lignes": [
+      {
+        "produit_id": "demi-poulet",
+        "nom": "Demi-poulet",
+        "qte": 1,
+        "prix": 3500,
+        "options": {
+          "accomp": "sans"
+        },
+        "options_label": "Piment",
+        "note": ""
+      },
+      {
+        "produit_id": "riz",
+        "nom": "Riz blanc",
+        "qte": 1,
+        "prix": 500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      },
+      {
+        "produit_id": "eau",
+        "nom": "Eau 1,5 L",
+        "qte": 1,
+        "prix": 600,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": "wave",
+      "statut": "paye",
+      "ref": "WV-7F3K2M9Q"
+    },
+    "livreur": "Yacouba Sylla",
+    "ressaisie": false,
+    "fne": "FNE-2026-118934",
+    "recu_no": 412,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 182,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 181,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 179,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "prete",
+        "min_ago": 170,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "partie",
+        "min_ago": 166,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      },
+      {
+        "statut": "livree",
+        "min_ago": 148,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      }
+    ],
+    "duree_saisie_s": 28
+  },
+  {
+    "id": "032",
+    "canal": "comptoir",
+    "statut": "livree",
+    "mode": "retrait",
+    "client_id": null,
+    "client_nom": "Client comptoir",
+    "telephone": null,
+    "quartier": null,
+    "repere": null,
+    "zone": null,
+    "lignes": [
+      {
+        "produit_id": "quart-poulet",
+        "nom": "Quart",
+        "qte": 2,
+        "prix": 2500,
+        "options": {
+          "accomp": "attieke"
+        },
+        "options_label": "Attiéké · Piment",
+        "note": ""
+      },
+      {
+        "produit_id": "bissap",
+        "nom": "Bissap",
+        "qte": 2,
+        "prix": 500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": "especes",
+      "statut": "paye",
+      "ref": null
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": 413,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 171,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 170,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 168,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "prete",
+        "min_ago": 159,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "partie",
+        "min_ago": 155,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      },
+      {
+        "statut": "livree",
+        "min_ago": 137,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      }
+    ],
+    "duree_saisie_s": 34
+  },
+  {
+    "id": "033",
+    "canal": "glovo",
+    "statut": "livree",
+    "mode": "plateforme",
+    "client_id": null,
+    "client_nom": "Kevin (Glovo)",
+    "telephone": null,
+    "quartier": null,
+    "repere": null,
+    "zone": null,
+    "lignes": [
+      {
+        "produit_id": "menu-duo",
+        "nom": "Menu Duo",
+        "qte": 1,
+        "prix": 7000,
+        "options": {
+          "boisson": "coca"
+        },
+        "options_label": "Coca-Cola",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": "GLV-481022",
+    "heure_plateforme_min_ago": 162,
+    "paiement": {
+      "moyen": "plateforme",
+      "statut": "paye",
+      "ref": null
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": 414,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 160,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 159,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 157,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "prete",
+        "min_ago": 148,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "partie",
+        "min_ago": 144,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      },
+      {
+        "statut": "livree",
+        "min_ago": 126,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      }
+    ],
+    "duree_saisie_s": 31
+  },
+  {
+    "id": "034",
+    "canal": "whatsapp",
+    "statut": "livree",
+    "mode": "livraison",
+    "client_id": 3,
+    "client_nom": "Mariam Traoré",
+    "telephone": "0102345678",
+    "quartier": "Marcory Zone 4",
+    "repere": "Rue du Dr Blanchard, immeuble bleu, 2e étage",
+    "zone": "marcory",
+    "lignes": [
+      {
+        "produit_id": "menu-famille",
+        "nom": "Menu Famille",
+        "qte": 1,
+        "prix": 9500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": "especes",
+      "statut": "paye",
+      "ref": null
+    },
+    "livreur": "Yacouba Sylla",
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": 415,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 148,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 147,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 145,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "prete",
+        "min_ago": 136,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "partie",
+        "min_ago": 132,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      },
+      {
+        "statut": "livree",
+        "min_ago": 114,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      }
+    ],
+    "duree_saisie_s": 47
+  },
+  {
+    "id": "035",
+    "canal": "yango",
+    "statut": "livree",
+    "mode": "plateforme",
+    "client_id": null,
+    "client_nom": "Nadia (Yango)",
+    "telephone": null,
+    "quartier": null,
+    "repere": null,
+    "zone": null,
+    "lignes": [
+      {
+        "produit_id": "poulet-entier",
+        "nom": "Poulet entier",
+        "qte": 1,
+        "prix": 8500,
+        "options": {
+          "accomp": "alloco"
+        },
+        "options_label": "Alloco · Piment",
+        "note": ""
+      },
+      {
+        "produit_id": "alloco",
+        "nom": "Alloco",
+        "qte": 1,
+        "prix": 1200,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": "YF-99821734",
+    "heure_plateforme_min_ago": 133,
+    "paiement": {
+      "moyen": "plateforme",
+      "statut": "paye",
+      "ref": null
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": 416,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 131,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 130,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 128,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "prete",
+        "min_ago": 119,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "partie",
+        "min_ago": 115,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      },
+      {
+        "statut": "livree",
+        "min_ago": 97,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      }
+    ],
+    "duree_saisie_s": 26
+  },
+  {
+    "id": "036",
+    "canal": "telephone",
+    "statut": "echec",
+    "mode": "livraison",
+    "client_id": 5,
+    "client_nom": "Fatou Diallo",
+    "telephone": "0556781234",
+    "quartier": "Yopougon Selmer",
+    "repere": "Carrefour Siporex, boutique Chez Ali",
+    "zone": "yopougon",
+    "lignes": [
+      {
+        "produit_id": "menu-solo",
+        "nom": "Menu Solo",
+        "qte": 2,
+        "prix": 3000,
+        "options": {
+          "boisson": "gingembre"
+        },
+        "options_label": "Gingembre",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": null,
+      "statut": "a_payer",
+      "ref": null
+    },
+    "livreur": "Yacouba Sylla",
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": null,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 118,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 117,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "echec",
+        "min_ago": 113,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile",
+        "motif": "Client injoignable"
+      }
+    ],
+    "duree_saisie_s": 52
+  },
+  {
+    "id": "037",
+    "canal": "telephone",
+    "statut": "annulee",
+    "mode": "livraison",
+    "client_id": 4,
+    "client_nom": "Jean-Marc Kouadio",
+    "telephone": "0778901234",
+    "quartier": "Cocody Danga",
+    "repere": "En face de l'école Sainte-Marie",
+    "zone": "cocody",
+    "lignes": [
+      {
+        "produit_id": "quart-poulet",
+        "nom": "Quart",
+        "qte": 1,
+        "prix": 3000,
+        "options": {
+          "accomp": "frites",
+          "sauce": "moutarde"
+        },
+        "options_label": "Frites · Moutarde-oignon",
+        "note": ""
+      },
+      {
+        "produit_id": "coca",
+        "nom": "Coca-Cola",
+        "qte": 1,
+        "prix": 600,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": null,
+      "statut": "a_payer",
+      "ref": null
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": null,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 102,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 101,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "annulee",
+        "min_ago": 98,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1",
+        "motif": "Client a annulé"
+      }
+    ],
+    "duree_saisie_s": 30
+  },
+  {
+    "id": "038",
+    "canal": "comptoir",
+    "statut": "livree",
+    "mode": "retrait",
+    "client_id": null,
+    "client_nom": "Client comptoir",
+    "telephone": null,
+    "quartier": null,
+    "repere": null,
+    "zone": null,
+    "lignes": [
+      {
+        "produit_id": "brochettes",
+        "nom": "Brochettes ×4",
+        "qte": 2,
+        "prix": 2500,
+        "options": {
+          "sauce": "piment"
+        },
+        "options_label": "Piment",
+        "note": ""
+      },
+      {
+        "produit_id": "attieke",
+        "nom": "Attiéké",
+        "qte": 2,
+        "prix": 500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      },
+      {
+        "produit_id": "gingembre",
+        "nom": "Gingembre",
+        "qte": 2,
+        "prix": 500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": "mtn_momo",
+      "statut": "paye",
+      "ref": "MP261124.0942.C77120"
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": 417,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 95,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 94,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 92,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "prete",
+        "min_ago": 83,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "partie",
+        "min_ago": 79,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      },
+      {
+        "statut": "livree",
+        "min_ago": 61,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      }
+    ],
+    "duree_saisie_s": 33
+  },
+  {
+    "id": "039",
+    "canal": "telephone",
+    "statut": "partie",
+    "mode": "livraison",
+    "client_id": 8,
+    "client_nom": "Ibrahim Ouattara",
+    "telephone": "0587654321",
+    "quartier": "Treichville Avenue 16",
+    "repere": "Au-dessus de la quincaillerie Bamba",
+    "zone": "treichville",
+    "lignes": [
+      {
+        "produit_id": "brochettes",
+        "nom": "Brochettes ×4",
+        "qte": 3,
+        "prix": 2500,
+        "options": {
+          "sauce": "piment"
+        },
+        "options_label": "Piment",
+        "note": ""
+      },
+      {
+        "produit_id": "attieke",
+        "nom": "Attiéké",
+        "qte": 3,
+        "prix": 500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": "especes",
+      "statut": "a_payer",
+      "ref": null
+    },
+    "livreur": "Yacouba Sylla",
+    "ressaisie": true,
+    "fne": null,
+    "recu_no": null,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 64,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 63,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 61,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "prete",
+        "min_ago": 52,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "partie",
+        "min_ago": 48,
+        "auteur": "Yacouba Sylla",
+        "poste": "Mobile"
+      }
+    ],
+    "duree_saisie_s": 38
+  },
+  {
+    "id": "040",
+    "canal": "whatsapp",
+    "statut": "partie",
+    "mode": "livraison",
+    "client_id": 2,
+    "client_nom": "Koffi Yao",
+    "telephone": "0545678912",
+    "quartier": "Angré 8e tranche",
+    "repere": "Derrière la station Total, immeuble jaune",
+    "zone": "angre",
+    "lignes": [
+      {
+        "produit_id": "demi-poulet",
+        "nom": "Demi-poulet",
+        "qte": 2,
+        "prix": 4500,
+        "options": {
+          "accomp": "alloco",
+          "cuisson": "grille"
+        },
+        "options_label": "Alloco · Piment · Bien grillé",
+        "note": ""
+      },
+      {
+        "produit_id": "coca",
+        "nom": "Coca-Cola",
+        "qte": 2,
+        "prix": 600,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 1000,
+    "motif_remise": "Client fidèle",
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": "wave",
+      "statut": "paye",
+      "ref": "WV-9QX2L7PA"
+    },
+    "livreur": "Didier Kouamé",
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": 418,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 52,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 51,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 49,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "prete",
+        "min_ago": 40,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "partie",
+        "min_ago": 36,
+        "auteur": "Didier Kouamé",
+        "poste": "Mobile"
+      }
+    ],
+    "duree_saisie_s": 29
+  },
+  {
+    "id": "041",
+    "canal": "glovo",
+    "statut": "prete",
+    "mode": "plateforme",
+    "client_id": null,
+    "client_nom": "Linda (Glovo)",
+    "telephone": null,
+    "quartier": null,
+    "repere": null,
+    "zone": null,
+    "lignes": [
+      {
+        "produit_id": "poulet-entier",
+        "nom": "Poulet entier",
+        "qte": 1,
+        "prix": 8500,
+        "options": {
+          "accomp": "frites"
+        },
+        "options_label": "Frites · Piment",
+        "note": ""
+      },
+      {
+        "produit_id": "fanta",
+        "nom": "Fanta",
+        "qte": 2,
+        "prix": 700,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": "GLV-482193",
+    "heure_plateforme_min_ago": 40,
+    "paiement": {
+      "moyen": "plateforme",
+      "statut": "paye",
+      "ref": null
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": 419,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 38,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 37,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 35,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "prete",
+        "min_ago": 26,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      }
+    ],
+    "duree_saisie_s": 41
+  },
+  {
+    "id": "042",
+    "canal": "telephone",
+    "statut": "prete",
+    "mode": "livraison",
+    "client_id": 3,
+    "client_nom": "Mariam Traoré",
+    "telephone": "0102345678",
+    "quartier": "Marcory Zone 4",
+    "repere": "Rue du Dr Blanchard, immeuble bleu, 2e étage",
+    "zone": "marcory",
+    "lignes": [
+      {
+        "produit_id": "menu-famille",
+        "nom": "Menu Famille",
+        "qte": 1,
+        "prix": 9500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      },
+      {
+        "produit_id": "sauce-piment",
+        "nom": "Piment",
+        "qte": 2,
+        "prix": 200,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": null,
+      "statut": "a_payer",
+      "ref": null
+    },
+    "livreur": "Yacouba Sylla",
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": null,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 33,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 32,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 30,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      },
+      {
+        "statut": "prete",
+        "min_ago": 21,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      }
+    ],
+    "duree_saisie_s": 27
+  },
+  {
+    "id": "043",
+    "canal": "comptoir",
+    "statut": "en_preparation",
+    "mode": "retrait",
+    "client_id": null,
+    "client_nom": "Client comptoir",
+    "telephone": null,
+    "quartier": null,
+    "repere": null,
+    "zone": null,
+    "lignes": [
+      {
+        "produit_id": "quart-poulet",
+        "nom": "Quart",
+        "qte": 1,
+        "prix": 2500,
+        "options": {
+          "accomp": "attieke"
+        },
+        "options_label": "Attiéké · Piment",
+        "note": ""
+      },
+      {
+        "produit_id": "bissap",
+        "nom": "Bissap",
+        "qte": 1,
+        "prix": 500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": null,
+      "statut": "a_payer",
+      "ref": null
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": null,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 21,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 20,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 18,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      }
+    ],
+    "duree_saisie_s": 36
+  },
+  {
+    "id": "044",
+    "canal": "yango",
+    "statut": "en_preparation",
+    "mode": "plateforme",
+    "client_id": null,
+    "client_nom": "Paul (Yango)",
+    "telephone": null,
+    "quartier": null,
+    "repere": null,
+    "zone": null,
+    "lignes": [
+      {
+        "produit_id": "demi-poulet",
+        "nom": "Demi-poulet",
+        "qte": 2,
+        "prix": 4500,
+        "options": {
+          "accomp": "attieke",
+          "sauce": "piment"
+        },
+        "options_label": "Attiéké · Piment",
+        "note": "Bien pimenté svp"
+      },
+      {
+        "produit_id": "alloco",
+        "nom": "Alloco",
+        "qte": 1,
+        "prix": 1200,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": "YF-99834410",
+    "heure_plateforme_min_ago": 19,
+    "paiement": {
+      "moyen": "plateforme",
+      "statut": "paye",
+      "ref": null
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": 420,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 17,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 16,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 14,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      }
+    ],
+    "duree_saisie_s": 31
+  },
+  {
+    "id": "045",
+    "canal": "telephone",
+    "statut": "en_preparation",
+    "mode": "livraison",
+    "client_id": 1,
+    "client_nom": "Aya Kouassi",
+    "telephone": "0707123456",
+    "quartier": "Riviera 3",
+    "repere": "Près de la pharmacie Sainte-Famille, portail vert",
+    "zone": "riviera",
+    "lignes": [
+      {
+        "produit_id": "poulet-entier",
+        "nom": "Poulet entier",
+        "qte": 1,
+        "prix": 7000,
+        "options": {
+          "accomp": "attieke"
+        },
+        "options_label": "Attiéké · Piment",
+        "note": ""
+      },
+      {
+        "produit_id": "attieke",
+        "nom": "Attiéké",
+        "qte": 2,
+        "prix": 500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      },
+      {
+        "produit_id": "bissap",
+        "nom": "Bissap",
+        "qte": 1,
+        "prix": 500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "Sonner deux fois",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": null,
+      "statut": "a_payer",
+      "ref": null
+    },
+    "livreur": "Yacouba Sylla",
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": null,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 13,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 12,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "en_preparation",
+        "min_ago": 10,
+        "auteur": "Moussa Coulibaly",
+        "poste": "Cuisine"
+      }
+    ],
+    "duree_saisie_s": 25
+  },
+  {
+    "id": "046",
+    "canal": "whatsapp",
+    "statut": "validee",
+    "mode": "livraison",
+    "client_id": 7,
+    "client_nom": "Adjoua Konan",
+    "telephone": "0709876543",
+    "quartier": "Angré Château",
+    "repere": "Villa 112, à côté de la mosquée",
+    "zone": "angre",
+    "lignes": [
+      {
+        "produit_id": "poulet-entier",
+        "nom": "Poulet entier",
+        "qte": 1,
+        "prix": 7500,
+        "options": {
+          "accomp": "alloco",
+          "cuisson": "grille"
+        },
+        "options_label": "Alloco · Piment · Bien grillé",
+        "note": ""
+      },
+      {
+        "produit_id": "alloco",
+        "nom": "Alloco",
+        "qte": 1,
+        "prix": 1000,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": null,
+      "statut": "a_payer",
+      "ref": null
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": null,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 7,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 6,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      }
+    ],
+    "duree_saisie_s": 44
+  },
+  {
+    "id": "047",
+    "canal": "telephone",
+    "statut": "validee",
+    "mode": "livraison",
+    "client_id": 6,
+    "client_nom": "Serge N'Guessan",
+    "telephone": "0123456789",
+    "quartier": "Plateau",
+    "repere": "Tour B, cité administrative, accueil",
+    "zone": "plateau",
+    "lignes": [
+      {
+        "produit_id": "demi-poulet",
+        "nom": "Demi-poulet",
+        "qte": 1,
+        "prix": 3500,
+        "options": {
+          "accomp": "sans"
+        },
+        "options_label": "Piment",
+        "note": ""
+      },
+      {
+        "produit_id": "riz",
+        "nom": "Riz blanc",
+        "qte": 1,
+        "prix": 500,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      },
+      {
+        "produit_id": "eau",
+        "nom": "Eau 1,5 L",
+        "qte": 1,
+        "prix": 600,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": null,
+    "heure_plateforme_min_ago": null,
+    "paiement": {
+      "moyen": null,
+      "statut": "a_payer",
+      "ref": null
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": null,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 4,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 3,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      }
+    ],
+    "duree_saisie_s": 32
+  },
+  {
+    "id": "048",
+    "canal": "glovo",
+    "statut": "validee",
+    "mode": "plateforme",
+    "client_id": null,
+    "client_nom": "Marc (Glovo)",
+    "telephone": null,
+    "quartier": null,
+    "repere": null,
+    "zone": null,
+    "lignes": [
+      {
+        "produit_id": "demi-poulet",
+        "nom": "Demi-poulet",
+        "qte": 2,
+        "prix": 5000,
+        "options": {
+          "accomp": "alloco",
+          "sauce": "piment"
+        },
+        "options_label": "Alloco · Piment",
+        "note": ""
+      },
+      {
+        "produit_id": "alloco",
+        "nom": "Alloco",
+        "qte": 2,
+        "prix": 1200,
+        "options": {},
+        "options_label": "",
+        "note": ""
+      }
+    ],
+    "note": "Bien grillé",
+    "remise": 0,
+    "motif_remise": null,
+    "ref_plateforme": "GLV-482377",
+    "heure_plateforme_min_ago": 3,
+    "paiement": {
+      "moyen": "plateforme",
+      "statut": "paye",
+      "ref": null
+    },
+    "livreur": null,
+    "ressaisie": false,
+    "fne": null,
+    "recu_no": null,
+    "events": [
+      {
+        "statut": "brouillon",
+        "min_ago": 2,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      },
+      {
+        "statut": "validee",
+        "min_ago": 1,
+        "auteur": "Awa Koné",
+        "poste": "Caisse 1"
+      }
+    ],
+    "duree_saisie_s": 30
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "name": "maquette-rotisserie",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i assets/css/app.css -o dist/app.css --minify",
+    "watch": "tailwindcss -c tailwind.config.js -i assets/css/app.css -o dist/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17",
+    "alpinejs": "3.14.8",
+    "lucide-static": "0.468.0"
+  }
+}

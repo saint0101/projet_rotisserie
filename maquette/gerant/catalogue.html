@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Catalogue · Gérant · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 21 · Catalogue (T-09 à T-11) : liste, fiche produit (photo, catégorie, options, prix direct / Yango / Glovo), bascule épuisé.
+     Les changements s'appliquent aux nouvelles commandes et sont tracés dans le journal d'audit. ?id=demi-poulet · ?nouveau=1 -->
+<body class="min-h-screen" x-data="catalogue()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="lg:flex">
+<div data-include="partials/nav-gerant.html" data-arg-actif="catalogue" data-arg-titre="Catalogue"></div>
+<main class="flex-1 min-w-0 p-3 sm:p-4 lg:p-6">
+<template x-if="d"><div class="space-y-4">
+  <div class="flex flex-wrap items-center gap-3">
+    <h1 class="text-3xl hidden lg:block flex-1">Catalogue</h1>
+    <div class="relative flex-1 lg:flex-none lg:w-72 min-w-[200px]">
+      <svg class="icon absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden="true"><use href="../assets/icons/sprite.svg#search"/></svg>
+      <input class="input !pl-10" type="search" placeholder="Rechercher un produit" x-model="q" aria-label="Rechercher un produit">
+    </div>
+    <button type="button" class="btn btn-primary" @click="nouveau()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#plus"/></svg>Nouveau produit</button>
+  </div>
+  <div class="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Catégories">
+    <button type="button" role="tab" class="choice !min-h-tap whitespace-nowrap" :aria-selected="!cat" :aria-pressed="!cat" @click="cat = null">Tout <span class="tabular text-ink-muted" x-text="d.produitsList.length"></span></button>
+    <template x-for="c in d.categories" :key="c.id">
+      <button type="button" role="tab" class="choice !min-h-tap whitespace-nowrap" :aria-selected="cat === c.id" :aria-pressed="cat === c.id" @click="cat = c.id"><span x-text="c.label"></span> <span class="tabular text-ink-muted" x-text="d.produitsList.filter(p => p.categorie === c.id).length"></span></button>
+    </template>
+  </div>
+
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start">
+    <!-- Liste -->
+    <section class="card overflow-hidden min-w-0" aria-label="Produits">
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead><tr><th>Produit</th><th class="text-right">Direct</th><th class="text-right">Yango</th><th class="text-right">Glovo</th><th>Disponible</th></tr><tr><td colspan="5" class="!py-1 text-xs text-ink-muted bg-surface-2">Prix en FCFA</td></tr></thead>
+          <tbody>
+            <template x-for="p in liste" :key="p.id">
+              <tr class="cursor-pointer" :class="sel?.id === p.id && '!bg-primary-50'" @click="ouvrir(p)">
+                <td class="min-w-[240px]"><button type="button" class="flex items-center gap-3 text-left" @click.stop="ouvrir(p)">
+                  <span class="product-art !aspect-auto w-12 h-10 !text-xl shrink-0" :class="TR.art(p.categorie)" aria-hidden="true" x-text="p.court[0]"></span>
+                  <span class="min-w-0"><b class="block" :class="p.actif === false && 'line-through text-ink-muted'" x-text="p.nom"></b>
+                    <span class="text-sm text-ink-muted" x-text="catLabel(p.categorie) + (p.options?.length ? ' · ' + p.options.length + ' option(s)' : '') + (p.actif === false ? ' · masqué' : '')"></span></span></button></td>
+                <td class="text-right tabular whitespace-nowrap" x-text="TR.fcfa(p.prix.direct).replace(/\sFCFA$/, '')"></td>
+                <td class="text-right tabular whitespace-nowrap" x-text="TR.fcfa(p.prix.yango).replace(/\sFCFA$/, '')"></td>
+                <td class="text-right tabular whitespace-nowrap" x-text="TR.fcfa(p.prix.glovo).replace(/\sFCFA$/, '')"></td>
+                <td @click.stop><span class="flex items-center gap-2">
+                  <button type="button" role="switch" :aria-checked="!p.epuise" :aria-label="p.nom + (p.epuise ? ', épuisé' : ', disponible')" @click="basculer(p)"
+                          class="relative w-14 h-8 rounded-full transition-colors" :class="p.epuise ? 'bg-neutral-300' : 'bg-success-600'">
+                    <span class="absolute top-1 w-6 h-6 rounded-full bg-white shadow transition-all" :class="p.epuise ? 'left-1' : 'left-7'"></span></button>
+                  <span class="text-sm ml-1 font-bold" :class="p.epuise ? 'text-danger-700' : 'text-success-700'" x-text="p.epuise ? 'Épuisé' : 'Oui'"></span></span>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <div x-show="!liste.length"><div data-include="partials/empty-state.html" data-arg-icone="search" data-arg-titre="Aucun produit" data-arg-texte="Essayez un autre mot ou une autre catégorie."></div></div>
+    </section>
+
+    <!-- Fiche produit -->
+    <section class="card xl:sticky xl:top-4" aria-labelledby="f-t" x-show="f" x-cloak>
+      <template x-if="f">
+        <form class="space-y-4" @submit.prevent="enregistrer()">
+          <div class="flex items-center gap-2 px-5 pt-5">
+            <h2 id="f-t" class="text-2xl flex-1" x-text="f.id ? 'Modifier le produit' : 'Nouveau produit'"></h2>
+            <button type="button" class="btn btn-ghost btn-icon" @click="f = null; sel = null" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#x"/></svg></button>
+          </div>
+          <div class="px-5 space-y-4">
+            <div class="flex items-center gap-4">
+              <template x-if="photo"><img :src="photo" alt="Photo du produit" class="w-28 h-20 object-cover rounded-md"></template>
+              <span x-show="!photo" class="product-art !aspect-auto w-28 h-20 !text-3xl shrink-0" :class="TR.art(f.categorie)" aria-hidden="true" x-text="(f.court || f.nom || '?')[0]"></span>
+              <label class="btn btn-secondary cursor-pointer"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#pencil"/></svg>Photo
+                <input type="file" accept="image/*" class="sr-only" @change="photo = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : photo"></label>
+            </div>
+            <div class="field"><label class="label" for="p-nom">Nom sur le justificatif *</label><input id="p-nom" class="input" x-model="f.nom" required></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="field"><label class="label" for="p-court">Nom court (cuisine) *</label><input id="p-court" class="input" x-model="f.court" required maxlength="18"></div>
+              <div class="field"><label class="label" for="p-cat">Catégorie</label>
+                <select id="p-cat" class="input" x-model="f.categorie"><template x-for="c in d.categories" :key="c.id"><option :value="c.id" x-text="c.label" :selected="c.id === f.categorie"></option></template></select></div>
+            </div>
+
+            <fieldset class="space-y-2">
+              <legend class="label">Prix par canal (FCFA) *</legend>
+              <div class="grid grid-cols-3 gap-2">
+                <template x-for="t in ['direct', 'yango', 'glovo']" :key="t">
+                  <label class="field !gap-1"><span class="text-sm font-bold flex items-center gap-1.5"><svg class="icon w-4 h-4" aria-hidden="true"><use :href="TR.icon(t === 'direct' ? 'store' : TR.ch(t).icon)"/></svg><span x-text="t === 'direct' ? 'Direct' : TR.ch(t).label.replace(' Food', '')"></span></span>
+                    <input class="input tabular" inputmode="numeric" :value="f.prix[t] || ''" @input="f.prix[t] = +$event.target.value.replace(/\D/g, '')" :aria-invalid="!f.prix[t]"></label>
+                </template>
+              </div>
+              <button type="button" class="btn btn-ghost !min-h-tap text-sm -ml-2" @click="majorer()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#percent"/></svg>Direct + 15 % pour les plateformes</button>
+              <p class="hint">Direct : téléphone, WhatsApp et comptoir. Majoration plateformes à confirmer (Q-03).</p>
+            </fieldset>
+
+            <fieldset class="space-y-2" x-show="f.options.length">
+              <legend class="label">Options proposées à la saisie</legend>
+              <template x-for="o in f.options" :key="o.id">
+                <div class="rounded-md border border-line p-3">
+                  <p class="font-bold mb-1.5" x-text="o.label"></p>
+                  <ul class="flex flex-wrap gap-1.5">
+                    <template x-for="c in o.choix" :key="c.id">
+                      <li class="badge bg-surface-2 !text-ink border border-line"><span x-text="c.label"></span><span class="tabular text-ink-muted font-normal" x-show="c.prix" x-text="'+' + TR.fcfa(c.prix)"></span><span x-show="c.id === o.defaut" class="text-xs text-ink-muted font-normal">(défaut)</span></li>
+                    </template>
+                  </ul>
+                </div>
+              </template>
+            </fieldset>
+
+            <div class="grid sm:grid-cols-2 gap-2">
+              <label class="choice !justify-start"><input type="checkbox" class="w-5 h-5 accent-[rgb(var(--c-primary-700))]" :checked="!f.epuise" @change="f.epuise = !$event.target.checked">Disponible aujourd'hui</label>
+              <label class="choice !justify-start"><input type="checkbox" class="w-5 h-5 accent-[rgb(var(--c-primary-700))]" :checked="f.actif !== false" @change="f.actif = $event.target.checked">Visible à la vente</label>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn btn-lg btn-secondary" @click="f = null; sel = null">Annuler</button>
+            <button class="btn btn-lg btn-primary flex-1" :disabled="!valide"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#check"/></svg>Enregistrer</button>
+          </div>
+        </form>
+      </template>
+    </section>
+  </div>
+</div></template>
+</main>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function catalogue() {
+  return {
+    d: null, q: "", cat: null, sel: null, f: null, photo: null,
+    async init() {
+      this.d = await TR.load();
+      if (TR.q("nouveau")) this.nouveau();
+      else this.ouvrir(this.d.produits[TR.q("id") || "demi-poulet"]);
+      addEventListener("storage", (e) => { if ((e.key || "").endsWith("epuises")) TR.refresh(this.d); });
+    },
+    get liste() {
+      const q = this.q.trim().toLowerCase();
+      return this.d.produitsList.filter((p) => (!this.cat || p.categorie === this.cat) && (!q || p.nom.toLowerCase().includes(q)));
+    },
+    catLabel(id) { return this.d.categories.find((c) => c.id === id)?.label || ""; },
+    ouvrir(p) { if (!p) return; this.sel = p; this.photo = null; this.f = JSON.parse(JSON.stringify({ ...p, options: p.options || [] })); },
+    nouveau() { this.sel = null; this.photo = null; this.f = { id: null, nom: "", court: "", categorie: this.cat || "poulets", prix: { direct: 0, yango: 0, glovo: 0 }, options: [], epuise: false, actif: true }; },
+    majorer() { const p = Math.ceil((this.f.prix.direct * 1.15) / 500) * 500; this.f.prix.yango = p; this.f.prix.glovo = p; },
+    get valide() { return this.f && this.f.nom.trim() && this.f.court.trim() && this.f.prix.direct > 0 && this.f.prix.yango > 0 && this.f.prix.glovo > 0; },
+    saveEpuises() { TR.ls.set("epuises", this.d.produitsList.filter((p) => p.epuise).map((p) => p.id)); },
+    basculer(p) {
+      p.epuise = !p.epuise; this.saveEpuises();
+      if (this.f?.id === p.id) this.f.epuise = p.epuise;
+      this.$store.toasts.push(p.epuise ? `${p.court} épuisé · retiré de la saisie` : `${p.court} de nouveau disponible`, p.epuise ? "warning" : "success");
+    },
+    enregistrer() {
+      const f = this.f;
+      if (!f.id) {
+        f.id = f.court.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-");
+        TR.ls.set("produits_new", [...TR.ls.get("produits_new", []), f]);
+        this.d.produitsList.push(f); this.d.produits[f.id] = f;
+        TR.audit("prix", `${f.nom} · création`, "—", `${TR.fcfa(f.prix.direct)} / ${TR.fcfa(f.prix.yango)} / ${TR.fcfa(f.prix.glovo)}`);
+        this.$store.toasts.push(`${f.nom} ajouté au catalogue`, "success");
+        this.ouvrir(f); return;
+      }
+      const p = this.sel;
+      for (const t of ["direct", "yango", "glovo"]) {
+        if (p.prix[t] !== f.prix[t]) TR.audit("prix", `${f.nom} · prix ${t === "direct" ? "direct" : TR.ch(t).label}`, TR.fcfa(p.prix[t]), TR.fcfa(f.prix[t]));
+      }
+      const patch = { nom: f.nom, court: f.court, categorie: f.categorie, prix: { ...f.prix }, actif: f.actif };
+      const all = TR.ls.get("produits_patch", {}); all[p.id] = patch; TR.ls.set("produits_patch", all);
+      Object.assign(p, patch);
+      if (p.epuise !== f.epuise) { p.epuise = f.epuise; this.saveEpuises(); }
+      this.$store.toasts.push(`${f.nom} enregistré · appliqué aux nouvelles commandes`, "success");
+    },
+  };
+}
+</script>
+</body>
+</html>

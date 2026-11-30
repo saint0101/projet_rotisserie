@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Rapprochement · Gérant · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 20 · Rapprochement (T-49) : la gérante saisit les totaux des relevés Yango, Glovo et caisse ;
+     l'outil calcule les écarts et la couverture de saisie KPI-16 = commandes saisies ÷ commandes des relevés. -->
+<body class="min-h-screen" x-data="rappro()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="lg:flex">
+<div data-include="partials/nav-gerant.html" data-arg-actif="rapprochement" data-arg-titre="Rapprochement"></div>
+<main class="flex-1 min-w-0 p-3 sm:p-4 lg:p-6">
+<template x-if="d"><div class="space-y-5 max-w-6xl">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="flex-1 min-w-0">
+      <h1 class="text-3xl hidden lg:block">Rapprochement</h1>
+      <p class="text-ink-muted">Recopiez les totaux des relevés : l'outil montre ce qui manque.</p>
+    </div>
+    <label class="field !gap-1"><span class="label text-sm">Journée</span>
+      <input type="date" class="input" :value="jour" @change="jour = $event.target.value"></label>
+  </div>
+
+  <!-- KPI-16 -->
+  <section class="grid sm:grid-cols-3 gap-3" aria-label="Couverture de saisie">
+    <div class="kpi sm:col-span-1" :class="couverture != null && couverture < 0.95 ? '!border-2 !border-warning-500' : ''">
+      <span class="text-xs font-bold text-ink-muted">KPI-16</span>
+      <span class="font-bold">Couverture de saisie</span>
+      <span class="font-display text-4xl font-extrabold tabular" x-text="couverture == null ? '—' : Math.round(couverture * 100) + ' %'"></span>
+      <span class="text-sm text-ink-muted" x-text="totOutil + ' commandes saisies sur ' + totReleve + ' relevées'"></span>
+    </div>
+    <div class="kpi"><span class="hint">Commandes manquantes</span><span class="font-display text-4xl font-extrabold tabular" :class="manquantes > 0 && 'text-danger-700'" x-text="manquantes"></span><span class="text-sm text-ink-muted">présentes sur un relevé, absentes de l'outil</span></div>
+    <div class="kpi"><span class="hint">Écart de montant</span><span class="font-display text-3xl font-extrabold tabular" :class="ecartMontant && 'text-danger-700'" x-text="(ecartMontant > 0 ? '+ ' : ecartMontant < 0 ? '− ' : '') + TR.fcfa(Math.abs(ecartMontant))"></span><span class="text-sm text-ink-muted">relevés − outil, toutes sources</span></div>
+  </section>
+
+  <!-- Commandes par source -->
+  <section class="card overflow-hidden" aria-labelledby="src-t">
+    <h2 id="src-t" class="text-xl px-5 pt-5">Commandes par source</h2>
+    <p class="hint px-5 pb-3">Annulées exclues. « Caisse » = commandes du comptoir.</p>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Source</th><th class="text-right">Outil · nb</th><th class="text-right">Outil · montant</th><th>Relevé · nb</th><th>Relevé · montant</th><th class="text-right">Écart</th><th>État</th></tr></thead>
+        <tbody>
+          <template x-for="r in lignes" :key="r.k">
+            <tr>
+              <td><span class="flex items-center gap-2 font-bold whitespace-nowrap"><svg class="icon" aria-hidden="true"><use :href="TR.icon(TR.ch(r.k).icon)"/></svg><span x-text="r.k === 'comptoir' ? 'Caisse (comptoir)' : TR.ch(r.k).label"></span></span></td>
+              <td class="text-right tabular" x-text="r.nb"></td>
+              <td class="text-right tabular whitespace-nowrap" x-text="TR.fcfa(r.montant)"></td>
+              <td><input class="input !min-h-tap w-20 tabular" inputmode="numeric" :aria-label="'Relevé ' + r.k + ', nombre'" :value="rel[r.k].nb ?? ''" @input="setRel(r.k, 'nb', $event.target.value)"></td>
+              <td><input class="input !min-h-tap w-32 tabular" inputmode="numeric" :aria-label="'Relevé ' + r.k + ', montant'" placeholder="FCFA" :value="rel[r.k].montant ?? ''" @input="setRel(r.k, 'montant', $event.target.value)"></td>
+              <td class="text-right tabular whitespace-nowrap" :class="etat(r) === 'ecart' && 'text-danger-700 font-bold'" x-text="ecartTxt(r)"></td>
+              <td><span data-include="partials/badge-rappro.html" data-arg-e="etat(r)"></span></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Encaissements par moyen -->
+  <section class="card overflow-hidden" aria-labelledby="moy-t">
+    <h2 id="moy-t" class="text-xl px-5 pt-5">Encaissements par moyen de paiement</h2>
+    <p class="hint px-5 pb-3">Comparez avec l'historique des comptes marchands (Wave, Orange Money, MTN MoMo, Moov) et l'argent compté en caisse.</p>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Moyen</th><th class="text-right">Outil</th><th>Relevé</th><th class="text-right">Écart</th><th>État</th></tr></thead>
+        <tbody>
+          <template x-for="m in moyens" :key="m.id">
+            <tr>
+              <td><span class="flex items-center gap-2 font-bold"><svg class="icon" aria-hidden="true"><use :href="TR.icon(m.icon)"/></svg><span x-text="m.label"></span></span></td>
+              <td class="text-right tabular whitespace-nowrap" x-text="TR.fcfa(m.outil)"></td>
+              <td><input class="input !min-h-tap w-32 tabular" inputmode="numeric" placeholder="FCFA" :aria-label="'Relevé ' + m.label" :value="relM[m.id] ?? ''" @input="setRelM(m.id, $event.target.value)"></td>
+              <td class="text-right tabular whitespace-nowrap" :class="etatM(m) === 'ecart' && 'text-danger-700 font-bold'" x-text="relM[m.id] == null ? '—' : (relM[m.id] - m.outil > 0 ? '+ ' : relM[m.id] - m.outil < 0 ? '− ' : '') + TR.fcfa(Math.abs(relM[m.id] - m.outil))"></td>
+              <td><span data-include="partials/badge-rappro.html" data-arg-e="etatM(m)"></span></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <button type="button" class="btn btn-lg btn-primary" @click="enregistrer()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#check"/></svg>Enregistrer le rapprochement</button>
+    <a href="exports.html" class="btn btn-lg btn-secondary"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#file-down"/></svg>Exporter</a>
+    <p class="hint" x-show="sauve" x-text="'Enregistré à ' + sauve + ' · visible dans le journal d’audit'"></p>
+  </div>
+</div></template>
+</main>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function rappro() {
+  return {
+    d: null, rel: null, relM: null, sauve: "", jour: new Date().toISOString().slice(0, 10),
+    async init() {
+      const d = await TR.load();
+      const s = TR.ls.get("releves");
+      this.rel = s?.rel || structuredClone(d.stats.releves);
+      this.relM = s?.relM || structuredClone(d.stats.releves_moyens);
+      this.d = d;
+    },
+    get valides() { return this.d.orders.filter((o) => !["brouillon", "annulee"].includes(o.statut)); },
+    get lignes() {
+      return ["yango", "glovo", "comptoir"].map((k) => {
+        const os = this.valides.filter((o) => o.canal === k);
+        return { k, nb: os.length, montant: os.reduce((s, o) => s + TR.orderTotal(o, this.d).total, 0) };
+      });
+    },
+    etat(r) {
+      const x = this.rel[r.k];
+      if (x.nb == null && x.montant == null) return "a_saisir";
+      return (x.nb != null && x.nb !== r.nb) || (x.montant != null && x.montant !== r.montant) ? "ecart" : "ok";
+    },
+    ecartTxt(r) {
+      const x = this.rel[r.k], parts = [];
+      if (x.nb != null && x.nb !== r.nb) parts.push(`${x.nb - r.nb > 0 ? "+" : "−"}${Math.abs(x.nb - r.nb)} cde`);
+      if (x.montant != null && x.montant !== r.montant) parts.push(`${x.montant - r.montant > 0 ? "+ " : "− "}${TR.fcfa(Math.abs(x.montant - r.montant))}`);
+      return parts.join(" · ") || (this.etat(r) === "a_saisir" ? "—" : "0");
+    },
+    get totOutil() { return this.lignes.reduce((s, r) => s + r.nb, 0); },
+    get totReleve() { return this.lignes.reduce((s, r) => s + (this.rel[r.k].nb ?? r.nb), 0); },
+    get couverture() { return this.totReleve ? this.totOutil / this.totReleve : null; },
+    get manquantes() { return this.lignes.reduce((s, r) => s + Math.max(0, (this.rel[r.k].nb ?? r.nb) - r.nb), 0); },
+    get ecartMontant() {
+      return this.lignes.reduce((s, r) => s + (this.rel[r.k].montant == null ? 0 : this.rel[r.k].montant - r.montant), 0)
+        + this.moyens.reduce((s, m) => s + (this.relM[m.id] == null ? 0 : this.relM[m.id] - m.outil), 0);
+    },
+    get moyens() {
+      return this.d.params.moyens_paiement.filter((m) => !["plateforme", "carte"].includes(m.id)).map((m) => ({
+        ...m, outil: this.d.orders.filter((o) => o.paiement.statut === "paye" && o.paiement.moyen === m.id).reduce((s, o) => s + TR.orderTotal(o, this.d).total, 0),
+      }));
+    },
+    etatM(m) { const r = this.relM[m.id]; return r == null ? "a_saisir" : r === m.outil ? "ok" : "ecart"; },
+    num(v) { const n = String(v).replace(/\D/g, ""); return n === "" ? null : +n; },
+    setRel(k, f, v) { this.rel[k][f] = this.num(v); },
+    setRelM(k, v) { this.relM[k] = this.num(v); },
+    enregistrer() {
+      TR.ls.set("releves", { rel: this.rel, relM: this.relM });
+      TR.audit("rapprochement", `Rapprochement du ${new Date(this.jour).toLocaleDateString("fr-FR")}`, "—", `Couverture ${Math.round((this.couverture || 0) * 100)} % · ${this.manquantes} manquante(s)`);
+      this.sauve = TR.hhmm(Date.now());
+      this.$store.toasts.push("Rapprochement enregistré", "success");
+    },
+  };
+}
+</script>
+</body>
+</html>

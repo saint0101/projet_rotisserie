@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Connexion gérant · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 2 · Connexion du gérant : identifiant + mot de passe, puis code 2FA à 6 chiffres (T-08) · ?etape=2fa -->
+<body class="min-h-screen flex flex-col bg-bg" x-data="gerant()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+
+<main class="flex-1 flex flex-col items-center justify-center p-4 pb-16">
+  <img src="../assets/img/logo.svg" alt="Tasty Roasty, Saveurs du monde" class="h-20 w-auto mb-6">
+
+  <!-- Étape 1 -->
+  <form x-show="etape === 1" class="card p-6 w-full max-w-md space-y-4" @submit.prevent="login()" novalidate>
+    <div>
+      <h1 class="text-2xl !text-ink">Espace gérant</h1>
+      <p class="hint">Démo : identifiant <b>akissi</b>, mot de passe <b>rotisserie</b></p>
+    </div>
+    <p x-show="err" x-cloak class="rounded-md bg-danger-50 text-danger-700 p-3 font-bold flex gap-2" role="alert">
+      <svg class="icon mt-0.5" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-alert"/></svg><span x-text="err"></span></p>
+    <div class="field"><label class="label" for="id">Identifiant</label><input id="id" class="input input-lg" x-model="ident" autocomplete="username" autocapitalize="none"></div>
+    <div class="field"><label class="label" for="pw">Mot de passe</label>
+      <div class="relative">
+        <input id="pw" class="input input-lg !pr-14" :type="show ? 'text' : 'password'" x-model="pw" autocomplete="current-password">
+        <button type="button" class="btn btn-ghost btn-icon absolute right-1 top-1/2 -translate-y-1/2" @click="show = !show" :aria-label="show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+          <svg class="icon" aria-hidden="true"><use :href="TR.icon(show ? 'eye-off' : 'eye')"/></svg></button>
+      </div>
+    </div>
+    <button class="btn btn-lg btn-primary btn-block" :disabled="!ident || !pw">Continuer</button>
+    <a href="pin.html" class="btn btn-ghost btn-block">Connexion par code (équipe)</a>
+  </form>
+
+  <!-- Étape 2 : 2FA -->
+  <form x-show="etape === 2" x-cloak class="card p-6 w-full max-w-md space-y-4" @submit.prevent="verify()">
+    <div class="flex items-center gap-3">
+      <span class="shrink-0 w-12 h-12 rounded-full bg-primary-50 text-primary-700 flex items-center justify-center"><svg class="icon w-6 h-6" aria-hidden="true"><use href="../assets/icons/sprite.svg#shield-check"/></svg></span>
+      <div><h1 class="text-2xl !text-ink">Vérification</h1><p class="hint">Code à 6 chiffres de l'application d'authentification (démo : 123456)</p></div>
+    </div>
+    <label class="sr-only" for="otp">Code de vérification</label>
+    <div class="relative" @click="$refs.otp.focus()">
+      <input id="otp" x-ref="otp" class="absolute inset-0 opacity-0" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+             x-model="otp" @input="otp = otp.replace(/\D/g, '').slice(0, 6); otp.length === 6 && verify()">
+      <div class="grid grid-cols-6 gap-2" aria-hidden="true">
+        <template x-for="i in 6" :key="i">
+          <span class="h-16 rounded-md border-2 flex items-center justify-center font-display text-3xl font-extrabold tabular"
+                :class="otpErr ? 'border-danger-600' : otp.length === i - 1 ? 'border-primary-700 shadow-[0_0_0_3px_rgb(var(--c-accent-300))]' : 'border-line-strong'" x-text="otp[i - 1] || ''"></span>
+        </template>
+      </div>
+    </div>
+    <p x-show="otpErr" x-cloak class="error-msg" role="alert"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-alert"/></svg>Code invalide ou expiré</p>
+    <button class="btn btn-lg btn-primary btn-block" :disabled="otp.length < 6">Se connecter</button>
+    <button type="button" class="btn btn-ghost btn-block" @click="etape = 1; otp = ''">Retour</button>
+  </form>
+</main>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function gerant() {
+  return {
+    etape: TR.q("etape") === "2fa" ? 2 : 1, ident: "", pw: "", show: false, err: "", tries: 0, otp: "", otpErr: false,
+    init() { if (this.etape === 2) this.$nextTick(() => this.$refs.otp.focus()); },
+    login() {
+      if (this.ident.trim().toLowerCase() === "akissi" && this.pw === "rotisserie") {
+        this.err = ""; this.etape = 2; this.$nextTick(() => this.$refs.otp.focus()); return;
+      }
+      this.tries++;
+      this.err = this.tries >= 5 ? "Compte verrouillé après 5 essais. Réessayez dans 15 minutes." : `Identifiant ou mot de passe incorrect · ${5 - this.tries} essai(s) restant(s)`;
+    },
+    verify() {
+      if (this.otp === "123456") {
+        TR.ls.set("user", { id: "akissi", nom: "Akissi Bamba", role: "GERANT", role_label: "Gérante", poste: "Bureau", couleur: "#3B2F28" });
+        TR.ls.set("user", { id: "akissi", nom: "Akissi Bamba", role: "GERANT", role_label: "Gérante", poste: "Bureau", couleur: "#3B2F28" });
+        this.$store.toasts.push("Bienvenue Akissi", "success", 2000);
+        setTimeout(() => (location.href = "../gerant/live.html"), 600);
+      } else { this.otpErr = true; setTimeout(() => { this.otpErr = false; this.otp = ""; }, 900); }
+    },
+  };
+}
+</script>
+</body>
+</html>

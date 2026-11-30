@@ -1,0 +1,662 @@
+{
+  "categories": [
+    {
+      "id": "poulets",
+      "label": "Poulets",
+      "icon": "flame"
+    },
+    {
+      "id": "menus",
+      "label": "Menus",
+      "icon": "utensils"
+    },
+    {
+      "id": "accomp",
+      "label": "Garnitures",
+      "icon": "package"
+    },
+    {
+      "id": "sauces",
+      "label": "Sauces",
+      "icon": "tag"
+    },
+    {
+      "id": "boissons",
+      "label": "Boissons",
+      "icon": "shopping-bag"
+    }
+  ],
+  "produits": [
+    {
+      "id": "poulet-entier",
+      "nom": "Poulet entier braisé",
+      "court": "Poulet entier",
+      "categorie": "poulets",
+      "prix": {
+        "direct": 6500,
+        "yango": 7500,
+        "glovo": 7500
+      },
+      "options": [
+        {
+          "id": "accomp",
+          "label": "Accompagnement",
+          "choix": [
+            {
+              "id": "sans",
+              "label": "Sans accomp.",
+              "prix": 0
+            },
+            {
+              "id": "attieke",
+              "label": "Attiéké",
+              "prix": 500
+            },
+            {
+              "id": "alloco",
+              "label": "Alloco",
+              "prix": 1000
+            },
+            {
+              "id": "frites",
+              "label": "Frites",
+              "prix": 1000
+            }
+          ],
+          "defaut": "sans"
+        },
+        {
+          "id": "sauce",
+          "label": "Sauce",
+          "choix": [
+            {
+              "id": "piment",
+              "label": "Piment",
+              "prix": 0
+            },
+            {
+              "id": "moutarde",
+              "label": "Moutarde-oignon",
+              "prix": 0
+            },
+            {
+              "id": "sans",
+              "label": "Sans sauce",
+              "prix": 0
+            }
+          ],
+          "defaut": "piment"
+        },
+        {
+          "id": "cuisson",
+          "label": "Cuisson",
+          "choix": [
+            {
+              "id": "normal",
+              "label": "Normale",
+              "prix": 0
+            },
+            {
+              "id": "grille",
+              "label": "Bien grillé",
+              "prix": 0
+            }
+          ],
+          "defaut": "normal"
+        }
+      ],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "demi-poulet",
+      "nom": "Demi-poulet braisé",
+      "court": "Demi-poulet",
+      "categorie": "poulets",
+      "prix": {
+        "direct": 3500,
+        "yango": 4000,
+        "glovo": 4000
+      },
+      "options": [
+        {
+          "id": "accomp",
+          "label": "Accompagnement",
+          "choix": [
+            {
+              "id": "sans",
+              "label": "Sans accomp.",
+              "prix": 0
+            },
+            {
+              "id": "attieke",
+              "label": "Attiéké",
+              "prix": 500
+            },
+            {
+              "id": "alloco",
+              "label": "Alloco",
+              "prix": 1000
+            },
+            {
+              "id": "frites",
+              "label": "Frites",
+              "prix": 1000
+            }
+          ],
+          "defaut": "sans"
+        },
+        {
+          "id": "sauce",
+          "label": "Sauce",
+          "choix": [
+            {
+              "id": "piment",
+              "label": "Piment",
+              "prix": 0
+            },
+            {
+              "id": "moutarde",
+              "label": "Moutarde-oignon",
+              "prix": 0
+            },
+            {
+              "id": "sans",
+              "label": "Sans sauce",
+              "prix": 0
+            }
+          ],
+          "defaut": "piment"
+        },
+        {
+          "id": "cuisson",
+          "label": "Cuisson",
+          "choix": [
+            {
+              "id": "normal",
+              "label": "Normale",
+              "prix": 0
+            },
+            {
+              "id": "grille",
+              "label": "Bien grillé",
+              "prix": 0
+            }
+          ],
+          "defaut": "normal"
+        }
+      ],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "quart-poulet",
+      "nom": "Quart de poulet",
+      "court": "Quart",
+      "categorie": "poulets",
+      "prix": {
+        "direct": 2000,
+        "yango": 2500,
+        "glovo": 2500
+      },
+      "options": [
+        {
+          "id": "accomp",
+          "label": "Accompagnement",
+          "choix": [
+            {
+              "id": "sans",
+              "label": "Sans accomp.",
+              "prix": 0
+            },
+            {
+              "id": "attieke",
+              "label": "Attiéké",
+              "prix": 500
+            },
+            {
+              "id": "alloco",
+              "label": "Alloco",
+              "prix": 1000
+            },
+            {
+              "id": "frites",
+              "label": "Frites",
+              "prix": 1000
+            }
+          ],
+          "defaut": "sans"
+        },
+        {
+          "id": "sauce",
+          "label": "Sauce",
+          "choix": [
+            {
+              "id": "piment",
+              "label": "Piment",
+              "prix": 0
+            },
+            {
+              "id": "moutarde",
+              "label": "Moutarde-oignon",
+              "prix": 0
+            },
+            {
+              "id": "sans",
+              "label": "Sans sauce",
+              "prix": 0
+            }
+          ],
+          "defaut": "piment"
+        },
+        {
+          "id": "cuisson",
+          "label": "Cuisson",
+          "choix": [
+            {
+              "id": "normal",
+              "label": "Normale",
+              "prix": 0
+            },
+            {
+              "id": "grille",
+              "label": "Bien grillé",
+              "prix": 0
+            }
+          ],
+          "defaut": "normal"
+        }
+      ],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "brochettes",
+      "nom": "Brochettes de poulet (×4)",
+      "court": "Brochettes ×4",
+      "categorie": "poulets",
+      "prix": {
+        "direct": 2500,
+        "yango": 3000,
+        "glovo": 3000
+      },
+      "options": [
+        {
+          "id": "sauce",
+          "label": "Sauce",
+          "choix": [
+            {
+              "id": "piment",
+              "label": "Piment",
+              "prix": 0
+            },
+            {
+              "id": "moutarde",
+              "label": "Moutarde-oignon",
+              "prix": 0
+            },
+            {
+              "id": "sans",
+              "label": "Sans sauce",
+              "prix": 0
+            }
+          ],
+          "defaut": "piment"
+        },
+        {
+          "id": "cuisson",
+          "label": "Cuisson",
+          "choix": [
+            {
+              "id": "normal",
+              "label": "Normale",
+              "prix": 0
+            },
+            {
+              "id": "grille",
+              "label": "Bien grillé",
+              "prix": 0
+            }
+          ],
+          "defaut": "normal"
+        }
+      ],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "ailes",
+      "nom": "Ailes de poulet (×6)",
+      "court": "Ailes ×6",
+      "categorie": "poulets",
+      "prix": {
+        "direct": 3000,
+        "yango": 3500,
+        "glovo": 3500
+      },
+      "options": [
+        {
+          "id": "sauce",
+          "label": "Sauce",
+          "choix": [
+            {
+              "id": "piment",
+              "label": "Piment",
+              "prix": 0
+            },
+            {
+              "id": "moutarde",
+              "label": "Moutarde-oignon",
+              "prix": 0
+            },
+            {
+              "id": "sans",
+              "label": "Sans sauce",
+              "prix": 0
+            }
+          ],
+          "defaut": "piment"
+        },
+        {
+          "id": "cuisson",
+          "label": "Cuisson",
+          "choix": [
+            {
+              "id": "normal",
+              "label": "Normale",
+              "prix": 0
+            },
+            {
+              "id": "grille",
+              "label": "Bien grillé",
+              "prix": 0
+            }
+          ],
+          "defaut": "normal"
+        }
+      ],
+      "epuise": true,
+      "actif": true
+    },
+    {
+      "id": "menu-solo",
+      "nom": "Menu Solo (quart + attiéké + boisson)",
+      "court": "Menu Solo",
+      "categorie": "menus",
+      "prix": {
+        "direct": 3000,
+        "yango": 3500,
+        "glovo": 3500
+      },
+      "options": [
+        {
+          "id": "boisson",
+          "label": "Boisson",
+          "choix": [
+            {
+              "id": "bissap",
+              "label": "Bissap",
+              "prix": 0
+            },
+            {
+              "id": "gingembre",
+              "label": "Gingembre",
+              "prix": 0
+            },
+            {
+              "id": "coca",
+              "label": "Coca-Cola",
+              "prix": 0
+            },
+            {
+              "id": "eau",
+              "label": "Eau",
+              "prix": 0
+            }
+          ],
+          "defaut": "bissap"
+        }
+      ],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "menu-duo",
+      "nom": "Menu Duo (demi + 2 accomp. + 2 boissons)",
+      "court": "Menu Duo",
+      "categorie": "menus",
+      "prix": {
+        "direct": 6000,
+        "yango": 7000,
+        "glovo": 7000
+      },
+      "options": [
+        {
+          "id": "boisson",
+          "label": "Boisson",
+          "choix": [
+            {
+              "id": "bissap",
+              "label": "Bissap",
+              "prix": 0
+            },
+            {
+              "id": "gingembre",
+              "label": "Gingembre",
+              "prix": 0
+            },
+            {
+              "id": "coca",
+              "label": "Coca-Cola",
+              "prix": 0
+            },
+            {
+              "id": "eau",
+              "label": "Eau",
+              "prix": 0
+            }
+          ],
+          "defaut": "bissap"
+        }
+      ],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "menu-famille",
+      "nom": "Menu Famille (entier + 2 alloco + 1,5 L)",
+      "court": "Menu Famille",
+      "categorie": "menus",
+      "prix": {
+        "direct": 9500,
+        "yango": 11000,
+        "glovo": 11000
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "attieke",
+      "nom": "Attiéké",
+      "court": "Attiéké",
+      "categorie": "accomp",
+      "prix": {
+        "direct": 500,
+        "yango": 600,
+        "glovo": 600
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "alloco",
+      "nom": "Alloco",
+      "court": "Alloco",
+      "categorie": "accomp",
+      "prix": {
+        "direct": 1000,
+        "yango": 1200,
+        "glovo": 1200
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "frites",
+      "nom": "Frites",
+      "court": "Frites",
+      "categorie": "accomp",
+      "prix": {
+        "direct": 1000,
+        "yango": 1200,
+        "glovo": 1200
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "riz",
+      "nom": "Riz blanc",
+      "court": "Riz blanc",
+      "categorie": "accomp",
+      "prix": {
+        "direct": 500,
+        "yango": 600,
+        "glovo": 600
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "salade",
+      "nom": "Salade composée",
+      "court": "Salade",
+      "categorie": "accomp",
+      "prix": {
+        "direct": 1000,
+        "yango": 1200,
+        "glovo": 1200
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "sauce-piment",
+      "nom": "Sauce piment",
+      "court": "Piment",
+      "categorie": "sauces",
+      "prix": {
+        "direct": 200,
+        "yango": 300,
+        "glovo": 300
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "sauce-moutarde",
+      "nom": "Moutarde-oignon",
+      "court": "Moutarde-oignon",
+      "categorie": "sauces",
+      "prix": {
+        "direct": 300,
+        "yango": 400,
+        "glovo": 400
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "mayonnaise",
+      "nom": "Mayonnaise",
+      "court": "Mayonnaise",
+      "categorie": "sauces",
+      "prix": {
+        "direct": 200,
+        "yango": 300,
+        "glovo": 300
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "bissap",
+      "nom": "Bissap 50 cl",
+      "court": "Bissap",
+      "categorie": "boissons",
+      "prix": {
+        "direct": 500,
+        "yango": 600,
+        "glovo": 600
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "gingembre",
+      "nom": "Gingembre 50 cl",
+      "court": "Gingembre",
+      "categorie": "boissons",
+      "prix": {
+        "direct": 500,
+        "yango": 600,
+        "glovo": 600
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "coca",
+      "nom": "Coca-Cola 33 cl",
+      "court": "Coca-Cola",
+      "categorie": "boissons",
+      "prix": {
+        "direct": 600,
+        "yango": 700,
+        "glovo": 700
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "fanta",
+      "nom": "Fanta 33 cl",
+      "court": "Fanta",
+      "categorie": "boissons",
+      "prix": {
+        "direct": 600,
+        "yango": 700,
+        "glovo": 700
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    },
+    {
+      "id": "eau",
+      "nom": "Eau minérale 1,5 L",
+      "court": "Eau 1,5 L",
+      "categorie": "boissons",
+      "prix": {
+        "direct": 600,
+        "yango": 700,
+        "glovo": 700
+      },
+      "options": [],
+      "epuise": false,
+      "actif": true
+    }
+  ]
+}

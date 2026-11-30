@@ -1,0 +1,2 @@
+<!-- {% include "components/badge_statut.html" with statut=... variante="solid|soft" taille="" %} -->
+<span class="badge {{taille}}" :class="TR.st({{statut}}).{{variante}}"><svg class="icon" aria-hidden="true"><use :href="TR.icon(TR.st({{statut}}).icon)"/></svg><span x-text="TR.st({{statut}}).label"></span></span>

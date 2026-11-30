@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Détail de commande · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 7 · Détail : historique horodaté, modification, annulation avec motif (T-23, RG-08) · ?id=045 -->
+<body class="min-h-screen flex flex-col" x-data="detail()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div data-include="partials/header-operateur.html" data-arg-actif="suivi"></div>
+<div data-include="partials/offline-banner.html"></div>
+
+<main class="flex-1 w-full max-w-6xl mx-auto p-4 md:p-6">
+  <a href="suivi.html" class="btn btn-ghost -ml-3 mb-2"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#arrow-left"/></svg>Suivi</a>
+  <template x-if="ready && !o">
+    <div class="card"><div data-include="partials/empty-state.html" data-arg-icone="search" data-arg-titre="Commande introuvable" data-arg-texte="Vérifiez le numéro dans le suivi du jour."></div></div>
+  </template>
+
+  <template x-if="o">
+    <div class="grid lg:grid-cols-[1fr_380px] gap-4 items-start">
+      <div class="space-y-4">
+        <!-- En-tête -->
+        <section class="card card-pad flex flex-wrap items-center gap-3">
+          <h1 class="text-4xl tabular !text-ink" x-text="'#' + o.id"></h1>
+          <span data-include="partials/badge-statut.html" data-arg-statut="o.statut" data-arg-variante="solid" data-arg-taille="badge-lg"></span>
+          <span data-include="partials/badge-canal.html" data-arg-canal="o.canal" data-arg-variante="soft" data-arg-taille="badge-lg"></span>
+          <span x-show="o.ressaisie" class="badge badge-lg bg-accent-100 text-accent-800"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#file-text"/></svg>Ressaisie</span>
+          <span class="ml-auto text-ink-muted">Validée à <b class="text-ink tabular" x-text="TR.hhmm(TR.sinceValidation(o))"></b> · il y a <span x-text="($store.clock.now, TR.depuis(TR.sinceValidation(o)))"></span></span>
+        </section>
+
+        <!-- Client -->
+        <section class="card card-pad grid sm:grid-cols-2 gap-4" aria-label="Client et livraison">
+          <div>
+            <p class="hint">Client</p>
+            <p class="text-xl font-bold" x-text="o.client_nom"></p>
+            <a x-show="o.telephone" :href="'tel:' + o.telephone" class="btn btn-secondary mt-2"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#phone"/></svg><span class="tabular" x-text="TR.tel(o.telephone)"></span></a>
+          </div>
+          <div>
+            <p class="hint" x-text="o.mode === 'livraison' ? 'Livraison' : o.mode === 'retrait' ? 'Retrait' : 'Plateforme'"></p>
+            <template x-if="o.mode === 'livraison'"><div><p class="font-bold" x-text="o.quartier"></p><p class="text-sm" x-text="o.repere"></p><p class="text-sm text-ink-muted" x-show="o.livreur" x-text="'Livreur : ' + o.livreur"></p></div></template>
+            <p x-show="o.mode === 'retrait'" class="font-bold">Au comptoir</p>
+            <p x-show="o.ref_plateforme" class="font-bold tabular" x-text="o.ref_plateforme + ' · ' + o.heure_plateforme"></p>
+          </div>
+        </section>
+
+        <!-- Articles + total -->
+        <section class="card overflow-hidden" aria-label="Articles">
+          <ul class="divide-y divide-line">
+            <template x-for="(l, i) in o.lignes" :key="i">
+              <li class="flex gap-4 px-5 py-3 text-lg">
+                <span class="font-display font-extrabold tabular w-10" x-text="l.qte + '×'"></span>
+                <span class="flex-1"><b x-text="l.nom"></b>
+                  <span class="block text-base text-ink-muted" x-show="l.options_label" x-text="l.options_label"></span>
+                  <span class="block text-base font-bold text-accent-800" x-show="l.note" x-text="'« ' + l.note + ' »'"></span></span>
+                <span class="tabular font-bold" x-text="TR.fcfa(l.prix * l.qte)"></span>
+              </li>
+            </template>
+          </ul>
+          <div class="bg-surface-2 border-t border-line px-5 py-3 space-y-1">
+            <div class="flex justify-between"><span>Articles</span><b class="tabular" x-text="TR.fcfa(t.articles)"></b></div>
+            <div class="flex justify-between" x-show="t.livraison"><span>Livraison</span><b class="tabular" x-text="t.offerte ? 'Offerte' : TR.fcfa(t.frais)"></b></div>
+            <div class="flex justify-between" x-show="t.remise"><span>Remise · <span x-text="o.motif_remise"></span></span><b class="tabular text-success-700" x-text="'− ' + TR.fcfa(t.remise)"></b></div>
+            <div class="flex justify-between items-baseline pt-1 border-t border-line"><span class="font-bold">Total</span><span class="font-display text-3xl font-extrabold tabular" x-text="TR.fcfa(t.total)"></span></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="space-y-4">
+        <!-- Paiement -->
+        <section class="card card-pad space-y-3" aria-label="Paiement">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xl">Paiement</h2>
+            <span data-include="partials/badge-paiement.html" data-arg-p="o.paiement"></span>
+          </div>
+          <p x-show="o.paiement.moyen" class="text-ink-muted"><span x-text="moyenLabel"></span><span class="tabular" x-show="o.paiement.ref" x-text="' · ' + o.paiement.ref"></span></p>
+          <a x-show="o.paiement.statut !== 'paye' && !['annulee','echec'].includes(o.statut)" :href="'paiement.html?id=' + o.id" class="btn btn-lg btn-cta btn-block"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#wallet"/></svg>Encaisser</a>
+          <a x-show="o.paiement.statut === 'paye'" :href="'justificatif.html?id=' + o.id" class="btn btn-lg btn-secondary btn-block"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#receipt"/></svg>Justificatif</a>
+        </section>
+
+        <!-- Affectation du livreur (T-33, RG-06) : suggestion d'un livreur disponible, choix final manuel -->
+        <section class="card card-pad space-y-2" aria-labelledby="liv-t" x-show="o.mode === 'livraison' && !['livree','annulee','echec'].includes(o.statut)">
+          <h2 id="liv-t" class="text-xl">Livreur</h2>
+          <div class="space-y-2" role="radiogroup" aria-labelledby="liv-t">
+            <template x-for="l in livreurs" :key="l.nom">
+              <button type="button" role="radio" class="choice w-full !justify-start text-left" :aria-checked="o.livreur === l.nom" :disabled="o.statut === 'partie'" @click="affecter(l.nom)">
+                <span class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0" :style="`background:${l.couleur}`" x-text="TR.initials(l.nom)" aria-hidden="true"></span>
+                <span class="flex-1 leading-tight"><b class="block" x-text="l.nom"></b>
+                  <span class="text-sm font-normal" :class="l.dispo ? 'text-success-700' : 'text-ink-muted'" x-text="(l.dispo ? 'Disponible' : 'En pause') + ' · ' + l.courses + ' course(s)'"></span></span>
+                <span x-show="l.suggere" class="badge bg-accent-100 text-accent-800">Suggéré</span>
+              </button>
+            </template>
+            <button type="button" role="radio" class="choice w-full !justify-start" :aria-checked="o.livreur === 'Coursier Yango'" :disabled="o.statut === 'partie'" @click="affecter('Coursier Yango')">
+              <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-ch-yango-solid text-ch-yango-on" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#bike"/></svg></span>
+              <span class="flex-1 text-left">Coursier Yango</span>
+            </button>
+          </div>
+          <p class="hint" x-show="o.statut === 'partie'">Déjà partie : le livreur ne peut plus changer.</p>
+        </section>
+
+        <!-- Actions -->
+        <section class="card card-pad space-y-2" aria-label="Actions" x-show="!['livree','annulee','echec'].includes(o.statut)">
+          <button type="button" class="btn btn-lg btn-secondary btn-block" :disabled="o.statut !== 'validee'" @click="modifier()">
+            <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#pencil"/></svg>Modifier
+          </button>
+          <p x-show="o.statut !== 'validee'" class="hint">Modification possible tant que la cuisine n'a pas commencé.</p>
+          <button type="button" class="btn btn-lg btn-block border-2 border-danger-600 text-danger-700 bg-surface hover:bg-danger-50" @click="openAnnul()">
+            <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#ban"/></svg>Annuler la commande
+          </button>
+        </section>
+
+        <!-- Historique horodaté -->
+        <section class="card card-pad" aria-labelledby="hist-t">
+          <h2 id="hist-t" class="text-xl mb-3">Historique</h2>
+          <ol class="relative border-l-2 border-line ml-3 space-y-4">
+            <template x-for="(e, i) in o.events" :key="i">
+              <li class="pl-6 relative">
+                <span class="absolute -left-[15px] top-0 w-7 h-7 rounded-full flex items-center justify-center" :class="TR.st(e.statut).solid">
+                  <svg class="icon w-4 h-4" aria-hidden="true"><use :href="TR.icon(TR.st(e.statut).icon)"/></svg></span>
+                <p class="font-bold"><span x-text="TR.st(e.statut).label"></span> <span class="tabular text-ink-muted font-normal" x-text="'· ' + TR.hhmm(e.ts)"></span></p>
+                <p class="text-sm text-ink-muted" x-text="e.auteur + ' · ' + e.poste"></p>
+                <p class="text-sm font-bold" x-show="e.motif" x-text="'Motif : ' + e.motif"></p>
+                <p class="text-sm" x-show="e.note" x-text="e.note"></p>
+              </li>
+            </template>
+          </ol>
+          <p class="hint mt-3 flex items-center gap-1.5"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#lock"/></svg>Horodatages non modifiables.</p>
+        </section>
+      </aside>
+    </div>
+  </template>
+</main>
+
+<!-- Modale d'annulation -->
+<div class="modal-backdrop" x-show="modal" x-cloak x-transition.opacity @keydown.escape.window="modal = false" @click.self="modal = false">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="an-t">
+    <div class="modal-head">
+      <h3 id="an-t" class="text-2xl" x-text="'Annuler la commande #' + o?.id"></h3>
+      <button type="button" class="btn btn-ghost btn-icon" aria-label="Fermer" @click="modal = false"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#x"/></svg></button>
+    </div>
+    <!-- Bloquée après « En préparation » sauf gérant -->
+    <div x-show="bloquee && !gerantOk" x-data="pinpad({ length: 4, onComplete(p) { $data.pinGerant(p, this) } })">
+      <div class="modal-body space-y-3">
+        <p class="rounded-md bg-warning-50 text-warning-700 p-3 font-bold flex gap-2"><svg class="icon w-6 h-6 shrink-0" aria-hidden="true"><use href="../assets/icons/sprite.svg#lock-keyhole"/></svg>
+          La cuisine a commencé. Seul le gérant peut annuler cette commande.</p>
+        <p class="text-center hint">Code du gérant (démo : 0000)</p>
+        <p class="error-msg justify-center" x-show="pinErr" x-cloak><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-alert"/></svg>Code incorrect</p>
+        <div class="max-w-xs mx-auto"><div data-include="partials/pinpad.html"></div></div>
+      </div>
+    </div>
+    <div x-show="!bloquee || gerantOk">
+      <div class="modal-body space-y-4">
+        <p x-show="gerantOk" class="badge bg-success-100 text-success-700"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#shield-check"/></svg>Autorisé par Akissi Bamba</p>
+        <div class="field">
+          <span class="label">Motif (obligatoire)</span>
+          <div class="grid grid-cols-2 gap-2">
+            <template x-for="m in d?.params.motifs_annulation" :key="m"><button type="button" class="choice" :aria-pressed="motif === m" @click="motif = m" x-text="m"></button></template>
+          </div>
+        </div>
+        <div class="field"><label class="label" for="an-c">Précision</label><input id="an-c" class="input" x-model="precision" placeholder="Facultatif"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-lg btn-secondary" @click="modal = false">Retour</button>
+        <button type="button" class="btn btn-lg btn-danger flex-1" :disabled="!motif" @click="annuler()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#ban"/></svg>Confirmer l'annulation</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function detail() {
+  return {
+    d: null, o: null, ready: false, modal: false, motif: "", precision: "", gerantOk: false, pinErr: false,
+    async init() {
+      this.d = await TR.load();
+      this.o = this.d.orders.find((x) => x.id === (TR.q("id") || "045")) || null;
+      this.ready = true;
+      if (location.hash === "#annuler" && this.o) this.openAnnul();
+    },
+    get t() { return TR.orderTotal(this.o, this.d); },
+    get moyenLabel() { return this.d.params.moyens_paiement.find((m) => m.id === this.o.paiement.moyen)?.label || ""; },
+    get bloquee() { return !!this.o && ["en_preparation", "prete", "partie"].includes(this.o.statut) && TR.currentUser().role !== "GERANT"; },
+    get livreurs() {
+      const l = this.d.users.filter((u) => u.role === "LIVREUR").map((u) => ({
+        ...u, dispo: TR.ls.get("dispo:" + u.nom, true),
+        courses: this.d.orders.filter((o) => o.livreur === u.nom && ["prete", "partie"].includes(o.statut)).length,
+      }));
+      const best = l.filter((x) => x.dispo).sort((a, b) => a.courses - b.courses)[0];
+      if (best) best.suggere = true;
+      return l;
+    },
+    affecter(nom) {
+      TR.patchOrder(this.o, { livreur: nom });
+      this.$store.toasts.push(nom === "Coursier Yango" ? `#${this.o.id} : coursier Yango à commander` : `#${this.o.id} confiée à ${nom} · notifié sur son téléphone`, "success");
+    },
+    openAnnul() { this.motif = ""; this.precision = ""; this.gerantOk = false; this.pinErr = false; this.modal = true; },
+    pinGerant(p, pad) { if (p === this.d.params.pin_gerant_demo) { this.gerantOk = true; pad.clear(); } else { this.pinErr = true; pad.fail(); } },
+    annuler() {
+      const extra = { motif: this.motif + (this.precision ? ` (${this.precision})` : "") };
+      if (this.gerantOk) Object.assign(extra, { auteur: "Akissi Bamba", poste: "Validation gérant" });
+      TR.setStatus(this.o, "annulee", extra);
+      this.modal = false;
+      this.$store.toasts.push(`Commande #${this.o.id} annulée`, "danger");
+    },
+    modifier() {
+      const o = this.o;
+      const client = this.d.clients.find((c) => c.id === o.client_id) || null;
+      TR.ls.set("draft", { canal: o.canal, mode: o.mode, started: Date.now(), phone: o.telephone || "", client, nomLibre: client ? "" : o.client_nom,
+        plat: { ref: "", heure: o.heure_plateforme || "", err: "" },
+        lignes: o.lignes.map((l, i) => ({ ...l, key: l.produit_id + i })), remise: o.remise, motifRemise: o.motif_remise || "", ressaisie: false, modifieId: o.id });
+      this.$store.toasts.push("Modifiez puis validez : la cuisine recevra la nouvelle version.", "info");
+      setTimeout(() => (location.href = "saisie.html"), 700);
+    },
+  };
+}
+</script>
+</body>
+</html>

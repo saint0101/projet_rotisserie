@@ -1,0 +1,51 @@
+[
+  {
+    "id": "awa",
+    "nom": "Awa Koné",
+    "role": "OPERATEUR",
+    "role_label": "Opératrice",
+    "poste": "Caisse 1",
+    "couleur": "#B04B0E"
+  },
+  {
+    "id": "brice",
+    "nom": "Brice Aka",
+    "role": "OPERATEUR",
+    "role_label": "Opérateur",
+    "poste": "Caisse 2",
+    "couleur": "#1D5FA8"
+  },
+  {
+    "id": "moussa",
+    "nom": "Moussa Coulibaly",
+    "role": "CUISINE",
+    "role_label": "Chef cuisine",
+    "poste": "Cuisine",
+    "couleur": "#842719"
+  },
+  {
+    "id": "yacouba",
+    "nom": "Yacouba Sylla",
+    "role": "LIVREUR",
+    "role_label": "Livreur",
+    "poste": "Moto 1",
+    "couleur": "#14804A"
+  },
+  {
+    "id": "didier",
+    "nom": "Didier Kouamé",
+    "role": "LIVREUR",
+    "role_label": "Livreur",
+    "poste": "Moto 2",
+    "couleur": "#6A3FB5",
+    "verrouille": true
+  },
+  {
+    "id": "akissi",
+    "nom": "Akissi Bamba",
+    "role": "GERANT",
+    "role_label": "Gérante",
+    "poste": "Bureau",
+    "couleur": "#3B2F28"
+  }
+]

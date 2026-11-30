@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="fr" data-theme="cuisine">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>File de production · Cuisine · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#17110E">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 12 · File de production (TV 1920×1080 et tablette, thème sombre, lisible à 2 m) — T-26 à T-29
+     Cartes par ordre d'arrivée, Commencer / Terminer, alerte au-delà du seuil, totaux à produire.
+     États de démo : ?etat=vide | chargement | erreur · ?calme=1 coupe l'arrivée automatique de commandes -->
+<body class="h-screen overflow-hidden flex flex-col bg-bg text-ink" x-data="cuisine()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div data-include="partials/header-cuisine.html" data-arg-actif="file"></div>
+<div data-include="partials/offline-banner.html" data-arg-detail="· les actions seront transmises au retour du réseau"></div>
+
+<!-- Bandeau « Totaux à produire » (T-28) -->
+<section class="shrink-0 flex items-center gap-3 px-4 py-3 bg-surface-2 border-b border-line" aria-labelledby="tot-t">
+  <h2 id="tot-t" class="text-lg 2xl:text-xl font-bold text-ink-muted whitespace-nowrap flex items-center gap-2">
+    <svg class="icon w-6 h-6" aria-hidden="true"><use href="../assets/icons/sprite.svg#flame"/></svg>À produire</h2>
+  <div class="flex-1 min-w-0 flex gap-2 overflow-x-auto">
+  <template x-for="t in totaux" :key="t.nom">
+    <span class="flex items-baseline gap-2 rounded-lg bg-surface px-3 2xl:px-4 py-2 whitespace-nowrap border border-line">
+      <b class="font-display text-3xl 2xl:text-4xl font-extrabold tabular text-ink-brand" x-text="t.qte"></b>
+      <span class="text-lg 2xl:text-2xl font-bold" x-text="t.nom"></span>
+    </span>
+  </template>
+  <span x-show="ready && !totaux.length" class="text-lg text-ink-muted self-center">Rien à produire</span>
+  </div>
+  <div class="flex items-center gap-2 pl-2 shrink-0">
+    <span class="text-lg font-bold whitespace-nowrap hidden 2xl:inline"><b class="font-display text-2xl tabular" x-text="file.length"></b> en file</span>
+    <span x-show="retards" class="badge badge-lg" style="background: rgb(var(--alert)); color: rgb(var(--on-alert))">
+      <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#triangle-alert"/></svg><span x-text="retards + ' en retard'"></span></span>
+    <button type="button" class="btn btn-secondary btn-icon" :aria-pressed="son" @click="son = !son; son && TR.ding()" :aria-label="son ? 'Couper le son' : 'Activer le son'">
+      <svg class="icon" aria-hidden="true"><use :href="TR.icon(son ? 'volume-2' : 'bell')"/></svg></button>
+    <button type="button" class="btn btn-ghost border-2 border-dashed border-line whitespace-nowrap" @click="simulerArrivee()" title="Démo : une nouvelle commande arrive de la caisse">
+      <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#plus"/></svg>Démo</button>
+  </div>
+</section>
+
+<main class="flex-1 min-h-0 overflow-y-auto p-4">
+  <div x-show="etat === 'chargement'" class="grid gap-4 grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" aria-busy="true" aria-label="Chargement">
+    <template x-for="i in 6" :key="i"><div class="skeleton h-80 !rounded-xl"></div></template>
+  </div>
+  <div x-show="etat === 'erreur'" x-cloak class="card max-w-xl mx-auto mt-10"><div data-include="partials/error-state.html" data-arg-quoi="la file de production"></div></div>
+  <div x-show="ready && !file.length" x-cloak class="flex flex-col items-center justify-center text-center gap-4 h-full text-ink-muted">
+    <svg class="icon w-24 h-24 text-ink-brand" aria-hidden="true"><use href="../assets/icons/sprite.svg#chef-hat"/></svg>
+    <p class="font-display text-4xl font-extrabold text-ink">Aucune commande en attente</p>
+    <p class="text-2xl">Les nouvelles commandes s'afficheront ici, avec un signal sonore.</p>
+  </div>
+
+  <!-- Cartes par ordre d'arrivée -->
+  <div x-show="ready && file.length" class="grid gap-4 grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 items-start">
+    <template x-for="o in file" :key="o.id">
+      <article class="relative bg-surface rounded-xl p-4 2xl:p-5 flex flex-col gap-3 transition-all"
+               :class="[late(o) ? 'border-4' : o.statut === 'en_preparation' ? 'border-2 border-accent-400' : 'border-2 border-line',
+                        o.id === flash ? 'ring-8 ring-accent-300/60' : '']"
+               :style="late(o) ? 'border-color: rgb(var(--alert))' : ''" :aria-label="'Commande ' + o.id">
+        <!-- Numéro + canal -->
+        <header class="flex flex-wrap items-start justify-between gap-2">
+          <h3 class="font-display text-5xl 2xl:text-6xl font-extrabold tabular leading-none" x-text="'#' + o.id"></h3>
+          <span data-include="partials/badge-canal.html" data-arg-canal="o.canal" data-arg-variante="soft" data-arg-taille="badge-lg"></span>
+        </header>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-lg 2xl:text-xl">
+          <span class="flex items-center gap-1.5 font-bold" :class="o.statut === 'en_preparation' ? 'text-accent-300' : 'text-ink'">
+            <svg class="icon w-6 h-6" aria-hidden="true"><use :href="TR.icon(TR.st(o.statut).icon)"/></svg><span x-text="TR.st(o.statut).label"></span></span>
+          <span class="flex items-center gap-1.5 text-ink-muted">
+            <svg class="icon w-6 h-6" aria-hidden="true"><use :href="TR.icon(o.mode === 'livraison' ? 'bike' : o.mode === 'retrait' ? 'store' : 'shopping-bag')"/></svg>
+            <span x-text="o.mode === 'livraison' ? 'Livraison' : o.mode === 'retrait' ? 'À emporter' : o.ref_plateforme"></span></span>
+          <span x-show="o.ressaisie" class="badge bg-accent-100 text-accent-800">Ressaisie</span>
+        </div>
+
+        <!-- Délai écoulé / alerte de retard (T-29) -->
+        <p x-show="!late(o)" class="flex items-center gap-2 text-2xl font-bold text-ink-muted">
+          <svg class="icon w-7 h-7" aria-hidden="true"><use href="../assets/icons/sprite.svg#timer"/></svg>
+          <span class="tabular" x-text="($store.clock.now, TR.depuis(TR.sinceValidation(o)))"></span></p>
+        <p x-show="late(o)" class="flex items-center gap-2 text-2xl 2xl:text-3xl font-extrabold rounded-lg px-3 py-2" style="background: rgb(var(--alert)); color: rgb(var(--on-alert))" role="status">
+          <svg class="icon w-8 h-8" aria-hidden="true"><use href="../assets/icons/sprite.svg#triangle-alert"/></svg>
+          <span class="tabular" x-text="($store.clock.now, 'En retard · ' + TR.depuis(TR.sinceValidation(o)))"></span></p>
+
+        <!-- Articles, options et notes très visibles -->
+        <ul class="space-y-2">
+          <template x-for="(l, i) in o.lignes" :key="i">
+            <li class="text-2xl 2xl:text-3xl font-bold leading-tight">
+              <span class="tabular" x-text="l.qte + ' ×'"></span> <span x-text="l.nom"></span>
+              <span x-show="l.options_label" class="block text-xl 2xl:text-2xl font-bold text-accent-300" x-text="'↳ ' + l.options_label"></span>
+              <span x-show="l.note" class="mt-1 flex items-center gap-2 text-xl 2xl:text-2xl rounded-md px-2 py-1 bg-accent-100 text-accent-900">
+                <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#message-circle"/></svg><span x-text="l.note"></span></span>
+            </li>
+          </template>
+        </ul>
+        <p x-show="o.note" class="flex items-center gap-2 text-xl 2xl:text-2xl font-bold rounded-md px-3 py-2 bg-accent-100 text-accent-900">
+          <svg class="icon w-6 h-6" aria-hidden="true"><use href="../assets/icons/sprite.svg#message-circle"/></svg><span x-text="o.note"></span></p>
+
+        <!-- Action principale : une seule, énorme -->
+        <button x-show="o.statut === 'validee'" type="button" class="btn btn-xl btn-primary btn-block mt-1" @click="commencer(o)">
+          <svg class="icon w-8 h-8" aria-hidden="true"><use href="../assets/icons/sprite.svg#flame"/></svg>Commencer</button>
+        <button x-show="o.statut === 'en_preparation'" type="button" class="btn btn-xl btn-cta btn-block mt-1" @click="terminer(o)">
+          <svg class="icon w-8 h-8" aria-hidden="true"><use href="../assets/icons/sprite.svg#bell-ring"/></svg>Terminer</button>
+
+        <!-- Terminée : confirmation avec annulation possible pendant 5 s -->
+        <div x-show="o.statut === 'prete'" x-cloak class="absolute inset-0 rounded-xl bg-success-900 flex flex-col items-center justify-center gap-4 p-4 text-center" role="status">
+          <svg class="icon w-20 h-20 text-success-100" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-check"/></svg>
+          <p class="font-display text-4xl font-extrabold text-white" x-text="'#' + o.id + ' prête'"></p>
+          <p class="text-xl text-success-100">Caisse prévenue</p>
+          <button type="button" class="btn btn-lg btn-secondary" @click="annulerTerminer(o)"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#rotate-ccw"/></svg>Annuler</button>
+        </div>
+      </article>
+    </template>
+  </div>
+</main>
+
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function cuisine() {
+  const QUI = () => {
+    const u = TR.currentUser();
+    return u.role === "CUISINE" ? {} : { auteur: "Moussa Coulibaly", poste: "Cuisine" };
+  };
+  return {
+    d: null, ready: false, etat: TR.q("etat") || "", son: TR.ls.get("son_cuisine", true), flash: null, done: {},
+    async init() {
+      if (this.etat === "chargement" || this.etat === "erreur") return;
+      this.d = await TR.load();
+      if (this.etat === "vide") this.d.orders = [];
+      this.$store.clock.alerteMin = this.d.params.alerte_cuisine_min;
+      this.ready = true;
+      this.$watch("son", (v) => TR.ls.set("son_cuisine", v));
+      // Temps réel simulé : la caisse valide dans un autre onglet → la commande apparaît ici (T-22, ≤ 3 s)
+      addEventListener("storage", (e) => { if (/(patches|orders)$/.test(e.key || "")) this.sync(); });
+      if (!this.etat && !TR.q("calme")) setTimeout(() => this.simulerArrivee(), 15000);
+    },
+    get file() {
+      if (!this.d) return [];
+      return this.d.orders
+        .filter((o) => o.statut === "validee" || o.statut === "en_preparation" || (o.statut === "prete" && this.done[o.id]))
+        .sort((a, b) => TR.sinceValidation(a) - TR.sinceValidation(b));
+    },
+    late(o) { return this.$store.clock.late(o); },
+    get retards() { return this.file.filter((o) => this.late(o)).length; },
+    // Totaux à produire : articles + accompagnements choisis en option (T-28)
+    get totaux() {
+      const m = new Map(), ordre = [];
+      const add = (nom, q, rang) => { if (!m.has(nom)) { m.set(nom, 0); ordre.push([nom, rang]); } m.set(nom, m.get(nom) + q); };
+      const cats = ["poulets", "menus", "accomp", "sauces", "boissons"];
+      for (const o of this.file) {
+        if (o.statut === "prete") continue;
+        for (const l of o.lignes) {
+          const p = this.d.produits[l.produit_id];
+          if (p?.categorie === "boissons") continue; // pas produit en cuisine
+          add(l.nom, l.qte, cats.indexOf(p?.categorie));
+          const acc = l.options?.accomp;
+          if (acc && acc !== "sans") add(this.d.produits[acc]?.court || acc, l.qte, 2);
+        }
+      }
+      return ordre.sort((a, b) => a[1] - b[1]).map(([nom]) => ({ nom, qte: m.get(nom) }));
+    },
+    commencer(o) { TR.setStatus(o, "en_preparation", QUI()); },
+    terminer(o) {
+      TR.setStatus(o, "prete", QUI());
+      this.done = { ...this.done, [o.id]: true };
+      setTimeout(() => { const { [o.id]: _, ...rest } = this.done; this.done = rest; }, 5000);
+    },
+    annulerTerminer(o) {
+      TR.setStatus(o, "en_preparation", { ...QUI(), note: "« Prête » annulée par la cuisine" });
+      const { [o.id]: _, ...rest } = this.done; this.done = rest;
+    },
+    arrivee(o) {
+      this.flash = o.id;
+      setTimeout(() => (this.flash = null), 8000);
+      if (this.son) TR.ding();
+      this.$store.toasts.push(`Nouvelle commande #${o.id} · ${TR.ch(o.canal).label}`, "info", 5000);
+    },
+    sync() {
+      const { nouvelles } = TR.refresh(this.d);
+      nouvelles.filter((o) => o.statut === "validee").forEach((o) => this.arrivee(o));
+    },
+    // Démo : une commande validée à la caisse arrive en cuisine
+    simulerArrivee() {
+      const modeles = [
+        { canal: "yango", mode: "plateforme", client_nom: "Awa (Yango)", ref: "YF-99851207", lignes: [["demi-poulet", 2, { accomp: "alloco", sauce: "piment", cuisson: "normal" }, ""], ["attieke", 1, {}, ""]], note: "" },
+        { canal: "telephone", mode: "livraison", client_nom: "Koffi Yao", zone: "angre", quartier: "Angré 8e tranche", lignes: [["poulet-entier", 1, { accomp: "attieke", sauce: "moutarde", cuisson: "grille" }, "Couper en morceaux"]], note: "" },
+        { canal: "comptoir", mode: "retrait", client_nom: "Bip 7", lignes: [["quart-poulet", 3, { accomp: "frites", sauce: "piment", cuisson: "normal" }, ""], ["coca", 3, {}, ""]], note: "" },
+      ];
+      const m = modeles[(TR.ls.get("demo_cuisine", 0)) % modeles.length];
+      TR.ls.set("demo_cuisine", (TR.ls.get("demo_cuisine", 0)) + 1);
+      const id = TR.nextId(this.d), now = Date.now();
+      const lignes = m.lignes.map(([pid, qte, opts, note]) => {
+        const p = this.d.produits[pid];
+        return { produit_id: pid, nom: p.court, qte, prix: TR.unitPrice(p, m.canal, opts), options: opts, options_label: TR.optionsLabel(p, opts), note };
+      });
+      const o = { id, canal: m.canal, statut: "validee", mode: m.mode, client_id: null, client_nom: m.client_nom, telephone: null,
+        quartier: m.quartier || null, repere: null, zone: m.zone || null, lignes, note: m.note, remise: 0, motif_remise: null,
+        ref_plateforme: m.ref || null, heure_plateforme: m.ref ? TR.hhmm(now) : null,
+        paiement: TR.isPlatform(m.canal) ? { moyen: "plateforme", statut: "paye", ref: null } : { moyen: null, statut: "a_payer", ref: null },
+        livreur: null, ressaisie: false, fne: null, recu_no: null, duree_saisie_s: 29,
+        events: [{ statut: "brouillon", ts: now - 29000, auteur: "Awa Koné", poste: "Caisse 1" }, { statut: "validee", ts: now, auteur: "Awa Koné", poste: "Caisse 1" }] };
+      TR.saveOrder(o, this.d);
+      this.arrivee(o);
+    },
+  };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Paramètres · Gérant · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 23 · Paramètres métier (T-05, EF-56) : zones et frais, livraison offerte, horaires, alerte cuisine, plafonds d'espèces, messages types.
+     Un paramètre modifié s'applique aux nouvelles commandes, sans intervention technique ; chaque changement va au journal d'audit. -->
+<body class="min-h-screen" x-data="parametres()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="lg:flex">
+<div data-include="partials/nav-gerant.html" data-arg-actif="parametres" data-arg-titre="Paramètres"></div>
+<main class="flex-1 min-w-0 p-3 sm:p-4 lg:p-6 pb-28">
+<template x-if="p"><div class="space-y-5 max-w-5xl">
+  <div>
+    <h1 class="text-3xl hidden lg:block">Paramètres</h1>
+    <p class="text-ink-muted">Les changements s'appliquent aux <b class="text-ink">nouvelles commandes</b>. Les commandes en cours gardent leurs montants.</p>
+  </div>
+
+  <nav class="flex gap-2 overflow-x-auto pb-1 text-sm" aria-label="Sections">
+    <a href="#zones" class="choice !min-h-tap whitespace-nowrap">Zones et frais</a>
+    <a href="#seuils" class="choice !min-h-tap whitespace-nowrap">Seuils et plafonds</a>
+    <a href="#horaires" class="choice !min-h-tap whitespace-nowrap">Horaires</a>
+    <a href="#messages" class="choice !min-h-tap whitespace-nowrap">Messages types</a>
+  </nav>
+
+  <!-- Zones -->
+  <section id="zones" class="card overflow-hidden scroll-mt-4" aria-labelledby="z-t">
+    <div class="flex items-center gap-2 px-5 pt-5 pb-3">
+      <h2 id="z-t" class="text-xl flex-1">Zones et frais de livraison</h2>
+      <button type="button" class="btn btn-secondary !min-h-tap" @click="p.zones.push({ id: 'zone-' + Date.now(), nom: '', frais: 1500, trajet_min: 20, nouvelle: true })"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#plus"/></svg>Zone</button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Zone</th><th>Frais (FCFA)</th><th>Trajet moyen</th><th>Délai annoncé</th><th class="w-12"><span class="sr-only">Supprimer</span></th></tr></thead>
+        <tbody>
+          <template x-for="(z, i) in p.zones" :key="z.id">
+            <tr>
+              <td><input class="input !min-h-tap min-w-[150px]" x-model="z.nom" :aria-label="'Nom de la zone ' + (i + 1)" placeholder="Nom du quartier"></td>
+              <td><input class="input !min-h-tap w-28 tabular" inputmode="numeric" :value="z.frais" @input="z.frais = +$event.target.value.replace(/\D/g, '')" :aria-label="'Frais ' + z.nom"></td>
+              <td><span class="flex items-center gap-2"><input class="input !min-h-tap w-20 tabular" inputmode="numeric" :value="z.trajet_min" @input="z.trajet_min = +$event.target.value.replace(/\D/g, '')" :aria-label="'Trajet ' + z.nom"><span class="text-ink-muted">min</span></span></td>
+              <td class="tabular text-ink-muted whitespace-nowrap" x-text="'≈ ' + (p.preparation_standard_min + z.trajet_min) + ' min'"></td>
+              <td><button type="button" class="btn btn-ghost btn-icon !text-danger-700" :aria-label="'Supprimer ' + z.nom" @click="p.zones.splice(i, 1)"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#trash-2"/></svg></button></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint px-5 py-3">Délai annoncé = attente en file + préparation standard (<span x-text="p.preparation_standard_min"></span> min) + trajet de la zone (RG-05). Hors zone : la commande est refusée ou confiée à Yango.</p>
+  </section>
+
+  <!-- Seuils -->
+  <section id="seuils" class="card card-pad scroll-mt-4" aria-labelledby="s-t">
+    <h2 id="s-t" class="text-xl mb-4">Seuils et plafonds</h2>
+    <div class="grid sm:grid-cols-2 gap-4">
+      <template x-for="c in champs" :key="c.k">
+        <label class="field">
+          <span class="label" x-text="c.label"></span>
+          <span class="flex items-center gap-2"><input class="input tabular" inputmode="numeric" :value="p[c.k]" @input="p[c.k] = +$event.target.value.replace(/\D/g, '')"><span class="text-ink-muted whitespace-nowrap" x-text="c.unite"></span></span>
+          <span class="hint" x-text="c.aide"></span>
+        </label>
+      </template>
+    </div>
+  </section>
+
+  <!-- Horaires -->
+  <section id="horaires" class="card card-pad scroll-mt-4" aria-labelledby="h-t">
+    <h2 id="h-t" class="text-xl mb-1">Horaires d'ouverture</h2>
+    <p class="hint mb-3">Hors horaires, la saisie affiche un avertissement ; les commandes programmées arrivent en V2.</p>
+    <ul class="divide-y divide-line">
+      <template x-for="h in p.horaires" :key="h.jour">
+        <li class="flex flex-wrap items-center gap-3 py-2">
+          <span class="w-28 font-bold" x-text="h.jour"></span>
+          <button type="button" role="switch" :aria-checked="h.ouvert" :aria-label="h.jour + (h.ouvert ? ', ouvert' : ', fermé')" @click="h.ouvert = !h.ouvert"
+                  class="relative w-14 h-8 rounded-full transition-colors shrink-0" :class="h.ouvert ? 'bg-success-600' : 'bg-neutral-300'">
+            <span class="absolute top-1 w-6 h-6 rounded-full bg-white shadow transition-all" :class="h.ouvert ? 'left-7' : 'left-1'"></span></button>
+          <template x-if="h.ouvert">
+            <span class="flex items-center gap-2"><input type="time" class="input !min-h-tap tabular" x-model="h.debut" :aria-label="h.jour + ', ouverture'"><span>à</span><input type="time" class="input !min-h-tap tabular" x-model="h.fin" :aria-label="h.jour + ', fermeture'"></span>
+          </template>
+          <span x-show="!h.ouvert" class="text-ink-muted">Fermé</span>
+        </li>
+      </template>
+    </ul>
+  </section>
+
+  <!-- Messages types -->
+  <section id="messages" class="card card-pad space-y-4 scroll-mt-4" aria-labelledby="m-t">
+    <div>
+      <h2 id="m-t" class="text-xl">Messages types (WhatsApp)</h2>
+      <p class="hint">Variables : <code class="tabular">{client} {numero} {total} {lien} {heure} {seuil} {ouverture}</code></p>
+    </div>
+    <template x-for="m in p.messages_types" :key="m.id">
+      <div class="grid lg:grid-cols-2 gap-3">
+        <label class="field"><span class="label" x-text="m.titre"></span>
+          <textarea class="input min-h-[96px] py-2" x-model="m.texte"></textarea></label>
+        <div class="field">
+          <span class="label text-ink-muted">Aperçu</span>
+          <p class="rounded-lg rounded-tl-none bg-[#DCF8C6] text-[#111B21] p-3 text-base shadow-sm" x-text="apercu(m.texte)"></p>
+        </div>
+      </div>
+    </template>
+  </section>
+</div></template>
+</main>
+</div>
+
+<!-- Barre d'enregistrement -->
+<div class="fixed bottom-0 inset-x-0 lg:left-64 z-20 bg-surface border-t-2 border-line px-4 py-3 flex flex-wrap items-center gap-3" x-show="p">
+  <p class="flex-1 min-w-[200px]" :class="modifs ? 'font-bold text-warning-700' : 'text-ink-muted'"
+     x-text="modifs ? modifs + ' changement(s) non enregistré(s)' : 'Aucun changement'"></p>
+  <button type="button" class="btn btn-lg btn-secondary" :disabled="!modifs" @click="annuler()">Annuler</button>
+  <button type="button" class="btn btn-lg btn-primary" :disabled="!modifs" @click="enregistrer()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#check"/></svg>Enregistrer</button>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function parametres() {
+  const CLES = ["zones", "seuil_livraison_offerte", "alerte_cuisine_min", "preparation_standard_min", "plafond_especes_livreur", "plafond_especes_commande", "horaires", "messages_types"];
+  return {
+    d: null, p: null, base: null,
+    champs: [
+      { k: "seuil_livraison_offerte", label: "Livraison offerte à partir de", unite: "FCFA", aide: "Montant des articles, hors frais. Commandes directes seulement." },
+      { k: "alerte_cuisine_min", label: "Alerte de retard en cuisine après", unite: "min", aide: "La carte passe en rouge en cuisine et dans « En direct »." },
+      { k: "preparation_standard_min", label: "Préparation standard", unite: "min", aide: "Sert au calcul du délai annoncé au client." },
+      { k: "plafond_especes_livreur", label: "Plafond d'espèces par livreur", unite: "FCFA", aide: "Au-delà, le livreur doit déposer à la caisse." },
+      { k: "plafond_especes_commande", label: "Espèces acceptées jusqu'à", unite: "FCFA", aide: "Au-delà, paiement mobile exigé avant le départ (RG-07)." },
+    ],
+    async init() {
+      const d = await TR.load();
+      this.base = JSON.stringify(Object.fromEntries(CLES.map((k) => [k, d.params[k]])));
+      this.p = { ...JSON.parse(this.base) };
+      this.d = d;
+    },
+    get courant() { return JSON.stringify(Object.fromEntries(CLES.map((k) => [k, this.p[k]]))); },
+    get modifs() {
+      if (!this.p) return 0;
+      const a = JSON.parse(this.base), b = JSON.parse(this.courant);
+      return CLES.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).length;
+    },
+    apercu(t) {
+      return t.replace("{client}", "Aya Kouassi").replace("{numero}", "049").replace("{total}", "9 500 FCFA").replace("{lien}", "tastyroasty.ci/r/049")
+        .replace("{heure}", "13:25").replace("{seuil}", TR.fcfa(this.p.seuil_livraison_offerte)).replace("{ouverture}", "10:30").replace("{lien_menu}", "tastyroasty.ci/menu");
+    },
+    annuler() { this.p = { ...JSON.parse(this.base) }; },
+    enregistrer() {
+      const a = JSON.parse(this.base), b = JSON.parse(this.courant);
+      const lbl = Object.fromEntries(this.champs.map((c) => [c.k, c]));
+      for (const k of CLES) {
+        if (JSON.stringify(a[k]) === JSON.stringify(b[k])) continue;
+        const fmt = (v) => (lbl[k] ? (lbl[k].unite === "FCFA" ? TR.fcfa(v) : v + " " + lbl[k].unite) : "modifié");
+        TR.audit("parametre", lbl[k]?.label || { zones: "Zones et frais", horaires: "Horaires", messages_types: "Messages types" }[k], lbl[k] ? fmt(a[k]) : "—", fmt(b[k]));
+      }
+      TR.ls.set("params_patch", { ...TR.ls.get("params_patch", {}), ...b });
+      this.base = this.courant;
+      this.$store.toasts.push("Paramètres enregistrés · appliqués aux nouvelles commandes", "success");
+    },
+  };
+}
+</script>
+</body>
+</html>

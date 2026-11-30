@@ -1,0 +1,35 @@
+# Questions ouvertes · à valider avec le gérant
+
+Format : Q-xx · question · hypothèse prise dans la maquette.
+
+## Maquette · lot opérateur (écrans 1 à 11)
+
+- **Q-01 · Nom affiché** : l'application s'appelle-t-elle « Tasty Roasty » (le logo) ou « La Rôtisserie » ? *Hypothèse : Tasty Roasty à l'écran, LA RÔTISSERIE SARL comme raison sociale sur les reçus.*
+- **Q-02 · Accompagnement du poulet** : le poulet est-il vendu seul (accompagnement en supplément) ou avec un accompagnement inclus ? *Hypothèse : vendu seul, attiéké +500, alloco/frites +1 000 FCFA.*
+- **Q-03 · Prix Yango / Glovo** : quels sont les prix exacts par plateforme ? *Hypothèse : prix direct +15 % environ, arrondis à la centaine.*
+- **Q-04 · Zones et frais de livraison** : quelle liste de zones et quels frais ? *Hypothèse : 9 zones de 1 000 à 2 500 FCFA, livraison offerte dès 15 000 FCFA d'articles.*
+- **Q-05 · Remise** : faut-il un plafond de remise sans validation, ou chaque remise passe-t-elle par le PIN du gérant ? *Hypothèse : toutes les remises passent par le PIN du gérant (CDC).*
+- **Q-06 · Motifs** : les motifs de remise et d'annulation proposés conviennent-ils ? *Hypothèse : Client fidèle, Retard, Erreur, Geste commercial, Autre / Client a annulé, Doublon, Produit épuisé, Hors zone, Autre.*
+- **Q-07 · Délai annoncé** : comment l'opérateur calcule-t-il aujourd'hui le délai donné au client ? *Hypothèse : 2 min par commande en file + 15 min de préparation + trajet de la zone.*
+- **Q-08 · Paiement à la livraison** : le livreur encaisse-t-il seulement les espèces, ou aussi le mobile money ? *Hypothèse : espèces uniquement, le mobile money est encaissé avant le départ.*
+- **Q-09 · Mentions du reçu** : mentions légales et fiscales exactes du justificatif (RCCM, NCC, régime fiscal) ? *À confirmer avec l'expert-comptable.*
+- **Q-10 · Code PIN** : 4 chiffres suffisent-ils, ou faut-il 6 ? *Hypothèse : 4 chiffres, verrouillage après 5 échecs.*
+- **Q-11 · Mode retrait pour téléphone / WhatsApp** : un client qui appelle peut-il venir chercher sa commande ? *Hypothèse : oui, bouton « À emporter ».*
+
+## Maquette · public (écran 28)
+
+- **Q-12 · Lien du justificatif** : combien de temps le lien envoyé par WhatsApp reste-t-il valable ? *Hypothèse : lien signé non devinable, valable 90 jours ; au-delà, le client appelle et l'opérateur renvoie le lien.*
+- **Q-13 · Format imprimé** : le restaurant a-t-il une imprimante ticket 80 mm, et faut-il aussi un format A5 pour les clients entreprises ? *Hypothèse : les deux formats sont proposés, ticket par défaut.*
+
+## Développement · lot 1
+
+> Les numéros Q-01 à Q-13 ci-dessus sont ceux de la maquette. Ils ne correspondent pas aux Q-01 à Q-19 du CDC (§10), qu'on cite sous la forme « CDC Q-xx ». Les questions de développement commencent à Q-20 pour éviter toute confusion.
+
+- **Q-20 · Délai estimé (EF-08)** : le CDC le classe en MVP Should, mais l'offre le place en lot 2 (T-21), alors que la maquette validée l'affiche. *Hypothèse : calcul simple selon RG-05 à partir de paramètres (file × temps par commande + préparation + trajet de la zone). Le délai annoncé est enregistré sur la commande, car KPI-11 (MVP) en a besoin.*
+- **Q-21 · Suggestion de livreur (EF-22)** : elle est en lot 2 (T-33). *Hypothèse : choix manuel uniquement au lot 1.*
+- **Q-22 · Nom du statut de départ** : le prompt parle de `PARTIE`, le CDC §5.1 d'« En livraison ». *Hypothèse : on suit le CDC, avec le statut interne `EN_LIVRAISON` affiché « Prête · partie ».*
+- **Q-23 · Retour en arrière** : la seule transition arrière admise est ÉCHEC → EN_LIVRAISON (nouvelle tentative, CDC §5.2). *Hypothèse : chaque tentative est horodatée dans un historique, et `t_depart` garde la dernière tentative.*
+- **Q-24 · Validation des remises** : le prompt demande une validation du gérant pour toute remise, alors que RG-14 la limite aux remises au-delà d'un seuil. *Hypothèse : seuil paramétrable, 0 par défaut (le PIN du gérant est donc demandé pour toute remise, comme la Q-05 de la maquette).*
+- **Q-25 · Version de Django** : le prompt impose Django 5.x, alors que la version 6.1 est sortie. *Hypothèse : Django 5.2 LTS (dernier correctif), maintenu jusqu'en avril 2028.*
+- **Q-26 · Hébergement et ARTCI** : sur un VPS Hostinger, les données sont hébergées hors de Côte d'Ivoire, ce qui impose une autorisation de transfert (CDC ENF-11, Q-15). *À confirmer : région du VPS et démarche ARTCI (T-72).*
+- **Q-27 · Remise à zéro du numéro court cuisine** : *Hypothèse : chaque jour à minuit, heure d'Abidjan, sur 3 chiffres (001…999).*

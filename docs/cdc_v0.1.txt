@@ -1,0 +1,1699 @@
+
+CAHIER DES CHARGES FONCTIONNEL
+Application Rôtisserie
+Commande, production et livraison : un back-office unique pour toutes les commandes
+Mise en service prévue le 1er décembre 2026
+
+Version  0.1, projet soumis à validation
+Date  4 novembre 2026
+Rédacteur  Willy
+Client  La Rôtisserie, Abidjan
+Livrable  1 sur 2, accompagné du Dossier d’architecture fonctionnelle
+
+Sommaire
+En bref	3
+1. Contexte, objectifs et parties prenantes	4
+2. Périmètre en trois lots	6
+3. Exigences fonctionnelles	8
+4. Parcours utilisateurs par canal	13
+5. Cycle de vie d’une commande	15
+6. Indicateurs et tableaux de bord	17
+7. Exigences non fonctionnelles	19
+8. Règles de gestion	21
+9. Hypothèses, dépendances et risques	23
+10. Questions ouvertes	25
+Sources	26
+Les numéros de page se mettent à jour dans Word par clic droit sur le sommaire, puis « Mettre à jour les champs ».
+En bref
+Le 1er décembre 2026, la Rôtisserie disposera d’un back-office unique pour toutes ses commandes, avec des mesures dès le premier jour. Le MVP couvre la saisie multicanal, la file de production, les statuts, les reçus et un tableau de bord de base. L’analyse avancée, le stock et le paiement intégré suivent en V2 ; l’app client, le chatbot et les API des plateformes en V3.
+Décisions attendues du gérant
+#
+Décision
+Proposition par défaut
+Détail
+1
+Option de chiffrage
+(a) Cession du code avec contrat de maintenance
+Q-14
+2
+Zones, frais de livraison, plafond des espèces
+3 zones + hors zone ; montants et plafond fixés par le gérant
+Q-05, Q-06
+3
+Nature fiscale des reçus (FNE / RNE de la DGI)
+Avis de l’expert-comptable avant le 20 novembre
+Q-09
+4
+Usage de Yango : commandes (Yango Food), coursier, ou les deux
+Les deux, distingués dans l’outil
+Q-03
+5
+Données de départ : catalogue, prix par canal, photos, utilisateurs
+Fichier modèle rempli avant le 12 novembre
+H-03
+Conventions de lecture
+	•	Sans marque : besoin exprimé par le client, en R1 (29/10/2026) ou en R2 (02/11/2026). La colonne « Source » précise la réunion.
+	•	[Proposition] : ajout du rédacteur, à valider par le client.
+	•	En cas d’écart entre R1 et R2, R2 prévaut (§2.3).
+	•	Étiquettes de lot : MVP = Lot 1 · V2 = Lot 2 · Hors périmètre (V3) = Lot 3, cadré et chiffré à titre indicatif, non engagé · Hors périmètre (exclu) = non prévu.
+	•	MoSCoW au sein de chaque lot : Must = indispensable · Should = important · Could = souhaitable.
+	•	Aucun prix n’est fixé ici. Les éléments de chiffrage sont en jours-homme (Livrable 2, §8).
+Visa de validation
+Version 0.1, projet soumis à validation.
+Rôle
+Nom
+Date
+Visa
+Gérant de la Rôtisserie
+
+
+
+Rédacteur / prestataire
+
+
+
+1. Contexte, objectifs et parties prenantes
+La Rôtisserie veut un outil interne qui trace chaque commande, de l’appel à la remise au client, pour piloter ventes, délais et approvisionnement.
+1.1 Contexte
+	•	La Rôtisserie est une PME en création à Abidjan. Elle produit ses plats et les vend directement.
+	•	Ce n’est pas une plateforme multi-restaurants comme Glovo.
+	•	Prise de commande, production et livraison sont réunies sur un seul site.
+	•	Le gérant veut superviser toute l’activité.
+	•	R1 (29/10) pose une vision large : app client, téléphone, chatbot, livraison, paiement mobile.
+	•	R2 (02/11) recentre le projet sur un back-office interne qui centralise toutes les commandes. R2 prévaut.
+	•	Mise en service : 1er décembre 2026, soit 18 jours ouvrés après ce document.
+1.2 Objectifs mesurables
+ID
+Objectif
+Indicateur
+Cible
+Échéance
+Source
+O-1
+Tracer toutes les commandes, tous canaux
+Couverture de saisie (KPI-16)
+100 %
+Dès le 1er décembre
+R2
+O-2
+Prendre une commande téléphonique en 35 s environ
+Durée médiane de saisie, client connu (KPI-09)
+35 s ou moins
+Fin décembre 2026 [Proposition]
+R1
+O-3
+Réduire les espèces
+Part des espèces dans le CA (KPI-12)
+30 % ou moins à 3 mois, 15 % à 6 mois [Proposition]
+Mars et juin 2027 [Proposition]
+R1
+O-4
+Connaître et réduire les délais
+Délai médian commande → livrée (KPI-08)
+Mesuré dès J1 ; 45 min ou moins en zones A et B [Proposition]
+Janvier 2027 [Proposition]
+R2
+O-5
+Savoir ce qui se vend, et quand
+Top et flop produits, heures de pointe (KPI-04, KPI-05)
+Disponibles chaque jour
+Dès le 1er décembre
+R2
+O-6
+Piloter l’approvisionnement
+Écart d’inventaire des matières premières (KPI-18)
+5 % ou moins [Proposition]
+V2
+R2
+O-7
+Faire adopter l’outil par une équipe peu digitalisée
+Temps de formation d’un nouvel opérateur
+2 h ou moins [Proposition]
+Mise en service
+Contrainte client
+1.3 Parties prenantes et rôles
+Rôle
+Qui
+Ce qu’il fait dans l’outil
+Poste
+Source
+Gérant / administrateur
+Le gérant
+Supervise en direct, paramètre (catalogue, zones, seuils), valide annulations et clôtures, analyse
+PC, tablette ou smartphone
+R1, R2
+Opérateur de prise de commande
+Effectif à confirmer (Q-13)
+Répond au téléphone et à WhatsApp, saisit toutes les commandes, y compris Yango et Glovo, encaisse, envoie le reçu
+PC ou tablette au poste de commande
+R1, R2
+Production (cuisine)
+Cuisiniers
+Voit la file, lance et termine les préparations, signale un produit épuisé
+Tablette ou écran TV en cuisine
+R1, R2
+Livreur interne
+3 à 4 livreurs
+Voit ses courses, appelle le client, encaisse si besoin, confirme la livraison
+Smartphone Android
+R1
+Client final
+Particuliers ; clients traiteur (brunchs, événements)
+Commande par téléphone, WhatsApp, Yango Food ou Glovo ; reçoit son reçu ; commande en ligne en V3
+Son propre téléphone
+R1, R2
+Parties externes [Proposition] : Yango (Yango Food et coursiers), Glovo, agrégateur de paiement, opérateurs de mobile money, fournisseur SMS, opérateur téléphonique, hébergeur cloud, ARTCI (protection des données), DGI (reçus normalisés), expert-comptable, prestataire de réalisation.
+2. Périmètre en trois lots
+Seul le Lot 1 (MVP) est engagé pour le 1er décembre ; il pose les fondations des lots 2 et 3 sans refonte. Les exigences Should du MVP qui ne seraient pas prêtes à cette date sont livrées au plus tard le 15 décembre (MVP+) [Proposition]. Le planning (Livrable 2, §8) suppose la validation de ce document au plus tard le 9 novembre et un catalogue complet le 12 novembre.
+2.1 Fonctions par lot
+Fonction
+Étiquette
+Source
+Exigences
+Saisie de toutes les commandes dans un écran unique : téléphone, WhatsApp, Yango Food, Glovo
+MVP
+R2
+EF-01, EF-06, EF-50
+Vente au comptoir et retrait sur place
+MVP
+[Proposition]
+EF-02
+Fiche client retrouvée par numéro de téléphone
+MVP
+[Proposition]
+EF-03, EF-04, EF-12
+Catalogue, options, prix par canal, produit épuisé
+MVP
+R1 (administration) + [Proposition]
+EF-13 à EF-15
+Transmission immédiate à la production, file d’attente
+MVP
+R1, R2
+EF-09, EF-17, EF-19, EF-20
+Début et fin de préparation notifiés
+MVP
+R1
+EF-18
+Statuts en cours / prête / livrée, horodatés
+MVP
+R2
+EF-39, §5
+Choix du mode de livraison : livreur interne, coursier Yango, plateforme
+MVP
+R1, R2
+EF-21 à EF-25
+Délai estimé selon la zone
+MVP
+R1
+EF-08
+Paiement noté sur la commande (mode, statut, référence), sans intégration
+MVP
+R1 + [Proposition]
+EF-27, EF-28
+Justificatif électronique et rattachement du reçu normalisé (RNE/FNE)
+MVP
+R1, R2 + [Proposition]
+EF-32 à EF-34, EF-37
+Tableau de bord de base
+MVP
+R2
+EF-38
+Administration : utilisateurs, rôles, paramètres, journal, export
+MVP
+R1
+EF-54 à EF-56, EF-58
+Mode dégradé papier et ressaisie
+MVP
+[Proposition]
+EF-57
+Analytique avancée et exports
+V2
+R2
+EF-40, EF-41, EF-46
+Stock et recettes : consommation, inventaire, alertes
+V2
+R2
+EF-42 à EF-45
+Paiements mobiles intégrés via agrégateur : Wave, Orange Money, MTN MoMo, carte
+V2
+R1
+EF-29 à EF-31
+Enregistrement des appels, fiche client à la sonnerie
+V2
+R1
+EF-47 à EF-49
+SMS automatiques
+V2
+[Proposition]
+EF-35
+Commandes programmées (traiteur) et formules
+V2
+[Proposition], lié à R2
+EF-11, EF-16
+Émission automatique des RNE/FNE par API de la DGI
+V2
+[Proposition]
+EF-36
+App mobile et site web client
+Hors périmètre (V3)
+R1
+EF-53
+Chatbot WhatsApp
+Hors périmètre (V3)
+R1, reporté par R2
+EF-51
+API Yango Food et Glovo
+Hors périmètre (V3)
+R2 (« si API »)
+EF-52
+Suivi de livraison en temps réel, délai par géolocalisation
+Hors périmètre (V3)
+R1
+EF-26
+Fidélité et promotions
+Hors périmètre (V3)
+[Proposition]
+—
+Comptabilité générale, paie, gestion RH
+Hors périmètre (exclu)
+[Proposition]
+—
+Bons de commande et factures fournisseurs
+Hors périmètre (exclu)
+[Proposition]
+—
+Multi-sites, franchise
+Hors périmètre (exclu)
+Contexte : site unique
+—
+Place de marché multi-restaurants
+Hors périmètre (exclu)
+Contexte : pas un agrégateur
+—
+2.2 Incohérences entre R1 et R2
+Sept écarts sont relevés ; chacun est tranché selon la règle « R2 prévaut ».
+#
+Sujet
+R1 (29/10)
+R2 (02/11)
+Arbitrage
+I-1
+Cœur du produit
+App client mobile et web
+Back-office interne qui centralise toutes les commandes
+Back-office = Lot 1. App client = Lot 3.
+I-2
+WhatsApp
+Chatbot
+Réponse humaine d’abord ; chatbot reporté, déclenché si le traiteur grossit
+Réponse humaine au MVP. Chatbot en Lot 3, sur déclencheur (Q-12).
+I-3
+Livraison
+3 à 4 livreurs internes, Yango en option, délai selon la localisation
+Livraison possible par les plateformes ; le système garde la trace
+MVP : choix du mode et traçabilité, sans dispatch avancé. Flotte interne maintenue pour les commandes directes (Q-04). Temps réel en Lot 3.
+I-4
+Statuts
+Saisie → validation → production (début, fin) → livraison
+En cours / prête / livrée
+Les écrans affichent les 3 statuts de R2. Les étapes de R1 restent horodatées pour les KPI [Proposition] (§5).
+I-5
+Yango
+Prestataire de livraison (coursier)
+Canal de commande
+Deux usages distincts, tous deux proposés à Abidjan : Yango Food (canal) et coursier Yango (mode de livraison). À confirmer (Q-03).
+I-6
+Enregistrement des appels
+Demandé
+Non repris
+Maintenu en Lot 2, à confirmer (Q-10).
+I-7
+Paiement
+Agrégateur intégré, le moins d’espèces possible
+Non mentionné ; reçus seulement
+MVP : paiement noté et confirmé à la main. Agrégateur en Lot 2. Limitation des espèces dès le MVP (RG-07).
+Point d’attention : R2 met l’analyse au premier plan, alors que l’analytique avancée est en Lot 2. [Proposition] Le MVP collecte dès le 1er jour toutes les données utiles : lignes de commande et horodatages. Son tableau de bord répond déjà aux questions clés de R2 : produits, heures de pointe, réactivité, délais. Les consommations par recette seront recalculées sur l’historique dès la V2 (RG-10).
+3. Exigences fonctionnelles
+Le document compte 58 exigences : 37 pour le MVP (24 Must, 10 Should, 3 Could), 17 pour la V2 et 4 cadrées pour la V3. La priorité MoSCoW s’entend au sein du lot.
+3.1 Commandes et clients
+ID
+Exigence
+Source
+Lot
+MoSCoW
+Critère d’acceptation
+EF-01
+L’opérateur crée une commande depuis un écran unique, pour tous les canaux : téléphone, WhatsApp, Yango Food, Glovo.
+R2
+MVP
+Must
+Une commande se crée pour chaque canal. Le canal est obligatoire et visible dans toutes les listes.
+EF-02
+Le canal « Comptoir » couvre la vente sur place et le retrait.
+[Proposition]
+MVP
+Should
+Une commande comptoir ne demande ni adresse ni livreur. Elle suit les mêmes statuts.
+EF-03
+Le client est retrouvé par son numéro de téléphone. Son nom, ses adresses et sa dernière commande s’affichent.
+[Proposition]
+MVP
+Must
+Pour un client connu, la fiche s’affiche en moins de 1 s après les 10 chiffres. Un nouveau client se crée avec 2 champs : nom et quartier.
+EF-04
+Un bouton « Même commande que la dernière fois » recopie la dernière commande.
+[Proposition]
+MVP
+Should
+En 1 clic, les articles de la dernière commande sont recopiés et restent modifiables.
+EF-05
+L’opérateur ajoute les articles par une grille de gros boutons illustrés, avec options, quantités et note.
+R1 (35 s, « quelques clics »)
+MVP
+Must
+Une commande type (client connu, 3 articles, livraison) se saisit en 35 s ou moins, 9 fois sur 10, par un opérateur formé. Nouveau client : 60 s ou moins [Proposition].
+EF-06
+Pour Yango Food et Glovo, l’opérateur saisit la référence et l’heure affichées par la plateforme. Les doublons sont bloqués.
+R2 (saisie manuelle)
+MVP
+Must
+Une 2e saisie avec la même plateforme et la même référence est refusée, avec un message clair.
+EF-07
+Le total se calcule seul : articles + frais de livraison − remise.
+[Proposition]
+MVP
+Must
+Le total est juste sur 10 cas de test, dont la livraison offerte au-delà du seuil (RG-03).
+EF-08
+Le système affiche un délai estimé à annoncer au client.
+R1
+MVP
+Should
+Délai = attente en file + préparation standard + trajet de la zone (RG-05). L’écart estimé/réel est suivi (KPI-11).
+EF-09
+L’opérateur lit le récapitulatif au client, puis valide. La commande part aussitôt en production.
+R1, R2
+MVP
+Must
+Une commande validée apparaît sur l’écran de production en 3 s ou moins, sans action manuelle.
+EF-10
+Une commande se modifie ou s’annule avec un motif obligatoire, selon son statut (RG-08).
+[Proposition]
+MVP
+Must
+Sans motif, l’annulation est impossible. Après « En préparation », seul le gérant annule. L’historique garde l’auteur et l’heure.
+EF-11
+Une commande peut être programmée pour une date et une heure futures (traiteur, brunch).
+[Proposition], lié à R2
+V2
+Should
+La commande entre en file à l’heure prévue moins le temps de préparation paramétré.
+EF-12
+La fiche client garde téléphones, adresses avec point de repère, zone, historique et consentements.
+[Proposition]
+MVP
+Must
+Une adresse accepte un repère libre (ex. « face à la pharmacie »). Le consentement aux messages commerciaux est oui/non, daté.
+3.2 Catalogue
+ID
+Exigence
+Source
+Lot
+MoSCoW
+Critère d’acceptation
+EF-13
+Le gérant gère produits, catégories, prix, photos et options : taille, accompagnement, sauce.
+R1 (administration)
+MVP
+Must
+Un produit créé ou modifié apparaît dans la grille de saisie sans redémarrage.
+EF-14
+Un produit se marque « épuisé » en 1 clic, depuis la cuisine ou le poste opérateur.
+[Proposition]
+MVP
+Must
+Un produit épuisé est grisé et non sélectionnable dans la grille, immédiatement.
+EF-15
+Un produit peut avoir un prix par canal : direct, Yango Food, Glovo.
+[Proposition]
+MVP
+Should
+Une commande Glovo utilise le prix Glovo du produit.
+EF-16
+Le gérant crée des formules (ex. poulet + accompagnement + boisson).
+[Proposition]
+V2
+Could
+Une formule vendue décompte chacun de ses composants dans le stock.
+3.3 Production
+ID
+Exigence
+Source
+Lot
+MoSCoW
+Critère d’acceptation
+EF-17
+Un écran de production (tablette ou TV) affiche les commandes validées, dans l’ordre d’arrivée.
+R1, R2
+MVP
+Must
+L’ordre d’arrivée est respecté. Chaque carte montre numéro, canal, articles, options et note, lisibles à 2 m.
+EF-18
+Le cuisinier touche « Commencer », puis « Terminer ». Chaque action est horodatée et notifiée.
+R1
+MVP
+Must
+Les deux heures sont enregistrées. L’opérateur voit « Prête » en 3 s ou moins, avec un signal sonore.
+EF-19
+Une commande en attente au-delà d’un seuil change de couleur.
+[Proposition]
+MVP
+Should
+Seuil paramétrable, 10 min par défaut. La carte passe en couleur d’alerte au seuil.
+EF-20
+L’écran affiche le total à produire par article (ex. « 12 demi-poulets »).
+[Proposition]
+MVP
+Could
+Les totaux se mettent à jour quand une commande entre ou sort de la file.
+3.4 Livraison
+ID
+Exigence
+Source
+Lot
+MoSCoW
+Critère d’acceptation
+EF-21
+Chaque commande à livrer reçoit un mode : livreur interne nommé, coursier Yango ou coursier de la plateforme.
+R1, R2
+MVP
+Must
+Le mode est obligatoire avant le départ. Pour Yango Food et Glovo, le mode par défaut suit le paramètre du canal (RG-06).
+EF-22
+Le système suggère un livreur interne disponible ; le choix final reste manuel.
+R1 (choix manuel) + [Proposition]
+MVP
+Could
+La suggestion propose un livreur « disponible ». L’opérateur peut la changer.
+EF-23
+Le livreur voit ses courses sur smartphone : adresse, repère, téléphone du client (appel en 1 clic), montant à encaisser.
+[Proposition]
+MVP
+Should
+Le livreur marque « Partie », puis « Livrée », en 1 clic chacun. Les heures sont enregistrées.
+EF-24
+Un échec de livraison s’enregistre avec un motif.
+[Proposition]
+MVP
+Should
+Motifs : client injoignable, adresse introuvable, refus, autre. La commande passe en « Échec ».
+EF-25
+Les espèces encaissées par chaque livreur sont suivies et clôturées en fin de service (RG-07).
+[Proposition]
+MVP
+Should
+L’écart entre espèces attendues et remises s’affiche. Le gérant valide la clôture.
+EF-26
+Le livreur est suivi par GPS ; le client reçoit un lien de suivi et un délai recalculé.
+R1
+Hors périmètre (V3)
+Should
+La position se met à jour au moins toutes les 30 s sur le lien du client.
+3.5 Paiements
+ID
+Exigence
+Source
+Lot
+MoSCoW
+Critère d’acceptation
+EF-27
+Chaque commande porte un moyen de paiement (Wave, Orange Money, MTN MoMo, Moov Money [Proposition], carte, espèces, plateforme) et un statut (à payer, payé, remboursé).
+R1
+MVP
+Must
+Une commande « à payer » ne peut pas passer « Livrée » sans encaissement ou motif.
+EF-28
+Sans intégration, l’opérateur confirme un paiement mobile en saisissant la référence de transaction.
+[Proposition] (mode dégradé)
+MVP
+Must
+« Payé » en mobile money exige une référence. Une référence déjà utilisée est refusée.
+EF-29
+Le système envoie un lien de paiement (Wave, Orange Money, MTN MoMo, carte) via l’agrégateur. La confirmation est automatique.
+R1
+V2
+Must
+Le statut passe à « payé » en 10 s ou moins après la notification de l’agrégateur. Aucune confirmation sans notification vérifiée.
+EF-30
+Le gérant effectue un remboursement total ou partiel, tracé.
+[Proposition]
+V2
+Should
+Un remboursement exige le rôle gérant et un motif. Il apparaît dans le rapprochement.
+EF-31
+Un rapprochement quotidien compare les encaissements : agrégateur, plateformes, espèces.
+[Proposition]
+V2
+Should
+Le rapport du jour J est prêt à J+1, 8 h. Chaque écart est listé avec sa commande.
+3.6 Reçus et notifications
+ID
+Exigence
+Source
+Lot
+MoSCoW
+Critère d’acceptation
+EF-32
+Chaque commande génère un justificatif électronique numéroté, consultable par lien et en PDF.
+R1, R2
+MVP
+Must
+Le justificatif porte numéro, date, articles, total, moyen de paiement et mentions légales. Il s’ouvre par un lien unique.
+EF-33
+Le reçu normalisé de la DGI (RNE ou FNE) est rattaché à la commande. Il est émis par la voie retenue : terminal TERNE, plateforme ou application FNE.
+[Proposition] (conformité fiscale)
+MVP
+Must
+Applicable selon Q-09. Une commande payée sans numéro RNE/FNE figure dans une liste « reçu à émettre », vide à la clôture du jour.
+EF-34
+L’opérateur envoie le justificatif au client par WhatsApp en 1 clic, avec un message prérempli.
+[Proposition] (R1 : reçus électroniques)
+MVP
+Should
+Le clic ouvre WhatsApp avec le numéro du client, le message et le lien.
+EF-35
+Des SMS automatiques informent le client : commande confirmée, partie, reçu.
+[Proposition]
+V2
+Should
+Le SMS part en 30 s ou moins après le changement de statut. Les échecs d’envoi sont listés.
+EF-36
+Le système émet le RNE ou la FNE par l’API de la DGI.
+[Proposition]
+V2
+Should
+Sous réserve de l’autorisation de la DGI. Chaque reçu certifié (QR code, numéro officiel) est stocké avec la commande.
+EF-37
+Un ticket de production s’imprime à la validation (imprimante thermique).
+[Proposition]
+MVP
+Could
+Le ticket sort à la validation, avec numéro, articles et notes.
+3.7 Pilotage et analyse
+ID
+Exigence
+Source
+Lot
+MoSCoW
+Critère d’acceptation
+EF-38
+Un tableau de bord de base montre l’activité du jour et de la veille (KPI-01 à KPI-15).
+R2
+MVP
+Must
+Les chiffres sont identiques à un recalcul manuel sur un jeu de 50 commandes test.
+EF-39
+Chaque étape est horodatée dès le 1er jour : ouverture de la saisie, validation, début et fin de préparation, départ, livraison.
+R2 + [Proposition]
+MVP
+Must
+Chaque changement de statut garde l’heure, l’auteur et le poste. Aucun horodatage n’est modifiable.
+EF-40
+L’analytique avancée filtre par période, canal, produit, opérateur et livreur ; elle compare deux périodes et exporte.
+R2
+V2
+Must
+Les filtres se combinent. L’export Excel reproduit les chiffres affichés.
+EF-41
+Un rapport hebdomadaire est envoyé au gérant.
+[Proposition]
+V2
+Could
+Le lundi à 8 h, le gérant reçoit le rapport par e-mail ou WhatsApp.
+EF-42
+Le gérant saisit les fiches recettes : matières premières et quantités par produit et par option.
+R2
+V2
+Must
+Une fiche est datée. La modifier ne change pas les consommations passées.
+EF-43
+Le système calcule la consommation théorique de matières premières (RG-10).
+R2
+V2
+Must
+Pour 20 poulets entiers vendus, avec 1 poulet par recette, la consommation affichée est de 20 poulets.
+EF-44
+Le stock est suivi : entrées, pertes, inventaires, écarts.
+R2
+V2
+Must
+Stock théorique = initial + entrées − consommation − pertes. L’écart d’inventaire est calculé (KPI-18).
+EF-45
+Une alerte signale un stock sous le seuil et propose une quantité à commander (RG-11).
+R2
+V2
+Should
+L’alerte apparaît dès que le stock théorique passe sous le seuil.
+EF-46
+Le CA brut et net de commissions est suivi par canal.
+[Proposition]
+V2
+Should
+CA net = CA brut − commission paramétrée du canal ou de l’agrégateur (KPI-20).
+3.8 Téléphonie
+ID
+Exigence
+Source
+Lot
+MoSCoW
+Critère d’acceptation
+EF-47
+Les appels de prise de commande sont enregistrés et rattachés à la commande, après un message d’information.
+R1
+V2
+Must
+Chaque appel entrant diffuse le message. Le gérant écoute l’enregistrement depuis la commande. Purge automatique au terme fixé (RG-12).
+EF-48
+À la sonnerie, la fiche du client appelant s’ouvre seule.
+[Proposition]
+V2
+Should
+Pour un numéro connu, la fiche s’ouvre en 2 s ou moins.
+EF-49
+La durée de chaque appel est mesurée (KPI-23).
+R1 (35 s)
+V2
+Could
+Durée = raccroché − décroché, lue dans le journal de la téléphonie.
+3.9 WhatsApp, plateformes et canal client
+ID
+Exigence
+Source
+Lot
+MoSCoW
+Critère d’acceptation
+EF-50
+Les messages WhatsApp sont traités par un humain, sur WhatsApp Business. La commande est saisie dans le back-office.
+R2
+MVP
+Must
+Toute commande WhatsApp porte le canal « WhatsApp » et le numéro du client.
+EF-51
+Un chatbot WhatsApp prend les commandes simples et passe la main à un humain.
+R1, reporté par R2
+Hors périmètre (V3)
+Should
+Déclenché selon le critère de Q-12. Ses commandes arrivent dans la même file que les autres.
+EF-52
+Les commandes Yango Food et Glovo arrivent par API ; statuts et menus se synchronisent.
+R2 (« si API »)
+Hors périmètre (V3)
+Could
+Sous réserve d’accès à l’API. À défaut, la saisie manuelle (EF-06) reste en place.
+EF-53
+Une app ou un site client permet de commander, payer et suivre sa commande.
+R1
+Hors périmètre (V3)
+Should
+Le client commande en 5 écrans ou moins. La commande arrive dans le back-office comme celles des autres canaux.
+3.10 Administration, sécurité et continuité
+ID
+Exigence
+Source
+Lot
+MoSCoW
+Critère d’acceptation
+EF-54
+Le gérant gère comptes et rôles. Sur les postes partagés, connexion rapide par code PIN.
+R1 + [Proposition]
+MVP
+Must
+Chaque rôle n’accède qu’aux écrans prévus par la matrice des droits (Livrable 2, §6).
+EF-55
+Un journal d’audit trace les actions sensibles : prix, remises, annulations, paiements, remboursements.
+[Proposition]
+MVP
+Must
+Chaque action garde auteur, date, valeur avant et après. Le journal n’est pas modifiable.
+EF-56
+Le gérant paramètre zones et frais, seuils, horaires, messages types et plafonds d’espèces.
+[Proposition]
+MVP
+Must
+Un paramètre modifié s’applique aux nouvelles commandes, sans intervention technique.
+EF-57
+En cas de panne, un mode papier prend le relais ; les commandes sont ressaisies ensuite avec l’heure réelle.
+[Proposition]
+MVP
+Must
+Une commande ressaisie porte la mention « ressaisie » et l’heure déclarée. Elle entre dans les statistiques.
+EF-58
+Le gérant exporte toutes ses données dans un format ouvert.
+[Proposition] (propriété, réversibilité)
+MVP
+Should
+Export CSV ou Excel des commandes, clients et catalogue, en 1 clic.
+4. Parcours utilisateurs par canal
+Tous les canaux aboutissent à la même commande ; seuls la saisie, le paiement et le mode de livraison changent. Les canaux viennent de R1 et R2 ; le déroulé détaillé des étapes est une [Proposition] qui applique les exigences du §3.
+4.1 Téléphone (MVP)
+#
+Qui
+Action
+Réponse du système
+1
+Client
+Appelle le numéro de la Rôtisserie.
+V2 : message d’information, fiche client à la sonnerie.
+2
+Opérateur
+Ouvre « Nouvelle commande » ; canal Téléphone par défaut.
+Démarre la mesure de durée de saisie.
+3
+Opérateur
+Tape le numéro du client.
+Affiche fiche, adresse et dernière commande ; sinon crée le client (nom, quartier).
+4
+Opérateur
+Ajoute les articles, ou « Même commande ».
+Calcule le total.
+5
+Opérateur
+Choisit livraison ou retrait, puis l’adresse.
+Ajoute les frais de la zone ; affiche le délai estimé.
+6
+Opérateur
+Propose d’abord le paiement mobile : numéro marchand au MVP, lien en V2 (RG-07).
+Contrôle le plafond d’espèces.
+7
+Opérateur
+Lit le récapitulatif (total, délai), puis valide.
+Envoie en production ; arrête la mesure (cible 35 s).
+8
+Production
+Touche « Commencer », puis « Terminer ».
+Notifie l’opérateur : « Prête ».
+9
+Opérateur
+Confirme le paiement mobile (référence), puis affecte un livreur interne ou commande un coursier Yango (RG-06).
+Bloque le départ si le paiement n’est pas conforme ; note le coût d’une course Yango.
+10
+Livreur
+Touche « Partie », puis « Livrée » ; encaisse si espèces autorisées.
+Horodate ; génère le justificatif.
+11
+Opérateur
+Envoie le justificatif par WhatsApp ; rattache le RNE/FNE.
+Clôt la commande.
+4.2 WhatsApp (MVP, réponse humaine)
+#
+Qui
+Action
+Réponse du système
+1
+Client
+Écrit au WhatsApp Business de la Rôtisserie.
+—
+2
+Opérateur
+Répond avec les réponses rapides de WhatsApp Business : menu, zones, horaires [Proposition].
+—
+3
+Opérateur
+Crée la commande, canal WhatsApp, avec le numéro du client.
+Comme au téléphone, étapes 3 à 7.
+4
+Opérateur
+Envoie le récapitulatif et la demande de paiement par message prérempli.
+Prépare le message (EF-34).
+5
+Client
+Paie par Wave, Orange Money ou MTN MoMo ; renvoie la référence.
+—
+6
+Opérateur
+Saisit la référence de transaction (EF-28).
+Passe le paiement à « payé ».
+7
+Tous
+Production, livraison et justificatif, comme au téléphone.
+—
+Le délai de première réponse WhatsApp n’est pas mesuré au MVP, faute d’API. Il le sera en V3, avec la WhatsApp Business Platform.
+4.3 Yango Food et Glovo (MVP, saisie manuelle)
+#
+Qui
+Action
+Réponse du système
+1
+Client
+Commande dans l’application Yango ou Glovo.
+—
+2
+Opérateur
+Accepte la commande dans l’outil partenaire de la plateforme.
+—
+3
+Opérateur
+La saisit dans le back-office : canal, référence, heure plateforme, articles au prix du canal.
+Bloque les doublons (EF-06) ; paiement « payé – plateforme ».
+4
+Production
+Prépare comme toute commande.
+—
+5
+Opérateur
+Remet la commande au coursier de la plateforme, ou au livreur interne si le contrat le prévoit.
+« Livrée » = remise au coursier (§5).
+6
+Gérant
+Rapproche chaque semaine le relevé de la plateforme.
+Calcule la couverture de saisie (KPI-16).
+En V3, ces commandes arrivent par API, sans ressaisie (EF-52).
+4.4 Comptoir et retrait [Proposition]
+#
+Qui
+Action
+Réponse du système
+1
+Client
+Commande au comptoir, ou vient retirer une commande passée par téléphone.
+—
+2
+Opérateur
+Saisit la commande, canal Comptoir, ou mode « retrait ».
+Pas d’adresse ni de frais de livraison.
+3
+Production
+Prépare.
+Notifie « Prête ».
+4
+Opérateur
+Remet la commande et encaisse.
+« Livrée » = remise au client.
+4.5 App ou site client (V3)
+Le cadrage place ce parcours « en V2 », mais l’app client relève du Lot 3 : il est donc décrit ici pour la V3.
+#
+Qui
+Action
+Réponse du système
+1
+Client
+Ouvre le site ou l’app ; s’identifie par son téléphone (code SMS).
+—
+2
+Client
+Choisit ses articles et son adresse.
+Applique les mêmes règles de frais et de délai (RG-02 à RG-05).
+3
+Client
+Paie via l’agrégateur.
+Valide seul une commande payée pendant les horaires, puis l’envoie en file [Proposition].
+4
+Client
+Suit sa commande et son livreur.
+Statuts et position en temps réel (EF-26).
+5
+Client
+Reçoit son justificatif et son reçu normalisé.
+—
+5. Cycle de vie d’une commande
+Une commande passe par 8 statuts internes, affichés sous les 3 libellés de R2. Chaque passage est horodaté et ne revient jamais en arrière, sauf la nouvelle tentative après un échec de livraison. Le diagramme d’états figure au Livrable 2, §4.
+5.1 Statuts
+Statuts internes [Proposition] ; libellés affichés selon R2.
+Statut interne
+Libellé affiché
+Signification
+Déclenché par
+Brouillon
+Non transmis
+Saisie en cours
+Opérateur
+Validée
+En cours
+Confirmée avec le client, en file de production
+Opérateur
+En préparation
+En cours
+Préparation commencée
+Production
+Prête
+Prête
+Préparation terminée, emballée
+Production
+En livraison
+Prête, avec badge « partie »
+Remise au livreur interne ou au coursier Yango
+Opérateur ou livreur
+Livrée
+Livrée
+Remise au client, ou au coursier d’une plateforme
+Livreur ou opérateur
+Échec
+Échec
+Livraison impossible, avec motif
+Livreur
+Annulée
+Annulée
+Arrêtée, avec motif
+Opérateur ou gérant (RG-08)
+5.2 Transitions
+De
+Vers
+Action
+Rôle
+Conditions
+Heure enregistrée
+—
+Brouillon
+Nouvelle commande
+Opérateur
+—
+t_saisie
+Brouillon
+Validée
+Valider
+Opérateur
+Au moins 1 article ; canal ; client (sauf comptoir) ; mode de livraison ou retrait ; paiement conforme à RG-07
+t_validation
+Brouillon
+Annulée
+Abandonner
+Opérateur
+Motif « abandon de saisie »
+t_annulation
+Validée
+En préparation
+Commencer
+Production
+—
+t_début
+Validée ou En préparation
+Prête
+Terminer
+Production
+Depuis « Validée » : article sans préparation (boisson)
+t_fin (et t_début s’il manque)
+Prête
+En livraison
+Partie
+Livreur ou opérateur
+Mode de livraison renseigné ; paiement conforme à RG-07
+t_départ
+Prête
+Livrée
+Remettre
+Opérateur
+Retrait, comptoir, ou remise au coursier d’une plateforme
+t_livraison
+En livraison
+Livrée
+Livrée
+Livreur ou opérateur
+Paiement « payé », ou espèces encaissées
+t_livraison
+En livraison
+Échec
+Échec
+Livreur
+Motif obligatoire
+t_échec
+Échec
+En livraison
+Nouvelle tentative
+Opérateur
+—
+t_départ (nouvelle tentative)
+Brouillon ou Validée
+Annulée
+Annuler
+Opérateur
+Motif obligatoire
+t_annulation
+En préparation, Prête ou Échec
+Annulée
+Annuler
+Gérant
+Motif ; cuisine avertie ; produits comptés en perte (V2)
+t_annulation
+	•	« Livrée » et « Annulée » sont des statuts finaux.
+	•	Pour Yango Food et Glovo, « Livrée » signifie remise au coursier de la plateforme. L’heure de remise au client viendra de l’API en V3, si elle existe.
+	•	La saisie d’une commande plateforme enregistre aussi t_plateforme, l’heure affichée par la plateforme (EF-06).
+5.3 Paiement : un cycle distinct [Proposition]
+Le statut de paiement évolue à part : à payer → en attente (lien envoyé, V2) → payé → remboursé en partie ou en totalité (V2). Le départ en livraison exige « payé », sauf espèces autorisées (RG-07). Un remboursement change le statut de paiement, jamais celui de la commande.
+6. Indicateurs et tableaux de bord
+Seize indicateurs sont disponibles dès le MVP, dont quatre des cinq analyses demandées en R2. La cinquième, la consommation par recette, arrive en V2 avec six autres indicateurs.
+6.1 Indicateurs
+Les heures t_… sont définies au §5.2. Les durées s’affichent en clair : « 9 commandes sur 10 livrées en moins de 32 min » plutôt que « 9e décile ».
+ID
+Indicateur
+Définition
+Formule
+Fréquence
+Lot
+Source
+KPI-01
+Chiffre d’affaires (CA)
+Montant des commandes livrées, frais de livraison compris
+Σ total des commandes « Livrée »
+Temps réel ; jour, semaine, mois
+MVP
+[Proposition]
+KPI-02
+Commandes par canal
+Volume par canal
+Nombre de commandes « Livrée », par canal
+Temps réel ; jour
+MVP
+R2
+KPI-03
+Panier moyen
+Montant moyen d’une commande
+KPI-01 ÷ nombre de commandes « Livrée »
+Jour, semaine
+MVP
+[Proposition]
+KPI-04
+Top 5 et flop 5 produits
+Produits les plus et les moins vendus
+Σ quantités vendues par produit, classées
+Jour, semaine
+MVP
+R2
+KPI-05
+Heures de pointe
+Commandes par tranche de 15 min, dès 11 h
+Nombre de commandes par tranche de t_validation
+Jour ; moyenne par jour de la semaine
+MVP
+R2
+KPI-06
+Réactivité de la cuisine
+Attente avant le début de la préparation
+t_début − t_validation : médiane et 9e décile
+Temps réel ; jour
+MVP
+R2
+KPI-07
+Délai de préparation
+Durée de la préparation
+t_fin − t_début : médiane
+Jour
+MVP
+[Proposition]
+KPI-08
+Délai commande → livraison
+Temps total vu du client
+t_livraison − t_validation (t_plateforme s’il est connu) : médiane et 9e décile, par canal et par mode
+Jour, semaine
+MVP
+R2
+KPI-09
+Durée de saisie
+Temps de prise de commande
+t_validation − t_saisie : médiane ; part des commandes en 35 s ou moins
+Jour
+MVP
+R1
+KPI-10
+Délai de ressaisie plateforme
+Retard entre la plateforme et le back-office
+t_saisie − t_plateforme : médiane
+Jour
+MVP
+[Proposition]
+KPI-11
+Fiabilité du délai annoncé
+Part des commandes livrées dans le délai annoncé
+Livrées dans le délai ÷ livrées
+Semaine
+MVP
+R1
+KPI-12
+Part des espèces
+Poids du cash dans les ventes
+Σ encaissements en espèces ÷ KPI-01
+Jour, mois
+MVP
+R1
+KPI-13
+Taux d’annulation
+Part des commandes validées puis annulées, par motif
+Annulées après validation ÷ validées
+Semaine
+MVP
+[Proposition]
+KPI-14
+Taux d’échec de livraison
+Part des livraisons non abouties
+Échecs ÷ départs
+Semaine
+MVP
+[Proposition]
+KPI-15
+Activité par livreur
+Courses, délai, espèces
+Par livreur : nombre de courses, médiane de t_livraison − t_départ, Σ espèces
+Jour
+MVP
+[Proposition]
+KPI-16
+Couverture de saisie
+Part des commandes réelles présentes dans l’outil
+Commandes saisies ÷ commandes des relevés Yango, Glovo et caisse (totaux saisis par le gérant)
+Semaine
+MVP
+R2
+KPI-17
+Consommation théorique
+Matières premières consommées selon les recettes
+Σ (quantité vendue × quantité de la recette), par matière
+Jour, semaine
+V2
+R2
+KPI-18
+Écart d’inventaire
+Différence entre stock compté et stock théorique
+(théorique − compté) ÷ théorique, par matière
+À chaque inventaire, hebdomadaire [Proposition]
+V2
+[Proposition], lié à R2
+KPI-19
+Couverture de stock
+Jours de stock restants
+Stock théorique ÷ consommation moyenne des 14 derniers jours
+Jour
+V2
+R2
+KPI-20
+CA net par canal
+CA après commissions
+CA du canal − commissions (plateforme, agrégateur)
+Semaine, mois
+V2
+[Proposition]
+KPI-21
+Coût réel de livraison
+Coût moyen d’une livraison
+(Σ courses Yango + coûts internes déclarés) ÷ livraisons
+Mois
+V2
+[Proposition]
+KPI-22
+Clients récurrents
+Part des clients qui reviennent
+Clients avec 2 commandes ou plus sur 30 jours ÷ clients actifs
+Mois
+V2
+[Proposition]
+KPI-23
+Durée d’appel
+Durée d’un appel de commande
+Raccroché − décroché : médiane
+Jour
+V2
+R1
+Les KPI portent sur l’heure de validation, au fuseau d’Abidjan (UTC+0). Une commande ressaisie (EF-57) compte avec son heure déclarée.
+6.2 Tableaux de bord
+Tableau
+Pour qui
+Contenu
+Fréquence
+Lot
+Opérations en direct
+Gérant, opérateur
+Commandes par statut, retards (EF-19), livreurs disponibles, produits épuisés
+Temps réel
+MVP
+Journée
+Gérant
+KPI-01 à KPI-15, comparés à la veille ; lisible sur smartphone
+Quotidien
+MVP
+Rapprochement
+Gérant
+KPI-16 et écarts par canal
+Hebdomadaire
+MVP
+Semaine et mois
+Gérant
+Tendances, comparaison de périodes, KPI-20 à KPI-23, export
+Hebdomadaire, mensuel
+V2
+Stock
+Gérant, production
+KPI-17 à KPI-19, alertes et suggestions de commande
+Quotidien
+V2
+7. Exigences non fonctionnelles
+L’outil doit rester simple pour une équipe peu digitalisée, tenir en heure de pointe avec un réseau instable, et respecter la loi n° 2013-450 avant la mise en service.
+ID
+Catégorie
+Exigence
+Critère ou mesure
+Source
+ENF-01
+Simplicité
+Toute action courante se fait en 3 touches ou moins. Gros boutons, pictogrammes, photos des plats, couleurs par statut, français courant.
+3 opérateurs non formés saisissent une commande en moins de 2 min après 10 min de démonstration.
+Client (« très simple », « quelques clics »)
+ENF-02
+Interface chaleureuse
+Ton accueillant : photos des plats, palette chaude, messages courts et positifs.
+Maquettes validées par le gérant avant le 11 novembre [Proposition].
+Client (« chaleureuse »)
+ENF-03
+Mobile d’abord
+Écrans conçus pour smartphone et tablette, puis adaptés au PC. Android d’entrée de gamme, version 10 ou plus [Proposition].
+Les écrans principaux s’ouvrent en 3 s ou moins en 4G.
+Client (mobile d’abord)
+ENF-04
+Réseau faible
+Page de saisie légère (moins de 1 Mo) ; reprise sans perte après une micro-coupure ; brouillon gardé sur l’appareil.
+Coupure de 30 s pendant une saisie : aucune donnée perdue.
+[Proposition]
+ENF-05
+Disponibilité
+99,5 % pendant les heures d’ouverture ; maintenance hors service.
+Supervision avec alerte au gérant et au prestataire en 5 min ou moins.
+[Proposition]
+ENF-06
+Performance
+30 utilisateurs simultanés et 100 commandes par heure en pointe (H-07).
+95 % des actions répondent en moins de 1 s ; écrans mis à jour en 3 s ou moins.
+[Proposition]
+ENF-07
+Continuité
+Box 4G de secours, onduleur pour le poste de commande et la box, procédure papier (EF-57).
+Exercice de bascule réussi avant le 1er décembre.
+[Proposition]
+ENF-08
+Sécurité des accès
+Comptes nominatifs ; PIN sur les postes partagés ; mot de passe fort et double authentification pour le gérant ; verrouillage après 5 échecs ; fin de session après inactivité.
+Revue des droits et test d’intrusion simple avant la mise en service.
+[Proposition]
+ENF-09
+Sécurité des données
+Chiffrement en transit (TLS 1.2 ou plus) et au repos ; secrets dans un coffre ; environnements de test et de production séparés.
+Aucun secret dans le code source (contrôle automatique).
+[Proposition]
+ENF-10
+Sécurité des paiements
+Aucune donnée de carte saisie ni stockée dans le back-office : le client paie sur la page de l’agrégateur. Notifications vérifiées par signature et traitées une seule fois.
+Une notification rejouée ou falsifiée ne change aucun statut.
+R1 + [Proposition]
+ENF-11
+Données personnelles : formalités
+Déclaration du traitement auprès de l’ARTCI avant la mise en service (loi n° 2013-450, art. 5). Autorisation préalable si les données sont hébergées hors de Côte d’Ivoire (art. 7 et 26).
+Récépissé ou autorisation obtenus ; à défaut, plan d’action daté.
+Contrainte client (loi 2013-450)
+ENF-12
+Données personnelles : principes
+Finalités définies ; collecte minimale ; information des clients sur le justificatif ; droits d’accès, de rectification, d’opposition et de suppression traités en 1 mois [Proposition] ; consentement préalable à tout message commercial [Proposition] ; contrats avec les sous-traitants (hébergeur, SMS, agrégateur).
+Registre des traitements tenu ; procédure d’exercice des droits testée.
+Contrainte client (loi 2013-450)
+ENF-13
+Appels enregistrés (V2)
+Message d’information avant tout enregistrement ; finalités : qualité, preuve en cas de litige, formation ; écoute réservée au gérant ; durée limitée (RG-12) ; information écrite des employés.
+Aucun appel n’est enregistré sans message d’information.
+R1 + contrainte client
+ENF-14
+Sauvegardes
+Sauvegarde quotidienne et restauration à un instant donné ; copies conservées 30 jours, dont une hors de la région principale ; test de restauration mensuel.
+Perte maximale : 1 h de données (RPO). Remise en service : 4 h ou moins (RTO).
+Client + [Proposition] (cibles)
+ENF-15
+Traçabilité
+Journal d’audit conservé 1 an [Proposition] ; horodatage serveur à l’heure d’Abidjan.
+Toute action sensible se retrouve par date et par auteur.
+[Proposition]
+ENF-16
+Propriété et réversibilité
+Option (a) : code, documentation et comptes cloud au nom du client. Option (b) : export complet des données et séquestre du code.
+Un tiers redéploie le système à partir des livrables : démontré.
+Client (propriété du code)
+ENF-17
+Hébergement
+Cloud public ; région choisie selon la latence et les formalités ARTCI (Q-15).
+Latence moyenne depuis Abidjan mesurée et acceptée.
+Client (cloud public)
+ENF-18
+Langue et formats
+Français ; montants en F CFA sans décimale (12 500 F CFA) ; numéros ivoiriens à 10 chiffres ; heure d’Abidjan (UTC+0).
+Contrôle sur tous les écrans et documents.
+[Proposition]
+ENF-19
+Lisibilité
+Police de 16 px au moins ; contrastes élevés ; zones tactiles de 48 px au moins ; écran cuisine lisible à 2 m.
+Revue sur les appareils réels.
+[Proposition]
+ENF-20
+Évolutivité
+Ajouter un canal, un moyen de paiement ou une API sans refonte (Livrable 2, §7).
+Ajout d’un canal par simple paramétrage, démontré en recette.
+[Proposition]
+ENF-21
+Formation et support
+Formation de 2 h ou moins par rôle ; fiche illustrée d’une page par rôle ; assistance aux heures de service pendant les 2 premières semaines.
+100 % des utilisateurs formés avant le 1er décembre.
+[Proposition]
+ENF-22
+Conformité fiscale des reçus
+Le justificatif interne n’est pas un reçu fiscal. Le RNE ou la FNE est émis par une voie admise par la DGI (EF-33, EF-36).
+Avis écrit de l’expert-comptable sur le régime et la voie d’émission (Q-09).
+[Proposition]
+8. Règles de gestion
+Quinze règles encadrent les montants, la livraison, le paiement et le stock. Tous les seuils et montants sont des paramètres que le gérant modifie lui-même, sans développement.
+8.1 Canaux, frais et délais
+ID
+Règle
+Détail
+Source
+RG-01
+Un canal par commande
+Chaque commande a un seul canal : Téléphone, WhatsApp, Yango Food, Glovo, Comptoir ; en V3, Site/App et Chatbot. Le canal est une donnée paramétrable, pas du code.
+R2 + [Proposition]
+RG-02
+Frais de livraison par zone
+Grille par zone, chaque zone étant une liste de quartiers d’Abidjan. Montant fixe par zone, saisi par le gérant. Structure par défaut : zones A, B, C et « hors zone » (sur devis ou coursier Yango).
+[Proposition] (Q-05)
+RG-03
+Livraison offerte
+Au-delà d’un montant de commande paramétrable, les frais sont offerts. Règle désactivable.
+[Proposition]
+RG-04
+Commandes plateformes
+Les frais de livraison et le prix payé par le client sont ceux de la plateforme ; la Rôtisserie ne facture aucun frais. Les articles prennent le prix du canal (EF-15).
+R2 + [Proposition]
+RG-05
+Délai estimé
+Délai = attente en file + préparation standard + trajet de la zone. Attente = commandes en attente × temps moyen par commande : paramètre au MVP, valeur observée en V2.
+R1 + [Proposition]
+8.2 Livreur interne ou plateforme (RG-06)
+	•	Commande Yango Food ou Glovo : le mode par défaut est fixé par canal. C’est le coursier de la plateforme, ou le livreur interne si le contrat le prévoit. (R2)
+	•	Commande directe (téléphone, WhatsApp, comptoir) : livreur interne par défaut, si l’un est « disponible » et si la zone est desservie en interne. (R1)
+	•	Sinon, ou sur décision de l’opérateur : coursier Yango, commandé dans l’application Yango. Le choix reste manuel. (R1)
+	•	Le coût réel d’une course Yango est saisi, pour suivre la marge (KPI-21). [Proposition]
+	•	Le client paie les frais de sa zone, quel que soit le mode retenu. [Proposition]
+	•	Un livreur peut emporter plusieurs commandes ; chacune garde ses propres statuts. [Proposition]
+8.3 Limitation des espèces (RG-07)
+	•	Le paiement mobile est proposé en premier, à chaque commande : Wave, Orange Money, MTN MoMo, et Moov Money [Proposition]. (R1)
+	•	Les espèces sont acceptées au comptoir et à la livraison, jusqu’à un plafond par commande fixé par le gérant. [Proposition]
+	•	Au-delà du plafond, ou pour un nouveau client si le gérant l’active, le paiement mobile est exigé avant le départ. [Proposition]
+	•	Une commande ne part pas en livraison si elle n’est ni « payée », ni éligible aux espèces. [Proposition]
+	•	Chaque livreur a un plafond d’espèces en poche ; au-delà, l’outil demande un dépôt au retour. [Proposition]
+	•	La caisse de chaque livreur est clôturée à chaque fin de service ; tout écart est signalé au gérant (EF-25). [Proposition]
+	•	Une commande plateforme n’entraîne jamais d’espèces pour la Rôtisserie : son paiement est « plateforme ». [Proposition]
+	•	L’incitation au paiement mobile (livraison offerte, remise) reste à arbitrer (Q-07).
+8.4 Recettes et matières premières (RG-10, RG-11)
+RG-10, consommation :
+	•	Chaque produit et chaque option a une fiche recette : matières premières, quantité, unité. (R2)
+	•	Consommation théorique = Σ (quantité vendue × quantité de la recette), comptée au passage « En préparation ». [Proposition]
+	•	Une annulation avant préparation ne consomme rien ; après, la consommation est comptée en perte. [Proposition]
+	•	L’unité d’achat (carton, sac) se convertit en unité de recette (pièce, kg, litre) par un coefficient. [Proposition]
+	•	Un coefficient de rendement par matière corrige les pertes de parage et de cuisson. [Proposition]
+	•	Une fiche recette est datée ; une modification ne vaut que pour les ventes suivantes. [Proposition]
+	•	Les lignes de commande étant gardées dès le MVP, la consommation se recalcule sur tout l’historique dès la saisie des recettes en V2. [Proposition]
+Exemple, avec des valeurs fictives à remplacer par les fiches du client : un demi-poulet consomme 0,5 poulet et 0,08 kg d’oignons.
+RG-11, réapprovisionnement :
+	•	Chaque matière a un seuil d’alerte, fixé par le gérant. (R2)
+	•	Quantité suggérée = consommation moyenne des 14 derniers jours × jours de couverture voulus − stock théorique, arrondie à l’unité d’achat. [Proposition]
+8.5 Autres règles
+ID
+Règle
+Détail
+Source
+RG-08
+Modification et annulation
+Avant préparation : l’opérateur modifie ou annule, avec motif. Après le début : seul le gérant, et la cuisine est avertie. Après livraison : pas d’annulation, mais un remboursement (V2) par le gérant. Une annulation par la plateforme porte le motif « annulée par la plateforme ».
+[Proposition]
+RG-09
+Numérotation
+Numéro court du jour pour la cuisine (001, 002…) et identifiant unique. Justificatifs numérotés sans trou, par année. Aucun justificatif supprimé : une erreur se corrige par un avoir (V2).
+[Proposition]
+RG-12
+Conservation des données
+Enregistrements d’appels : 30 jours, sauf litige. Clients inactifs depuis 3 ans : anonymisés. Commandes et pièces de caisse : durée légale comptable (10 ans en droit comptable OHADA, à confirmer par l’expert-comptable). Journal d’audit : 1 an. Durées à valider avec l’ARTCI.
+[Proposition]
+RG-13
+Horaires
+Commandes acceptées pendant les horaires paramétrés (Q-01). Hors horaires, seules les commandes programmées (V2) sont admises.
+R2 (dès 11 h 15) + [Proposition]
+RG-14
+Remises
+Remise en montant ou en pourcentage, avec motif. Au-delà d’un seuil, validation du gérant.
+[Proposition]
+RG-15
+Références uniques
+Une référence plateforme et une référence de transaction mobile money ne servent qu’une fois.
+[Proposition]
+9. Hypothèses, dépendances et risques
+Le délai de 18 jours ouvrés est le premier risque : il impose un périmètre gelé au 9 novembre et une équipe de 3 à 4 personnes. Deux points réglementaires conditionnent aussi la mise en service : la déclaration à l’ARTCI et les reçus normalisés de la DGI. La source de chaque hypothèse figure dans son tableau ; parmi les dépendances et les risques, seuls R-01 à R-03 reprennent la demande du client, les autres sont des [Proposition].
+9.1 Hypothèses
+ID
+Hypothèse
+Source
+H-01
+Un seul site, avec une connexion internet fixe et une box 4G de secours.
+Contexte + [Proposition]
+H-02
+Yango Food et Glovo fournissent leurs propres outils partenaires ; au MVP, leurs commandes sont ressaisies.
+R2
+H-03
+Le client fournit avant le 12 novembre, sur un fichier modèle remis le 6 novembre : catalogue (produits, options, prix par canal, photos), zones et frais, utilisateurs.
+[Proposition]
+H-04
+Les équipes sont recrutées et disponibles pour la formation du 24 au 27 novembre.
+[Proposition]
+H-05
+Matériel à la charge du client : 1 poste de commande (PC ou tablette), 1 tablette ou écran en cuisine, 1 smartphone Android par livreur, box internet, box 4G, onduleur.
+[Proposition]
+H-06
+Commission de l’agrégateur de paiement : 1,5 à 2,5 % par transaction. Une agence digitale l’estime plutôt entre 2,5 et 3,5 % via un agrégateur (Kolonell, juin 2026) ; à confirmer par devis.
+Client
+H-07
+Dimensionnement : 500 commandes par jour, 100 par heure en pointe.
+[Proposition] (Q-13)
+H-08
+Le prestataire mobilise une équipe de 3 à 4 personnes dès la validation du CDC.
+[Proposition]
+H-09
+Le CDC est validé au plus tard le 9 novembre ; toute demande ultérieure suit une procédure de changement.
+[Proposition]
+H-10
+La PME dispose avant la mise en service de ses identifiants légaux et fiscaux (RCCM, NCC), exigés par les comptes marchands, les plateformes et la DGI.
+[Proposition]
+9.2 Dépendances
+ID
+Dépendance
+Nécessaire pour
+Lot
+Échéance proposée
+D-01
+Comptes marchands Wave, Orange Money, MTN MoMo (numéros ou QR marchands)
+Paiement mobile en mode dégradé
+MVP
+Ouverture la semaine du 9 novembre
+D-02
+Contrat avec un agrégateur de paiement, après vérification d’identité (KYC)
+Liens de paiement, confirmation automatique
+V2
+Démarche lancée dès novembre
+D-03
+Contrats Yango Food et Glovo, puis accès API via le gestionnaire de compte
+Canaux plateformes ; API en V3
+MVP, V3
+Selon les plateformes
+D-04
+Numéro WhatsApp Business dédié ; en V3, compte WhatsApp Business Platform vérifié
+Canal WhatsApp ; chatbot
+MVP, V3
+Avant le 24 novembre
+D-05
+Fournisseur SMS avec nom d’expéditeur
+SMS automatiques
+V2
+Avant le lancement de la V2
+D-06
+Téléphonie IP avec enregistrement et journal d’appels
+Appels enregistrés, fiche à la sonnerie
+V2
+Portabilité du numéro à vérifier
+D-07
+Déclaration à l’ARTCI ; autorisation si hébergement hors de Côte d’Ivoire
+Mise en service conforme
+MVP
+Dépôt dès la validation du CDC
+D-08
+Inscription FNE à la DGI et voie d’émission des RNE/FNE : terminal TERNE, plateforme ou API autorisée
+Reçus conformes
+MVP, V2
+Avis de l’expert-comptable avant le 20 novembre
+D-09
+Comptes cloud, domaine et dépôt de code au nom du client
+Hébergement ; option (a)
+MVP
+Semaine du 9 novembre
+D-10
+Expert-comptable
+Régime fiscal, mentions des reçus, durées de conservation
+MVP
+Avant le 20 novembre
+9.3 Risques
+ID
+Risque
+Probabilité
+Impact
+Parade
+R-01
+Délai très court : 18 jours ouvrés
+Élevée
+Élevé
+MVP limité aux Must ; périmètre gelé au 9 novembre ; Should en MVP+ au 15 décembre ; démonstration chaque vendredi ; socle accéléré (Livrable 2, §8).
+R-02
+API Yango Food et Glovo indisponibles ou réservées
+Élevée
+Moyen
+Saisie manuelle durable (EF-06) ; demande d’accès au gestionnaire de compte ; intégrateur tiers en V3.
+R-03
+Commission de l’agrégateur supérieure à l’hypothèse de 1,5 à 2,5 %
+Moyenne
+Moyen
+2 à 3 devis ; comparaison avec les comptes marchands directs ; suivi du CA net (KPI-20).
+R-04
+Faible adoption par une équipe peu digitalisée
+Moyenne
+Élevé
+Gros boutons ; tests avec les vrais utilisateurs dès la 2e semaine ; formation courte ; référent interne ; assistance pendant 2 semaines.
+R-05
+Oublis ou erreurs dans la ressaisie des commandes plateformes
+Moyenne
+Moyen
+Anti-doublon ; rapprochement hebdomadaire (KPI-16) ; API en V3.
+R-06
+Coupures d’internet ou d’électricité
+Moyenne
+Élevé
+Box 4G, onduleur, mode papier et ressaisie (EF-57).
+R-07
+Non-conformité à la loi 2013-450 : appels, hébergement hors du pays, messages commerciaux
+Moyenne
+Élevé
+Déclaration à l’ARTCI avant le 1er décembre ; autorisation de transfert ; message d’information ; purge ; contrats de sous-traitance.
+R-08
+Non-conformité fiscale des reçus (FNE/RNE)
+Moyenne
+Élevé
+Avis de l’expert-comptable ; RNE émis par une voie admise et rattaché à la commande (EF-33) ; API DGI en V2 (EF-36).
+R-09
+Catalogue ou recettes non fournis à temps
+Moyenne
+Moyen
+Fichier modèle le 6 novembre ; date limite le 12 ; recettes en V2, recalculées sur l’historique.
+R-10
+Fraude ou erreurs sur les espèces
+Moyenne
+Moyen
+Plafonds, clôture par livreur, journal d’audit (RG-07, EF-55).
+R-11
+Dépendance au prestataire (option b)
+Moyenne
+Élevé
+Réversibilité, export des données, séquestre du code, option de rachat.
+R-12
+Dérive du périmètre vers la vision de R1
+Élevée
+Élevé
+R2 fait foi ; point hebdomadaire ; toute demande nouvelle est chiffrée et planifiée.
+R-13
+Comptes marchands, KYC ou identifiants légaux en retard
+Moyenne
+Moyen
+Démarches lancées dès la validation ; mode dégradé (EF-28).
+À propos de R-08 : selon la DGI, toute entreprise active émet une FNE ou un RNE, sauf exceptions de l’article 145 du Livre de procédures fiscales ; la restauration n’y figure pas. Des terminaux TERNE sont prévus pour les microentreprises, l’entreprenant et les entreprises au réel équipées de caisses (synthèse vérifiée sur les pages de la DGI au 16 août 2026). Le régime exact de la PME reste à confirmer (Q-09).
+10. Questions ouvertes
+Dix-neuf questions restent à trancher ; chacune a une proposition par défaut, retenue si le client ne se prononce pas avant l’échéance indiquée.
+ID
+Question
+Proposition par défaut
+À trancher avant
+Q-01
+Horaires et jours d’ouverture ?
+7 jours sur 7, 11 h – 22 h ; analyses dès 11 h.
+9 novembre
+Q-02
+Vente au comptoir et retrait sur place ?
+Oui : canal « Comptoir » (EF-02).
+9 novembre
+Q-03
+Yango : canal de commande (Yango Food), coursier, ou les deux ?
+Les deux, distingués dans l’outil.
+9 novembre
+Q-04
+Flotte interne au lancement ? Les livreurs ont-ils un smartphone ?
+3 à 4 livreurs internes avec un smartphone Android fourni ; sinon, l’opérateur met à jour leurs statuts.
+9 novembre
+Q-05
+Zones et frais de livraison ?
+3 zones et « hors zone » ; montants fixés par le gérant ; livraison offerte au-delà d’un seuil.
+12 novembre
+Q-06
+Plafonds d’espèces, par commande et par livreur ?
+Fixés par le gérant ; paiement mobile exigé avant le départ au-delà.
+12 novembre
+Q-07
+Incitation au paiement mobile ?
+Pas de remise au lancement ; paiement mobile proposé en premier à chaque commande.
+12 novembre
+Q-08
+Prix différents sur Yango Food et Glovo ?
+Oui, possible par produit (EF-15).
+12 novembre
+Q-09
+Régime fiscal de la PME et voie d’émission des RNE/FNE ?
+Avis de l’expert-comptable ; à défaut, RNE émis hors de l’outil (terminal TERNE ou plateforme FNE) et rattaché à la commande.
+20 novembre
+Q-10
+Enregistrement des appels confirmé ? Durée de conservation ?
+Oui, en V2 ; 30 jours ; écoute réservée au gérant.
+Lancement de la V2
+Q-11
+Téléphonie : combien de numéros et de lignes simultanées ?
+1 numéro et 2 lignes ; téléphonie IP en V2.
+9 novembre
+Q-12
+Critère de déclenchement du chatbot WhatsApp ?
+Revue quand le délai médian de réponse WhatsApp dépasse 5 min en pointe deux semaines de suite, ou quand le traiteur dépasse 10 % du CA.
+Revue trimestrielle
+Q-13
+Volume attendu et effectif par poste ?
+Dimensionner pour 500 commandes par jour et 100 par heure ; 2 opérateurs en pointe.
+9 novembre
+Q-14
+Option de chiffrage : (a) cession avec maintenance, ou (b) location SaaS ?
+(a), conforme au souhait de propriété du code.
+9 novembre
+Q-15
+Région d’hébergement ?
+Région cloud la plus proche en latence, avec autorisation de transfert de l’ARTCI ; à défaut, un cloud opéré en Côte d’Ivoire.
+9 novembre
+Q-16
+Qui fournit le matériel ?
+Le client, sur une liste minimale remise par le prestataire (H-05).
+12 novembre
+Q-17
+Qui « valide » une commande, étape citée en R1 ?
+L’opérateur, après lecture du récapitulatif au client ; pas de validation par le gérant.
+9 novembre
+Q-18
+Faut-il un ticket imprimé en cuisine ?
+Non : écran de production ; imprimante en option (EF-37).
+12 novembre
+Q-19
+Le gérant suit-il l’activité à distance ?
+Oui : tableau de bord lisible sur smartphone.
+9 novembre
+Sources
+	•	R1 (29/10/2026) et R2 (02/11/2026) : réunions de recueil des besoins avec le client.
+	•	AIP, entretien avec le directeur pays de Yango, 15 janvier 2026 : services de la SuperApp Yango, dont la livraison de colis et la livraison de repas.
+	•	AfroTools, FNE 2026, vérifié le 16 août 2026 sur les pages de la DGI : périmètre FNE et RNE, terminaux TERNE, interfaçage API.
+	•	Kolonell, agrégateurs de paiement en Côte d’Ivoire, juin 2026 : ordres de grandeur des commissions et des délais de reversement.
+	•	Loi n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel : articles 5, 7 et 26 cités d’après des extraits publiés, à confirmer sur le texte officiel.

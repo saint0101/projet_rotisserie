@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Journal d'audit · Gérant · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 25 · Journal d'audit (T-06, EF-55) : prix, remises, annulations, paiements, remboursements, paramètres, utilisateurs.
+     Auteur, date, valeur avant / après. Ajout seul, non modifiable ; conservé 1 an [Proposition]. -->
+<body class="min-h-screen" x-data="journal()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="lg:flex">
+<div data-include="partials/nav-gerant.html" data-arg-actif="audit" data-arg-titre="Journal d'audit"></div>
+<main class="flex-1 min-w-0 p-3 sm:p-4 lg:p-6">
+<template x-if="d"><div class="space-y-4">
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="flex-1 min-w-0">
+      <h1 class="text-3xl hidden lg:block">Journal d'audit</h1>
+      <p class="text-ink-muted flex items-center gap-1.5"><svg class="icon w-4 h-4" aria-hidden="true"><use href="../assets/icons/sprite.svg#lock"/></svg>Non modifiable · horodatage serveur, heure d'Abidjan</p>
+    </div>
+    <button type="button" class="btn btn-secondary" @click="exporter()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#file-down"/></svg>Exporter la sélection (CSV)</button>
+  </div>
+
+  <!-- Filtres : une seule ligne -->
+  <section class="card card-pad grid sm:grid-cols-2 xl:grid-cols-[1fr_200px_200px_200px_auto] gap-3 items-end" aria-label="Filtres">
+    <label class="field !gap-1"><span class="label text-sm">Rechercher</span>
+      <input class="input" type="search" x-model="q" placeholder="Commande, produit, nom…"></label>
+    <label class="field !gap-1"><span class="label text-sm">Action</span>
+      <select class="input" x-model="action"><option value="">Toutes</option><template x-for="(v, k) in ACTIONS" :key="k"><option :value="k" x-text="v.label"></option></template></select></label>
+    <label class="field !gap-1"><span class="label text-sm">Auteur</span>
+      <select class="input" x-model="auteur"><option value="">Tous</option><template x-for="a in auteurs" :key="a"><option :value="a" x-text="a"></option></template></select></label>
+    <label class="field !gap-1"><span class="label text-sm">Période</span>
+      <select class="input" x-model="periode"><option value="jour">Aujourd'hui</option><option value="2j">Hier et aujourd'hui</option><option value="7j">7 derniers jours</option></select></label>
+    <button type="button" class="btn btn-ghost" @click="q = ''; action = ''; auteur = ''; periode = '7j'" :disabled="!q && !action && !auteur && periode === '7j'">Effacer</button>
+  </section>
+
+  <p class="text-ink-muted" x-text="lignes.length + ' action(s)'"></p>
+
+  <section class="card overflow-hidden" aria-label="Actions">
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Date</th><th>Auteur</th><th>Action</th><th>Objet</th><th>Avant</th><th aria-hidden="true"></th><th>Après</th></tr></thead>
+        <tbody>
+          <template x-for="(e, i) in lignes" :key="i">
+            <tr>
+              <td class="tabular whitespace-nowrap text-sm"><b x-text="TR.hhmm(e.ts)"></b><span class="block text-ink-muted" x-text="jourLbl(e.ts)"></span></td>
+              <td class="whitespace-nowrap"><b class="block text-sm" x-text="e.auteur"></b><span class="text-xs text-ink-muted" x-text="e.poste"></span></td>
+              <td><span class="badge whitespace-nowrap" :class="ACTIONS[e.action]?.cls"><svg class="icon" aria-hidden="true"><use :href="TR.icon(ACTIONS[e.action]?.icon || 'info')"/></svg><span x-text="ACTIONS[e.action]?.label || e.action"></span></span></td>
+              <td class="min-w-[220px]" x-text="e.objet"></td>
+              <td class="text-ink-muted line-through decoration-1 min-w-[110px]" x-text="e.avant"></td>
+              <td aria-hidden="true" class="text-ink-muted !px-0"><svg class="icon w-4 h-4"><use href="../assets/icons/sprite.svg#arrow-right"/></svg></td>
+              <td class="font-bold min-w-[140px]" x-text="e.apres"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <div x-show="!lignes.length"><div data-include="partials/empty-state.html" data-arg-icone="history" data-arg-titre="Aucune action" data-arg-texte="Aucune action ne correspond à ces filtres."></div></div>
+  </section>
+</div></template>
+</main>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function journal() {
+  return {
+    d: null, all: [], q: "", action: TR.q("action") || "", auteur: "", periode: "7j",
+    ACTIONS: {
+      prix: { label: "Prix", icon: "tag", cls: "bg-accent-100 text-accent-800" },
+      remise: { label: "Remise", icon: "percent", cls: "bg-accent-100 text-accent-800" },
+      annulation: { label: "Annulation", icon: "circle-x", cls: "bg-danger-100 text-danger-700" },
+      paiement: { label: "Paiement", icon: "wallet", cls: "bg-success-100 text-success-700" },
+      remboursement: { label: "Remboursement", icon: "rotate-ccw", cls: "bg-danger-100 text-danger-700" },
+      parametre: { label: "Paramètre", icon: "settings", cls: "bg-info-100 text-info-700" },
+      utilisateur: { label: "Utilisateur", icon: "shield", cls: "bg-info-100 text-info-700" },
+      caisse: { label: "Caisse livreur", icon: "hand-coins", cls: "bg-warning-100 text-warning-700" },
+      rapprochement: { label: "Rapprochement", icon: "repeat", cls: "bg-neutral-100 text-ink" },
+      client: { label: "Client", icon: "users", cls: "bg-neutral-100 text-ink" },
+    },
+    async init() {
+      const d = await TR.load();
+      const a = TR.ls.get("anchor") || Date.now();
+      const base = (await TR.json("data/audit.json")).map((e) => ({ ...e, ts: a - e.min_ago * TR.MIN }));
+      // Actions faites pendant la démo : annulations et paiements saisis à la caisse, actions du gérant
+      const demo = d.orders.filter((o) => !o.events.some((e) => e.min_ago != null && e.statut === "annulee") && o.statut === "annulee")
+        .map((o) => { const e = [...o.events].reverse().find((x) => x.statut === "annulee"); return { ts: e.ts, auteur: e.auteur, poste: e.poste, action: "annulation", objet: `Commande #${o.id} · ${e.motif}`, avant: "En cours", apres: "Annulée" }; });
+      this.all = [...base, ...demo, ...TR.ls.get("audit", [])].sort((x, y) => y.ts - x.ts);
+      this.d = d;
+    },
+    get auteurs() { return [...new Set(this.all.map((e) => e.auteur))].sort(); },
+    get lignes() {
+      const q = this.q.trim().toLowerCase(), now = new Date(), debut = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const min = { jour: debut, "2j": debut - 864e5, "7j": debut - 7 * 864e5 }[this.periode];
+      return this.all.filter((e) => e.ts >= min && (!this.action || e.action === this.action) && (!this.auteur || e.auteur === this.auteur) &&
+        (!q || `${e.objet} ${e.avant} ${e.apres} ${e.auteur}`.toLowerCase().includes(q)));
+    },
+    jourLbl(ts) {
+      const d = new Date(ts), now = new Date();
+      const j = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+      return j === 0 ? "aujourd'hui" : j === 1 ? "hier" : d.toLocaleDateString("fr-FR");
+    },
+    exporter() {
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = [["date", "heure", "auteur", "poste", "action", "objet", "avant", "apres"],
+        ...this.lignes.map((e) => [new Date(e.ts).toLocaleDateString("fr-FR"), TR.hhmm(e.ts), e.auteur, e.poste, this.ACTIONS[e.action]?.label || e.action, e.objet, e.avant, e.apres])];
+      const csv = "﻿" + rows.map((r) => r.map(esc).join(";")).join("\r\n");
+      Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), download: "journal-audit.csv" }).click();
+      this.$store.toasts.push(`${this.lignes.length} lignes exportées`, "success");
+    },
+  };
+}
+</script>
+</body>
+</html>

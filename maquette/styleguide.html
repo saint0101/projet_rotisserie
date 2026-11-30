@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Charte Tasty Roasty · Maquette</title>
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="preload" href="assets/fonts/baloo2-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="dist/app.css">
+  <script src="assets/js/app.js"></script>
+  <script defer src="assets/js/vendor/alpine.min.js"></script>
+</head>
+<body x-data="styleguide()" x-init="load()">
+
+<span class="maquette-banner"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#info"/></svg>MAQUETTE · données fictives</span>
+
+<header class="bg-surface border-b border-line">
+  <div class="max-w-6xl mx-auto px-4 md:px-8 py-6 flex flex-wrap items-center gap-6">
+    <img src="assets/img/logo.svg" alt="Tasty Roasty, Saveurs du monde" class="h-20 w-auto">
+    <div class="flex-1 min-w-[240px]">
+      <p class="text-sm font-bold text-ink-muted">Application de gestion · Lot 1 · T-01</p>
+      <h1>Charte graphique</h1>
+      <p class="text-ink-muted">Palette chaude tirée du logo, gros boutons tactiles, contraste AA vérifié.</p>
+    </div>
+    <a href="index.html" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#arrow-left"/></svg>Sommaire</a>
+  </div>
+  <nav class="max-w-6xl mx-auto px-4 md:px-8 pb-3 flex gap-1 overflow-x-auto md:flex-wrap" aria-label="Sections">
+    <template x-for="s in sections" :key="s[0]">
+      <a :href="'#' + s[0]" class="btn btn-ghost min-h-tap whitespace-nowrap" x-text="s[1]"></a>
+    </template>
+  </nav>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 md:px-8 py-8 space-y-14">
+
+  <!-- ============ LOGO ============ -->
+  <section id="logo" class="space-y-4">
+    <h2>Logo</h2>
+    <div class="grid md:grid-cols-3 gap-4">
+      <figure class="card card-pad flex flex-col gap-3">
+        <div class="flex-1 flex items-center justify-center p-4 rounded-md bg-neutral-25 min-h-[160px]"><img src="assets/img/logo.svg" alt="Logo sur fond clair" class="max-h-28"></div>
+        <figcaption class="text-sm"><b>logo.svg</b> · fond clair (crème ou blanc)</figcaption>
+      </figure>
+      <figure class="card card-pad flex flex-col gap-3">
+        <div class="flex-1 flex items-center justify-center p-4 rounded-md bg-neutral-950 min-h-[160px]"><img src="assets/img/logo-dark.svg" alt="Logo sur fond sombre" class="max-h-28"></div>
+        <figcaption class="text-sm"><b>logo-dark.svg</b> · écran cuisine (brun → crème)</figcaption>
+      </figure>
+      <figure class="card card-pad flex flex-col gap-3">
+        <div class="flex-1 flex items-center justify-center gap-4 p-4 rounded-md bg-surface-2 min-h-[160px]">
+          <img src="assets/img/emblem.svg" alt="Emblème" class="h-24 w-24">
+          <img src="assets/img/icon-192.png" alt="Icône d'application" class="h-16 w-16 rounded-lg shadow">
+          <img src="assets/img/favicon-32.png" alt="Favicon" class="h-8 w-8">
+        </div>
+        <figcaption class="text-sm"><b>emblem.svg</b>, icônes PWA 192/512, favicon</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ PALETTE ============ -->
+  <section id="palette" class="space-y-6">
+    <div>
+      <h2>Palette</h2>
+      <p class="text-ink-muted max-w-3xl">Le logo est déjà chaud : brun torréfié, dégradé ambre → orange → braise, rouge flamme. On en garde les teintes telles quelles et on ajoute une base crème/sable pour les neutres. Le ratio affiché sur chaque pastille est celui du texte le plus lisible (blanc ou brun très foncé).</p>
+    </div>
+    <div class="card card-pad">
+      <h3 class="mb-3">Couleurs relevées dans le logo</h3>
+      <div class="flex flex-wrap gap-3">
+        <template x-for="(hex, name) in charte.logo" :key="name">
+          <div class="flex items-center gap-3 pr-4 rounded-pill bg-surface-2">
+            <span class="w-12 h-12 rounded-full border border-line" :style="`background:${hex}`"></span>
+            <span><b class="capitalize" x-text="name"></b> <span class="tabular text-ink-muted" x-text="hex"></span></span>
+          </div>
+        </template>
+      </div>
+    </div>
+    <template x-for="(shades, fam) in charte.palette" :key="fam">
+      <div>
+        <h3 class="mb-2"><span x-text="familyLabel[fam]"></span> <span class="text-ink-muted font-sans text-base font-normal" x-text="'· ' + fam"></span></h3>
+        <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-11 gap-2">
+          <template x-for="(hex, k) in shades" :key="k">
+            <div class="rounded-md overflow-hidden border border-line">
+              <div class="h-16 p-2 flex flex-col justify-between" :style="`background:${hex};color:${best(hex).fg}`">
+                <b class="text-sm" x-text="k"></b>
+                <span class="text-xs font-bold tabular" x-text="best(hex).ratio + ':1'"></span>
+              </div>
+              <div class="px-2 py-1 text-xs tabular bg-surface" x-text="hex"></div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <!-- ============ CONTRASTES ============ -->
+  <section id="contraste" class="space-y-4">
+    <h2>Couples texte / fond (WCAG AA)</h2>
+    <p class="text-ink-muted max-w-3xl">Vérifiés par <code>tools/build_tokens.py</code> (rapport complet dans <code>tools/contrast_report.md</code>) et recalculés ici en direct. Seuil 4,5:1 pour le texte, 3:1 pour les contours et anneaux de focus.</p>
+    <div class="card overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-surface-2"><tr><th class="p-3">Aperçu</th><th class="p-3">Usage</th><th class="p-3">Ratio</th><th class="p-3">AA</th></tr></thead>
+        <tbody>
+          <template x-for="p in pairs" :key="p.name">
+            <tr class="border-t border-line">
+              <td class="p-3"><span class="inline-flex items-center min-h-tap px-4 rounded-md font-bold" :style="`background:${p.bg};color:${p.fg};border:1px solid rgb(var(--border))`">Aa 6 500 FCFA</span></td>
+              <td class="p-3" x-text="p.name"></td>
+              <td class="p-3 tabular font-bold" x-text="p.ratio.toFixed(2) + ':1'"></td>
+              <td class="p-3"><span class="badge" :class="p.ratio >= p.need ? 'bg-success-100 text-success-700' : 'bg-danger-100 text-danger-700'">
+                <svg class="icon" aria-hidden="true"><use :href="'assets/icons/sprite.svg#' + (p.ratio >= p.need ? 'check' : 'x')"/></svg>
+                <span x-text="p.ratio >= p.need ? 'Conforme' : 'Échec'"></span></span></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ TYPO ============ -->
+  <section id="typo" class="space-y-4">
+    <h2>Typographie</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="card card-pad space-y-2">
+        <p class="hint">Affichage · <b>Baloo 2</b> (600-800)</p>
+        <p class="font-display font-extrabold text-5xl text-primary-700 leading-none">Tasty <span class="text-secondary-600">Roasty</span></p>
+        <p class="text-ink-muted">Rondeurs et graisse proches du lettrage du logo. Titres, numéros de commande, prix, chiffres du pavé PIN.</p>
+      </div>
+      <div class="card card-pad space-y-2">
+        <p class="hint">Texte · <b>Atkinson Hyperlegible Next</b> (400-700)</p>
+        <p class="text-2xl font-bold">Il1 0O · 07 07 12 34 56</p>
+        <p class="text-ink-muted">Conçue pour la lisibilité : chiffres et lettres sans ambiguïté (1/l/I, 0/O). Utile pour les numéros de téléphone et les références de transaction.</p>
+      </div>
+    </div>
+    <div class="card divide-y divide-line">
+      <template x-for="t in typeScale" :key="t[0]">
+        <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1 p-4">
+          <code class="w-40 text-sm text-ink-muted" x-text="t[0] + ' · ' + t[1]"></code>
+          <span :class="t[2]" x-text="t[3]"></span>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  <!-- ============ BOUTONS ============ -->
+  <section id="boutons" class="space-y-4">
+    <h2>Boutons</h2>
+    <p class="text-ink-muted">Hauteur 56 px pour l'action principale, 48 px minimum partout, 88 px en cuisine. Une seule action principale par écran.</p>
+    <div class="card card-pad space-y-5">
+      <div class="flex flex-wrap gap-3 items-center">
+        <button class="btn btn-lg btn-cta"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#send"/></svg>Valider la commande</button>
+        <button class="btn btn-lg btn-primary"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#check"/></svg>Enregistrer</button>
+        <button class="btn btn-lg btn-secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#repeat"/></svg>Même commande</button>
+        <button class="btn btn-lg btn-danger"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#ban"/></svg>Annuler</button>
+      </div>
+      <div class="flex flex-wrap gap-3 items-center">
+        <button class="btn btn-primary">Normal 48 px</button>
+        <button class="btn btn-ghost"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#pencil"/></svg>Modifier</button>
+        <button class="btn btn-secondary btn-icon" aria-label="Rechercher"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg></button>
+        <button class="btn btn-primary" disabled>Désactivé</button>
+      </div>
+      <p class="hint">Bouton orange (CTA) : texte brun très foncé sur orange braise, car le blanc sur orange échoue au contraste (2,6:1).</p>
+    </div>
+  </section>
+
+  <!-- ============ BADGES ============ -->
+  <section id="badges" class="space-y-4">
+    <h2>Canaux et statuts</h2>
+    <p class="text-ink-muted">Toujours <b>couleur + icône + libellé</b>. Variante pleine (listes, cartes) et variante pâle (filtres, écran cuisine).</p>
+    <div class="grid lg:grid-cols-2 gap-4">
+      <div class="card card-pad space-y-3">
+        <h3>Canaux</h3>
+        <template x-for="(c, k) in charte.channels" :key="k">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="badge badge-lg" :style="`background:${c.solid};color:${c.on}`"><svg class="icon" aria-hidden="true"><use :href="'assets/icons/sprite.svg#' + c.icon"/></svg><span x-text="c.label"></span></span>
+            <span class="badge" :style="`background:${c.soft};color:${c.ink}`"><svg class="icon" aria-hidden="true"><use :href="'assets/icons/sprite.svg#' + c.icon"/></svg><span x-text="c.label"></span></span>
+          </div>
+        </template>
+      </div>
+      <div class="card card-pad space-y-3">
+        <h3>Statuts de commande</h3>
+        <template x-for="(s, k) in charte.statuses" :key="k">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="badge badge-lg" :style="`background:${s.solid};color:${s.on}`"><svg class="icon" aria-hidden="true"><use :href="'assets/icons/sprite.svg#' + s.icon"/></svg><span x-text="s.label"></span></span>
+            <span class="badge" :style="`background:${s.soft};color:${s.ink}`"><svg class="icon" aria-hidden="true"><use :href="'assets/icons/sprite.svg#' + s.icon"/></svg><span x-text="s.label"></span></span>
+            <span class="hint">affiché client : <b x-text="s.group"></b></span>
+          </div>
+        </template>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CHAMPS ============ -->
+  <section id="champs" class="space-y-4">
+    <h2>Champs et choix</h2>
+    <div class="card card-pad grid md:grid-cols-2 gap-6">
+      <div class="field">
+        <label class="label" for="sg-tel">Téléphone du client</label>
+        <input id="sg-tel" class="input input-lg tabular" inputmode="numeric" maxlength="10" placeholder="07 00 00 00 00" value="0707123456">
+        <span class="hint">10 chiffres, recherche instantanée</span>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-ref">Référence Glovo</label>
+        <input id="sg-ref" class="input" aria-invalid="true" aria-describedby="sg-ref-err" value="GLV-482193">
+        <span id="sg-ref-err" class="error-msg"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#circle-alert"/></svg>Cette référence a déjà été saisie à 12:41</span>
+      </div>
+      <div class="field md:col-span-2" x-data="{ q: 'Riviera' }">
+        <span class="label" id="sg-q">Quartier (choix tactile, pas de liste déroulante)</span>
+        <div class="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="sg-q">
+          <template x-for="z in ['Cocody','Riviera','Angré','Marcory','Yopougon','Plateau']" :key="z">
+            <button type="button" class="choice" role="radio" :aria-checked="q === z" @click="q = z" x-text="z"></button>
+          </template>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-note">Note pour la cuisine</label>
+        <textarea id="sg-note" class="input py-3 min-h-[96px]" placeholder="Ex. : bien cuit, sans piment"></textarea>
+      </div>
+      <div class="field" x-data="{ n: 2 }">
+        <span class="label">Quantité</span>
+        <div class="flex items-center gap-3">
+          <button class="btn btn-secondary btn-icon btn-lg" aria-label="Retirer un" @click="n = Math.max(1, n-1)"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#minus"/></svg></button>
+          <output class="font-display text-3xl font-extrabold w-12 text-center tabular" x-text="n" aria-live="polite"></output>
+          <button class="btn btn-secondary btn-icon btn-lg" aria-label="Ajouter un" @click="n++"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#plus"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CARTES ============ -->
+  <section id="cartes" class="space-y-4">
+    <h2>Cartes</h2>
+    <div class="grid md:grid-cols-3 gap-4">
+      <!-- Carte commande (partial order_card) -->
+      <article class="card overflow-hidden">
+        <div class="flex items-center justify-between gap-2 p-4 border-b border-line">
+          <span class="font-display text-3xl font-extrabold tabular">#047</span>
+          <span class="badge" style="background:#1D5FA8;color:#fff"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#phone"/></svg>Téléphone</span>
+        </div>
+        <div class="p-4 space-y-2">
+          <p class="font-bold">Aya Kouassi · Riviera 3</p>
+          <p class="text-ink-muted">1 Poulet entier · 2 Attiéké · 1 Bissap</p>
+          <div class="flex items-center justify-between pt-2">
+            <span class="badge" style="background:#FFE9D1;color:#8C3C11"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#flame"/></svg>En préparation</span>
+            <span class="font-display text-xl font-extrabold tabular" x-text="TR.fcfa(11500)"></span>
+          </div>
+          <p class="hint flex items-center gap-1.5"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#clock"/></svg>Validée à 12:38 · il y a 7 min</p>
+        </div>
+      </article>
+      <!-- Carte produit (partial product_tile) -->
+      <button class="card text-left overflow-hidden hover:shadow-md transition-shadow focus-visible:outline-offset-4">
+        <div class="product-art m-3 mb-0" style="background:#FFE9D1;color:#8C3C11" aria-hidden="true">P</div>
+        <div class="p-3">
+          <p class="font-bold text-lg">Poulet entier braisé</p>
+          <p class="font-display text-xl font-extrabold text-ink-brand tabular" x-text="TR.fcfa(6500)"></p>
+        </div>
+      </button>
+      <!-- KPI -->
+      <div class="card card-pad space-y-1">
+        <p class="hint">CA du jour</p>
+        <p class="font-display text-4xl font-extrabold tabular" x-text="TR.fcfa(842500)"></p>
+        <p class="flex items-center gap-1 font-bold text-success-700"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#arrow-up"/></svg>+12 % vs hier</p>
+        <p class="flex items-center gap-1 font-bold text-danger-700"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#arrow-down"/></svg>Délai médian 41 min (+6 min)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PIN ============ -->
+  <section id="pin" class="space-y-4">
+    <h2>Pavé PIN</h2>
+    <div class="card card-pad max-w-sm" x-data="pinpad({ length: 4, onComplete(p) { $store.toasts.push('PIN saisi : ' + '•'.repeat(p.length), 'info'); this.clear(); } })">
+      <p class="text-center font-bold mb-1">Awa · Opératrice</p>
+      <p class="text-center hint mb-4">Saisissez votre code à 4 chiffres</p>
+      <div class="pin-dots mb-6" role="status" :aria-label="pin.length + ' chiffres saisis sur ' + length">
+        <template x-for="i in length" :key="i"><span class="pin-dot" :data-filled="pin.length >= i"></span></template>
+      </div>
+      <div class="pinpad">
+        <template x-for="d in ['1','2','3','4','5','6','7','8','9']" :key="d">
+          <button type="button" class="pin-key" @click="press(d)" x-text="d"></button>
+        </template>
+        <button type="button" class="pin-key text-lg font-sans" @click="clear()" aria-label="Effacer tout">C</button>
+        <button type="button" class="pin-key" @click="press('0')">0</button>
+        <button type="button" class="pin-key" @click="back()" aria-label="Effacer le dernier chiffre"><svg class="icon w-8 h-8" aria-hidden="true"><use href="assets/icons/sprite.svg#delete"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RETOURS ============ -->
+  <section id="retours" class="space-y-4" x-data="{ modal: false }">
+    <h2>Toasts, modale, bannières, états</h2>
+    <div class="card card-pad flex flex-wrap gap-3">
+      <button class="btn btn-secondary" @click="$store.toasts.push('Envoyée en cuisine', 'success')">Toast succès</button>
+      <button class="btn btn-secondary" @click="$store.toasts.push('Commande #047 prête', 'info')">Toast info</button>
+      <button class="btn btn-secondary" @click="$store.toasts.push('Réseau faible : brouillon conservé', 'warning')">Toast alerte</button>
+      <button class="btn btn-secondary" @click="$store.toasts.push('Référence déjà saisie', 'danger')">Toast erreur</button>
+      <button class="btn btn-primary" @click="modal = true">Ouvrir la modale</button>
+    </div>
+
+    <div class="card overflow-hidden">
+      <div class="offline-banner" role="status">
+        <svg class="icon w-6 h-6" aria-hidden="true"><use href="assets/icons/sprite.svg#wifi-off"/></svg>
+        <span class="flex-1">Hors ligne · brouillon conservé</span>
+        <button class="btn btn-secondary">Réessayer</button>
+      </div>
+      <div class="grid md:grid-cols-2">
+        <div class="empty-state">
+          <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#inbox"/></svg>
+          <p class="text-lg font-bold text-ink">Aucune commande en attente</p>
+          <p>Les nouvelles commandes apparaîtront ici automatiquement.</p>
+        </div>
+        <div class="p-6 space-y-3" aria-busy="true" aria-label="Chargement">
+          <div class="skeleton h-8 w-1/2"></div>
+          <div class="skeleton h-5 w-full"></div>
+          <div class="skeleton h-5 w-4/5"></div>
+          <div class="skeleton h-12 w-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" x-show="modal" x-cloak x-transition.opacity @keydown.escape.window="modal = false" @click.self="modal = false">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sg-modal-t">
+        <div class="modal-head">
+          <h3 id="sg-modal-t">Remise sur la commande</h3>
+          <button class="btn btn-ghost btn-icon" aria-label="Fermer" @click="modal = false"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#x"/></svg></button>
+        </div>
+        <div class="modal-body space-y-4">
+          <div class="field"><label class="label" for="sg-rm">Montant</label><input id="sg-rm" class="input input-lg tabular" inputmode="numeric" value="1000"></div>
+          <div class="field"><span class="label">Motif (obligatoire)</span>
+            <div class="flex flex-wrap gap-2"><button class="choice" aria-pressed="true">Client fidèle</button><button class="choice">Retard</button><button class="choice">Erreur</button><button class="choice">Autre</button></div>
+          </div>
+          <p class="hint flex items-center gap-1.5"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#lock-keyhole"/></svg>Validation par le PIN du gérant à l'étape suivante.</p>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-secondary flex-1" @click="modal = false">Annuler</button>
+          <button class="btn btn-lg btn-primary flex-1" @click="modal = false; $store.toasts.push('Remise appliquée', 'success')">Continuer</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CUISINE ============ -->
+  <section id="cuisine" class="space-y-4">
+    <h2>Thème sombre · écran cuisine</h2>
+    <p class="text-ink-muted">Activé par <code>data-theme="cuisine"</code>. Numéros 64 px, articles 30 px, boutons de 88 px. Une carte passe au rouge vif après 10 min (seuil réglable), avec l'icône d'alerte et le temps écoulé.</p>
+    <div data-theme="cuisine" class="bg-bg text-ink rounded-xl p-4 md:p-6 grid md:grid-cols-2 gap-4">
+      <article class="min-w-0 bg-surface rounded-xl border-2 border-line p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <span class="font-display text-5xl font-extrabold tabular">#048</span>
+          <span class="badge badge-lg" style="background:#FFF5D6;color:#6B4E00"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#shopping-bag"/></svg>Glovo</span>
+        </div>
+        <ul class="text-2xl font-bold space-y-1"><li>2 × Demi-poulet</li><li class="text-ink-brand">&nbsp;&nbsp;↳ sauce piment</li><li>2 × Alloco</li></ul>
+        <p class="text-xl rounded-md bg-surface-2 p-3 font-bold"><span class="text-ink-muted">Note :</span> bien grillé</p>
+        <div class="flex items-center justify-between text-xl"><span class="flex items-center gap-2 text-ink-muted"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#timer"/></svg>4 min</span></div>
+        <button class="btn btn-xl btn-primary btn-block"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#flame"/></svg>Commencer</button>
+      </article>
+      <article class="min-w-0 bg-surface rounded-xl border-4 p-5 space-y-4" style="border-color: rgb(var(--alert))">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <span class="font-display text-5xl font-extrabold tabular">#045</span>
+          <span class="badge badge-lg" style="background:#E6F0FB;color:#174C87"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#phone"/></svg>Téléphone</span>
+        </div>
+        <ul class="text-2xl font-bold space-y-1"><li>1 × Poulet entier</li><li>3 × Attiéké</li></ul>
+        <p class="flex items-center gap-2 text-xl font-extrabold rounded-md px-3 py-2" style="background: rgb(var(--alert)); color: rgb(var(--on-alert))"><svg class="icon w-7 h-7" aria-hidden="true"><use href="assets/icons/sprite.svg#triangle-alert"/></svg>En retard · 13 min</p>
+        <button class="btn btn-xl btn-cta btn-block"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#bell-ring"/></svg>Terminer</button>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ TOKENS ============ -->
+  <section id="tokens" class="space-y-4">
+    <h2>Rayons, ombres, espacements, cibles</h2>
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="card card-pad space-y-3">
+        <h3>Rayons</h3>
+        <div class="flex gap-3 items-end">
+          <template x-for="r in ['sm','md','lg','xl']" :key="r"><div class="text-center"><div class="w-14 h-14 bg-primary-100 border-2 border-primary-700" :style="`border-radius:var(--radius-${r})`"></div><code class="text-xs" x-text="r"></code></div></template>
+        </div>
+      </div>
+      <div class="card card-pad space-y-3">
+        <h3>Ombres</h3>
+        <div class="flex gap-4">
+          <template x-for="s in ['sm','md','lg']" :key="s"><div class="w-16 h-14 bg-surface rounded-md flex items-center justify-center text-xs" :style="`box-shadow:var(--shadow-${s})`" x-text="s"></div></template>
+        </div>
+      </div>
+      <div class="card card-pad space-y-3">
+        <h3>Cibles tactiles</h3>
+        <div class="flex gap-3 items-end">
+          <div class="text-center"><div class="w-12 h-12 rounded-md bg-accent-200 border-2 border-accent-700"></div><code class="text-xs">48</code></div>
+          <div class="text-center"><div class="w-14 h-14 rounded-md bg-accent-300 border-2 border-accent-700"></div><code class="text-xs">56</code></div>
+          <div class="text-center"><div class="w-[88px] h-[88px] rounded-md bg-accent-400 border-2 border-accent-700"></div><code class="text-xs">88</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="card card-pad">
+      <h3 class="mb-3">Espacements (grille de 4 px)</h3>
+      <div class="flex flex-wrap items-end gap-4">
+        <template x-for="n in [1,2,3,4,5,6,8,10,12,16]" :key="n"><div class="text-center"><div class="bg-secondary-400 rounded-sm" :style="`width:var(--space-${n});height:var(--space-${n})`"></div><code class="text-xs" x-text="n*4"></code></div></template>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Pile de toasts (partial toast) -->
+<div class="toast-stack" aria-live="polite">
+  <template x-for="t in $store.toasts.items" :key="t.id">
+    <div class="toast" :class="'toast-' + t.kind" x-transition>
+      <svg class="icon w-6 h-6" aria-hidden="true"><use :href="'assets/icons/sprite.svg#' + ({success:'circle-check',info:'info',warning:'triangle-alert',danger:'circle-alert'})[t.kind]"/></svg>
+      <span x-text="t.text"></span>
+    </div>
+  </template>
+</div>
+
+<script>
+function styleguide() {
+  return {
+    charte: { logo: {}, palette: {}, channels: {}, statuses: {}, themes: {} },
+    pairs: [],
+    sections: [["logo","Logo"],["palette","Palette"],["contraste","Contrastes"],["typo","Typographie"],["boutons","Boutons"],["badges","Canaux & statuts"],["champs","Champs"],["cartes","Cartes"],["pin","Pavé PIN"],["retours","Retours"],["cuisine","Cuisine"],["tokens","Tokens"]],
+    familyLabel: { primary: "Brun torréfié", secondary: "Orange braise", accent: "Ambre doré", neutral: "Sable (neutres chauds)", success: "Succès", warning: "Avertissement", danger: "Danger (rouge flamme)", info: "Information" },
+    typeScale: [
+      ["5xl","64 px","font-display text-5xl font-extrabold tabular","#047 · 12:45"],
+      ["4xl","48 px","font-display text-4xl font-extrabold","842 500 FCFA"],
+      ["3xl","36 px","font-display text-3xl font-extrabold","Nouvelle commande"],
+      ["2xl","30 px","font-display text-2xl font-bold","2 × Demi-poulet"],
+      ["xl","24 px","text-xl font-bold","Riviera 3, près de la pharmacie"],
+      ["lg","20 px","text-lg","Livraison offerte dès 15 000 FCFA"],
+      ["base","18 px","text-base","Texte par défaut, base tactile plus grande que d'habitude."],
+      ["sm","16 px","text-sm","Aide et libellés de champ (minimum pour du texte courant)."],
+      ["xs","14 px","text-xs","Mentions légales du reçu uniquement."],
+    ],
+    best(hex) {
+      const w = TR.contrast(hex, "#FFFFFF"), d = TR.contrast(hex, "#2E0D09");
+      return w >= d ? { fg: "#FFFFFF", ratio: w.toFixed(1) } : { fg: "#2E0D09", ratio: d.toFixed(1) };
+    },
+    async load() {
+      this.charte = await TR.json("data/charte.json");
+      const L = this.charte.themes.light, D = this.charte.themes.dark, out = [];
+      const add = (name, fg, bg, need = 4.5) => out.push({ name, fg, bg, need, ratio: TR.contrast(fg, bg) });
+      add("Texte / fond crème", L.text, L.bg); add("Texte secondaire / fond crème", L["text-muted"], L.bg);
+      add("Texte de marque / carte", L["text-brand"], L.surface); add("Texte secondaire / zone sable", L["text-muted"], L["surface-3"]);
+      add("Bouton principal (blanc / brun)", L["on-btn-primary"], L["btn-primary"]);
+      add("Bouton CTA (brun foncé / orange)", L["on-btn-cta"], L["btn-cta"]);
+      add("Alerte (blanc / rouge flamme)", L["on-alert"], L.alert);
+      add("Anneau de focus / fond", L.focus, L.bg, 3);
+      add("Cuisine · texte / fond", D.text, D.bg); add("Cuisine · texte secondaire / carte", D["text-muted"], D.surface);
+      add("Cuisine · Commencer (noir / ambre)", D["on-btn-primary"], D["btn-primary"]);
+      add("Cuisine · Terminer (noir / vert)", D["on-btn-cta"], D["btn-cta"]);
+      add("Cuisine · alerte retard", D["on-alert"], D.alert);
+      for (const [k, c] of Object.entries(this.charte.channels)) add(`Canal ${c.label}`, c.on, c.solid);
+      for (const [k, s] of Object.entries(this.charte.statuses)) add(`Statut ${s.label}`, s.on, s.solid);
+      this.pairs = out;
+    },
+  };
+}
+</script>
+</body>
+</html>

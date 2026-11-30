@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Nouvelle commande · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 3 · Saisie multicanal (T-13 à T-20) · Écran 4 · Remise (#remise) · Écran 11 · Hors ligne (#horsligne)
+     Mode « ressaisie » d'un bon papier (écran 10) : ?mode=ressaisie -->
+<body class="h-screen overflow-hidden flex flex-col" x-data="saisie()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div data-include="partials/header-operateur.html" data-arg-actif="saisie"></div>
+<div data-include="partials/offline-banner.html" data-arg-detail="· envoi automatique au retour du réseau"></div>
+
+<!-- Bandeau ressaisie (mode dégradé) -->
+<div x-show="ressaisie" x-cloak class="flex items-center gap-3 px-4 py-2 bg-accent-100 text-accent-800 font-bold border-b-2 border-accent-400">
+  <svg class="icon w-6 h-6" aria-hidden="true"><use href="../assets/icons/sprite.svg#file-text"/></svg>
+  <span class="flex-1">Ressaisie d'un bon papier · indiquez l'heure réelle écrite sur le bon</span>
+  <a href="ressaisie.html" class="btn btn-secondary">Quitter</a>
+</div>
+
+<!-- ===== 1. Canal (obligatoire) + chronomètre ===== -->
+<section class="shrink-0 px-3 pt-3" aria-labelledby="canal-t">
+  <h2 id="canal-t" class="sr-only">Canal de la commande</h2>
+  <div class="flex gap-2 items-stretch">
+    <div class="grid grid-cols-5 gap-2 flex-1" role="radiogroup" aria-label="Canal (obligatoire)" :class="needCanal && 'animate-[shake_.35s]'">
+      <template x-for="(c, k) in TR.CH" :key="k">
+        <button type="button" role="radio" :aria-checked="canal === k" @click="setCanal(k)"
+                class="flex items-center justify-center gap-2 min-h-tap-lg h-16 rounded-lg border-2 font-display font-bold text-lg transition-colors"
+                :class="canal === k ? TR.ch(k).solid + ' border-transparent shadow' : 'bg-surface border-line text-ink hover:border-line-strong'">
+          <svg class="icon w-6 h-6" aria-hidden="true"><use :href="TR.icon(c.icon)"/></svg><span x-text="c.label"></span>
+        </button>
+      </template>
+    </div>
+    <!-- Chronomètre de saisie (objectif ≤ 35 s) -->
+    <div x-show="!ressaisie" class="w-36 rounded-lg border-2 flex flex-col items-center justify-center"
+         :class="elapsed >= 35 ? 'bg-warning-50 border-warning-500 text-warning-700' : 'bg-surface border-line text-ink'" role="timer" aria-label="Durée de saisie">
+      <span class="flex items-center gap-1 text-xs font-bold"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#timer"/></svg>Saisie</span>
+      <span class="font-display text-3xl font-extrabold tabular leading-none" x-text="TR.mmss(elapsed)"></span>
+    </div>
+    <label x-show="ressaisie" x-cloak class="w-44 rounded-lg border-2 border-accent-500 bg-accent-50 flex flex-col justify-center px-3">
+      <span class="text-xs font-bold text-accent-800">Heure réelle du bon *</span>
+      <input type="time" x-model="heureReelle" class="bg-transparent font-display text-2xl font-extrabold tabular outline-none" aria-label="Heure réelle du bon papier">
+    </label>
+  </div>
+</section>
+
+<!-- ===== Corps : client | articles | panier ===== -->
+<main class="flex-1 min-h-0 grid grid-cols-[300px_minmax(0,1fr)_360px] gap-3 p-3" :class="!canal && 'is-locked'">
+
+  <!-- ===== 2. Client ===== -->
+  <section class="card flex flex-col min-h-0 overflow-hidden" aria-labelledby="client-t">
+    <div class="p-4 space-y-3 overflow-y-auto flex-1" :class="!canal && 'opacity-40 pointer-events-none'">
+      <h2 id="client-t" class="text-xl" x-text="TR.isPlatform(canal) ? 'Commande ' + TR.ch(canal).label : canal === 'comptoir' ? 'Retrait au comptoir' : 'Client'"></h2>
+
+      <!-- Plateformes : référence + heure (T-19, RG-15) -->
+      <template x-if="TR.isPlatform(canal)">
+        <div class="space-y-3">
+          <div class="field">
+            <label class="label" for="ref">Référence <span x-text="TR.ch(canal).label"></span> *</label>
+            <input id="ref" class="input input-lg uppercase tabular" x-model="plat.ref" @input="checkRef()" :placeholder="canal === 'glovo' ? 'GLV-000000' : 'YF-00000000'"
+                   :aria-invalid="!!plat.err" aria-describedby="ref-err" autocomplete="off">
+            <span id="ref-err" class="error-msg" x-show="plat.err" x-cloak><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-alert"/></svg><span x-text="plat.err"></span></span>
+          </div>
+          <div class="field">
+            <label class="label" for="hplat">Heure de la commande plateforme *</label>
+            <input id="hplat" type="time" class="input input-lg tabular" x-model="plat.heure">
+          </div>
+          <div class="field">
+            <label class="label" for="nomplat">Prénom du client (facultatif)</label>
+            <input id="nomplat" class="input" x-model="nomLibre" placeholder="Ex. : Linda">
+          </div>
+          <p class="hint flex gap-1.5"><svg class="icon mt-0.5 shrink-0" aria-hidden="true"><use href="../assets/icons/sprite.svg#info"/></svg><span>Prix <span x-text="TR.ch(canal).label"></span> appliqués automatiquement. Livraison assurée par la plateforme.</span></p>
+        </div>
+      </template>
+
+      <!-- Comptoir : sans adresse -->
+      <template x-if="canal === 'comptoir'">
+        <div class="space-y-3">
+          <div class="field">
+            <label class="label" for="nomc">Nom ou n° de bip (facultatif)</label>
+            <input id="nomc" class="input input-lg" x-model="nomLibre" placeholder="Ex. : Bip 12">
+          </div>
+          <p class="hint">Aucune adresse ni livreur. Paiement au comptoir.</p>
+        </div>
+      </template>
+
+      <!-- Téléphone / WhatsApp : recherche par numéro (T-13) -->
+      <template x-if="canal === 'telephone' || canal === 'whatsapp' || !canal">
+        <div class="space-y-3">
+          <div class="field" x-show="!client">
+            <label class="label" for="tel">Téléphone du client (10 chiffres)</label>
+            <div class="relative">
+              <svg class="icon absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden="true"><use href="../assets/icons/sprite.svg#search"/></svg>
+              <input id="tel" class="input input-lg tabular !pl-10" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="07 00 00 00 00"
+                     :value="TR.tel(phone)" @input="onPhone($event)" x-ref="tel">
+            </div>
+          </div>
+          <!-- Résultats instantanés -->
+          <ul x-show="!client && matches.length && phone.length < 10" class="divide-y divide-line border border-line rounded-md overflow-hidden">
+            <template x-for="c in matches" :key="c.id">
+              <li><button type="button" class="w-full text-left px-3 py-2 min-h-tap hover:bg-surface-2" @click="pick(c)">
+                <b x-text="c.nom"></b> <span class="text-ink-muted tabular" x-text="TR.tel(c.telephones[0])"></span>
+                <span class="block text-sm text-ink-muted" x-text="c.quartier"></span></button></li>
+            </template>
+          </ul>
+
+          <!-- Fiche client résumée -->
+          <template x-if="client">
+            <div class="space-y-3">
+              <div class="flex items-start gap-3">
+                <span class="w-12 h-12 rounded-full bg-primary-100 text-primary-800 font-bold flex items-center justify-center shrink-0" x-text="TR.initials(client.nom)"></span>
+                <div class="min-w-0 flex-1">
+                  <p class="font-bold text-lg leading-tight" x-text="client.nom"></p>
+                  <p class="tabular text-ink-muted" x-text="TR.tel(client.telephones[0])"></p>
+                  <p class="text-sm text-ink-muted"><span x-text="client.nb_commandes"></span> commandes</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-icon" aria-label="Changer de client" @click="resetClient()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#x"/></svg></button>
+              </div>
+              <!-- Livraison ou à emporter -->
+              <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Mode">
+                <button type="button" class="choice !px-2 whitespace-nowrap" role="radio" :aria-checked="mode === 'livraison'" @click="mode = 'livraison'"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#bike"/></svg>Livraison</button>
+                <button type="button" class="choice !px-2 whitespace-nowrap" role="radio" :aria-checked="mode === 'retrait'" @click="mode = 'retrait'"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#store"/></svg>À emporter</button>
+              </div>
+              <div x-show="mode === 'livraison'" class="rounded-md bg-surface-2 p-3 space-y-1">
+                <p class="font-bold flex items-center gap-1.5"><svg class="icon text-primary-700" aria-hidden="true"><use href="../assets/icons/sprite.svg#map-pin"/></svg><span x-text="client.quartier"></span></p>
+                <p class="text-sm" x-text="client.repere"></p>
+                <p class="text-sm text-ink-muted">Zone <b x-text="zone?.nom"></b> · frais <b x-text="TR.fcfa(zone?.frais)"></b></p>
+              </div>
+              <div class="rounded-md border border-line p-3 space-y-2">
+                <p class="text-sm text-ink-muted">Dernière commande · <span x-text="client.derniere.jours === 0 ? 'aujourd\'hui' : 'il y a ' + client.derniere.jours + ' j'"></span></p>
+                <p class="font-bold" x-text="client.derniere.resume"></p>
+                <button type="button" class="btn btn-secondary btn-block" @click="memeCommande()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#repeat"/></svg>Même commande</button>
+              </div>
+              <p class="text-sm flex items-center gap-1.5" :class="client.consentement ? 'text-success-700' : 'text-warning-700'">
+                <svg class="icon" aria-hidden="true"><use :href="TR.icon(client.consentement ? 'shield-check' : 'shield')"/></svg>
+                <span x-text="client.consentement ? 'Consentement donné le ' + new Date(client.consentement).toLocaleDateString('fr-FR') : 'Consentement à demander'"></span>
+              </p>
+            </div>
+          </template>
+
+          <!-- Création rapide -->
+          <template x-if="!client && phone.length === 10">
+            <form class="space-y-3" @submit.prevent="createClient()">
+              <p class="rounded-md bg-info-50 text-info-700 p-2 font-bold text-sm flex gap-1.5"><svg class="icon mt-0.5" aria-hidden="true"><use href="../assets/icons/sprite.svg#user-plus"/></svg>Nouveau client · création rapide</p>
+              <div class="field"><label class="label" for="nc-nom">Nom *</label><input id="nc-nom" class="input" x-model="nc.nom" required x-init="$nextTick(() => $el.focus())"></div>
+              <div class="field"><span class="label">Zone *</span>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <template x-for="z in d?.params.zones" :key="z.id">
+                    <button type="button" class="choice !px-1 !text-sm" :aria-pressed="nc.zone === z.id" @click="nc.zone = z.id" x-text="z.nom"></button>
+                  </template>
+                </div>
+              </div>
+              <div class="field"><label class="label" for="nc-rep">Quartier et point de repère</label><input id="nc-rep" class="input" x-model="nc.repere" placeholder="Ex. : derrière la pharmacie"></div>
+              <button class="btn btn-primary btn-block" :disabled="!nc.nom || !nc.zone"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#check"/></svg>Créer le client</button>
+            </form>
+          </template>
+        </div>
+      </template>
+    </div>
+    <p x-show="!canal" class="p-4 text-center font-bold text-ink-brand flex items-center justify-center gap-2 border-t border-line">
+      <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#arrow-up"/></svg>Choisissez d'abord le canal
+    </p>
+  </section>
+
+  <!-- ===== 3. Grille d'articles ===== -->
+  <section class="flex flex-col min-h-0" aria-labelledby="art-t" :class="!canal && 'opacity-40 pointer-events-none'">
+    <h2 id="art-t" class="sr-only">Articles</h2>
+    <div class="flex gap-2 overflow-x-auto pb-2 shrink-0" role="tablist" aria-label="Catégories">
+      <template x-for="c in d?.categories" :key="c.id">
+        <button type="button" role="tab" class="choice shrink-0 !px-3" :aria-selected="cat === c.id" :aria-pressed="cat === c.id" @click="cat = c.id">
+          <span x-text="c.label"></span>
+        </button>
+      </template>
+    </div>
+    <!-- Chargement -->
+    <div x-show="!ready && !error" class="grid grid-cols-3 gap-3" aria-busy="true">
+      <template x-for="i in 9" :key="i"><div class="skeleton h-36"></div></template>
+    </div>
+    <div x-show="error" x-cloak class="card"><div data-include="partials/error-state.html" data-arg-quoi="le catalogue"></div></div>
+    <div x-show="ready" class="grid grid-cols-3 gap-3 overflow-y-auto pr-1 content-start pb-2">
+      <template x-for="p in produitsCat" :key="p.id">
+        <button type="button" class="card relative text-left p-2.5 flex flex-col gap-2 min-h-[132px] hover:border-primary-300 transition-colors disabled:cursor-not-allowed"
+                :disabled="p.epuise" @click="tapProduit(p, $el)" :aria-label="p.nom + ', ' + TR.fcfa(TR.unitPrice(p, canal)) + (p.epuise ? ', épuisé' : '')">
+          <span class="product-art !aspect-auto h-16 !text-3xl" :class="art(p.categorie)" aria-hidden="true" x-text="p.court[0]"></span>
+          <span class="font-bold leading-tight" :class="p.epuise && 'line-through text-ink-muted'" x-text="p.court"></span>
+          <span class="mt-auto font-display text-lg font-extrabold text-ink-brand tabular" x-text="TR.fcfa(p.prix[TR.isPlatform(canal) ? canal : 'direct'])"></span>
+          <span x-show="p.epuise" class="absolute top-2 right-2 badge bg-neutral-800 text-white"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#ban"/></svg>Épuisé</span>
+          <span x-show="p.options.length && !p.epuise" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface/90 flex items-center justify-center text-ink-muted" aria-hidden="true"><svg class="icon w-4 h-4"><use href="../assets/icons/sprite.svg#settings"/></svg></span>
+        </button>
+      </template>
+    </div>
+  </section>
+
+  <!-- ===== 4. Panier ===== -->
+  <section class="card flex flex-col min-h-0 overflow-hidden" aria-labelledby="panier-t">
+    <div class="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-line">
+      <h2 id="panier-t" class="text-xl flex-1 whitespace-nowrap"><span x-text="modifieId ? 'Modification' : 'Commande'"></span> <span class="tabular text-ink-muted" x-text="'#' + (modifieId || (d ? TR.nextId(d) : '…'))"></span></h2>
+      <span x-show="ressaisie" x-cloak class="badge bg-accent-100 text-accent-800"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#file-text"/></svg>Ressaisie</span>
+      <template x-if="canal"><span data-include="partials/badge-canal.html" data-arg-canal="canal" data-arg-variante="soft"></span></template>
+    </div>
+
+    <div class="flex-1 overflow-y-auto">
+      <template x-if="!lignes.length">
+        <div data-include="partials/empty-state.html" data-arg-icone="shopping-bag" data-arg-titre="Panier vide" data-arg-texte="Touchez un article pour l'ajouter."></div>
+      </template>
+      <ul class="divide-y divide-line">
+        <template x-for="(l, i) in lignes" :key="l.key">
+          <li class="px-4 py-2.5">
+            <div class="flex gap-3 items-start">
+              <div class="flex-1 min-w-0">
+                <p class="font-bold leading-tight"><span class="tabular" x-text="l.qte + ' ×'"></span> <span x-text="l.nom"></span></p>
+                <p class="text-sm text-ink-muted" x-show="l.options_label" x-text="l.options_label"></p>
+                <p class="text-sm text-accent-800 font-bold" x-show="l.note" x-text="'« ' + l.note + ' »'"></p>
+              </div>
+              <span class="font-bold tabular whitespace-nowrap" x-text="TR.fcfa(l.prix * l.qte)"></span>
+            </div>
+            <div class="flex items-center gap-2 mt-1.5">
+              <button type="button" class="btn btn-secondary btn-icon !rounded-full" :aria-label="(l.qte > 1 ? 'Retirer un ' : 'Supprimer ') + l.nom" @click="dec(i)"><svg class="icon" aria-hidden="true"><use :href="TR.icon(l.qte > 1 ? 'minus' : 'trash-2')"/></svg></button>
+              <span class="w-8 text-center font-display text-xl font-extrabold tabular" x-text="l.qte" aria-hidden="true"></span>
+              <button type="button" class="btn btn-secondary btn-icon !rounded-full" :aria-label="'Ajouter un ' + l.nom" @click="l.qte++"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#plus"/></svg></button>
+            </div>
+          </li>
+        </template>
+      </ul>
+    </div>
+
+    <!-- Totaux (T-18) -->
+    <div class="border-t border-line bg-surface-2 px-4 py-3 space-y-1.5">
+      <div class="flex justify-between"><span>Articles</span><span class="tabular font-bold" x-text="TR.fcfa(t.articles)"></span></div>
+      <div class="flex justify-between items-center" x-show="t.livraison">
+        <span>Livraison <span class="text-ink-muted" x-text="zone ? '· ' + zone.nom : ''"></span></span>
+        <span x-show="!t.offerte" class="tabular font-bold" x-text="TR.fcfa(t.frais)"></span>
+        <span x-show="t.offerte" class="badge bg-success-100 text-success-700"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#truck"/></svg>Livraison offerte</span>
+      </div>
+      <p x-show="t.livraison && !t.offerte && t.articles > 0" class="text-sm text-ink-muted">Plus que <b x-text="TR.fcfa(t.reste)"></b> pour la livraison offerte</p>
+      <div class="flex justify-between items-center">
+        <button type="button" class="btn btn-ghost !min-h-tap !px-2 -ml-2" @click="openRemise()" :disabled="!lignes.length">
+          <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#percent"/></svg><span x-text="remise ? 'Remise · ' + motifRemise : 'Ajouter une remise'"></span>
+        </button>
+        <span x-show="remise" class="tabular font-bold text-success-700" x-text="'− ' + TR.fcfa(t.remise)"></span>
+      </div>
+      <div class="flex justify-between items-baseline pt-1 border-t border-line">
+        <span class="font-bold text-lg">Total</span>
+        <span class="font-display text-3xl font-extrabold tabular" x-text="TR.fcfa(t.total)"></span>
+      </div>
+    </div>
+    <div class="p-3 border-t border-line space-y-2">
+      <p x-show="blockers.length && lignes.length" class="text-sm text-ink-muted flex gap-1.5"><svg class="icon mt-0.5 shrink-0" aria-hidden="true"><use href="../assets/icons/sprite.svg#info"/></svg><span x-text="blockers[0]"></span></p>
+      <button type="button" class="btn btn-lg btn-cta btn-block" :disabled="blockers.length > 0" @click="valider()">
+        <svg class="icon" aria-hidden="true"><use :href="TR.icon($store.net.online ? 'arrow-right' : 'cloud-off')"/></svg>
+        <span x-text="$store.net.online ? 'Récapitulatif' : 'Garder en brouillon'"></span>
+      </button>
+    </div>
+  </section>
+</main>
+
+<!-- ===== Modale d'options (taille, accompagnement, sauce, quantité, note) ===== -->
+<div class="modal-backdrop" x-show="modal === 'options'" x-cloak x-transition.opacity @keydown.escape.window="modal = null" @click.self="modal = null">
+  <div class="modal !max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="opt-t">
+    <template x-if="opt.prod">
+      <div>
+        <div class="modal-head">
+          <h3 id="opt-t" class="text-2xl" x-text="opt.prod.nom"></h3>
+          <button type="button" class="btn btn-ghost btn-icon" aria-label="Fermer" @click="modal = null"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#x"/></svg></button>
+        </div>
+        <div class="modal-body space-y-4">
+          <template x-for="o in opt.prod.options" :key="o.id">
+            <div class="field">
+              <span class="label" x-text="o.label"></span>
+              <div class="grid grid-cols-4 gap-2" role="radiogroup" :aria-label="o.label">
+                <template x-for="c in o.choix" :key="c.id">
+                  <button type="button" role="radio" class="choice flex-col !gap-0 !py-2 min-h-tap-lg" :aria-checked="opt.opts[o.id] === c.id" @click="opt.opts[o.id] = c.id">
+                    <span x-text="c.label"></span><span x-show="c.prix" class="text-sm font-normal" x-text="'+ ' + TR.fcfa(c.prix)"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+          </template>
+          <div class="grid grid-cols-[auto_1fr] gap-4 items-start">
+            <div class="field"><span class="label">Quantité</span>
+              <div class="flex items-center gap-2">
+                <button type="button" class="btn btn-secondary btn-icon btn-lg" aria-label="Moins" @click="opt.qte = Math.max(1, opt.qte - 1)"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#minus"/></svg></button>
+                <output class="w-10 text-center font-display text-3xl font-extrabold tabular" x-text="opt.qte"></output>
+                <button type="button" class="btn btn-secondary btn-icon btn-lg" aria-label="Plus" @click="opt.qte++"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#plus"/></svg></button>
+              </div>
+            </div>
+            <div class="field"><label class="label" for="opt-note">Note pour la cuisine</label>
+              <input id="opt-note" class="input" x-model="opt.note" placeholder="Ex. : sauce à part">
+              <div class="flex flex-wrap gap-1.5">
+                <template x-for="n in ['Sauce à part', 'Sans piment', 'Couper en morceaux']" :key="n">
+                  <button type="button" class="choice !text-sm" @click="opt.note = n" x-text="n"></button>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-lg btn-secondary" @click="modal = null">Annuler</button>
+          <button type="button" class="btn btn-lg btn-primary flex-1" @click="addFromModal()">
+            <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#plus"/></svg>Ajouter · <span class="tabular" x-text="TR.fcfa(TR.unitPrice(opt.prod, canal, opt.opts) * opt.qte)"></span>
+          </button>
+        </div>
+      </div>
+    </template>
+  </div>
+</div>
+
+<!-- ===== Écran 4 · Modale de remise + validation gérant par PIN (T-18) ===== -->
+<div class="modal-backdrop" x-show="modal === 'remise'" x-cloak x-transition.opacity @keydown.escape.window="modal = null" @click.self="modal = null">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rem-t">
+    <div class="modal-head">
+      <h3 id="rem-t" class="text-2xl" x-text="rem.step === 1 ? 'Remise' : 'Validation du gérant'"></h3>
+      <button type="button" class="btn btn-ghost btn-icon" aria-label="Fermer" @click="modal = null"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#x"/></svg></button>
+    </div>
+    <div x-show="rem.step === 1">
+      <div class="modal-body space-y-4">
+        <div class="field">
+          <label class="label" for="rem-m">Montant de la remise</label>
+          <input id="rem-m" class="input input-lg tabular" inputmode="numeric" :value="rem.montant || ''" @input="rem.montant = +$event.target.value.replace(/\D/g, '')" placeholder="0">
+          <div class="flex flex-wrap gap-2">
+            <template x-for="m in [500, 1000, 2000]" :key="m"><button type="button" class="choice" :aria-pressed="rem.montant === m" @click="rem.montant = m" x-text="TR.fcfa(m)"></button></template>
+            <button type="button" class="choice" @click="rem.montant = Math.round(t.articles * 0.1 / 100) * 100">10 %</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Motif (obligatoire)</span>
+          <div class="grid grid-cols-2 gap-2">
+            <template x-for="m in d?.params.motifs_remise" :key="m"><button type="button" class="choice" :aria-pressed="rem.motif === m" @click="rem.motif = m" x-text="m"></button></template>
+          </div>
+          <span class="error-msg" x-show="rem.tried && !rem.motif" x-cloak><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-alert"/></svg>Choisissez un motif</span>
+        </div>
+        <p class="hint flex items-center gap-1.5"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#lock-keyhole"/></svg>Toute remise est validée par le gérant et tracée dans le journal.</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-lg btn-secondary" x-show="remise" @click="remise = 0; motifRemise = ''; modal = null">Retirer</button>
+        <button type="button" class="btn btn-lg btn-primary flex-1" :disabled="!rem.montant" @click="rem.tried = true; rem.motif && (rem.step = 2)">Continuer</button>
+      </div>
+    </div>
+    <div x-show="rem.step === 2" x-data="pinpad({ length: 4, onComplete(p) { $data.checkPinGerant(p, this) } })">
+      <div class="modal-body">
+        <div class="flex items-center gap-3 mb-4 p-3 rounded-md bg-surface-2">
+          <span class="w-12 h-12 rounded-full bg-neutral-800 text-white font-bold flex items-center justify-center">AB</span>
+          <div><p class="font-bold">Akissi Bamba · Gérante</p><p class="text-sm text-ink-muted">Remise de <b x-text="TR.fcfa(rem.montant)"></b> · <span x-text="rem.motif"></span></p></div>
+        </div>
+        <p class="text-center hint mb-3">Code du gérant (démo : 0000)</p>
+        <p class="error-msg justify-center mb-2" x-show="rem.pinErr" x-cloak><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-alert"/></svg>Code incorrect</p>
+        <div class="max-w-xs mx-auto"><div data-include="partials/pinpad.html"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function saisie() {
+  const DRAFT = "draft";
+  return {
+    d: null, ready: false, error: false,
+    canal: null, mode: "livraison", needCanal: false,
+    started: null, elapsed: 0, timer: null,
+    phone: "", client: null, nc: { nom: "", zone: null, repere: "" }, nomLibre: "",
+    plat: { ref: "", heure: "", err: "" },
+    cat: "poulets", lignes: [], remise: 0, motifRemise: "",
+    modal: null, opt: { prod: null, opts: {}, qte: 1, note: "" },
+    rem: { step: 1, montant: 0, motif: "", tried: false, pinErr: false },
+    ressaisie: TR.q("mode") === "ressaisie", heureReelle: "", modifieId: null,
+
+    async init() {
+      const etat = TR.q("etat");
+      if (etat === "erreur") { this.error = true; return; }
+      if (etat === "chargement") return;
+      try { this.d = await TR.load(); } catch (e) { this.error = true; return; }
+      this.ready = true;
+      const sent = TR.q("envoyee");
+      if (sent) {
+        TR.ls.del(DRAFT);
+        const s = TR.ls.get("last_sent");
+        this.$store.toasts.push(`Commande #${sent} envoyée en cuisine` + (s ? ` · saisie en ${s} s` : ""), "success", 5000, { href: "suivi.html", label: "Suivi" });
+        history.replaceState(null, "", location.pathname);
+      } else if (!location.hash) this.restore();
+      const h = location.hash;
+      if (h === "#demo" || h === "#remise" || h === "#horsligne" || h === "#options") this.demo(h);
+      if (h === "#horsligne" && this.$store.net.online) this.$store.net.toggle();
+      Alpine.effect(() => this.persist());
+      // La cuisine marque un produit épuisé (autre écran) → grisé immédiatement ici (T-10)
+      addEventListener("storage", (e) => { if ((e.key || "").endsWith("epuises")) TR.refresh(this.d); });
+      this.timer = setInterval(() => { if (this.started) this.elapsed = Math.floor((Date.now() - this.started) / 1000); }, 250);
+    },
+
+    /* ---- Brouillon conservé (T-24) ---- */
+    snapshot() {
+      return { canal: this.canal, mode: this.mode, started: this.started, phone: this.phone, client: this.client, nomLibre: this.nomLibre,
+        plat: this.plat, lignes: this.lignes, remise: this.remise, motifRemise: this.motifRemise, ressaisie: this.ressaisie, heureReelle: this.heureReelle, modifieId: this.modifieId, savedAt: Date.now() };
+    },
+    persist() { if (this.ready && (this.canal || this.lignes.length)) TR.ls.set(DRAFT, this.snapshot()); },
+    restore() {
+      const s = TR.ls.get(DRAFT);
+      if (!s || (!s.canal && !s.lignes?.length) || s.ressaisie !== this.ressaisie) return;
+      Object.assign(this, { canal: s.canal, mode: s.mode, started: s.started, phone: s.phone, client: s.client, nomLibre: s.nomLibre, plat: s.plat,
+        lignes: s.lignes, remise: s.remise, motifRemise: s.motifRemise, heureReelle: s.heureReelle, modifieId: s.modifieId || null });
+      this.$store.toasts.push("Brouillon repris là où vous l'aviez laissé", "info");
+    },
+    demo(h) {
+      this.lignes = []; this.remise = 0; this.motifRemise = "";
+      this.setCanal("telephone");
+      this.started = Date.now() - 19000;
+      this.pick(this.d.clients[0]);
+      this.memeCommande();
+      this.add(this.d.produits["alloco"], {}, 1, "");
+      if (h === "#remise") this.openRemise();
+      if (h === "#options") this.tapProduit(this.d.produits["demi-poulet"]);
+    },
+
+    /* ---- Canal ---- */
+    setCanal(k) {
+      if (!this.started && !this.ressaisie) this.started = Date.now();
+      this.canal = k;
+      this.mode = k === "comptoir" ? "retrait" : TR.isPlatform(k) ? "plateforme" : (this.mode === "retrait" && this.client ? "retrait" : "livraison");
+      if (TR.isPlatform(k) && !this.plat.heure) this.plat.heure = TR.hhmm(Date.now());
+      this.lignes.forEach((l) => (l.prix = TR.unitPrice(this.d.produits[l.produit_id], k, l.options)));
+      this.checkRef();
+      if (k === "telephone" || k === "whatsapp") this.$nextTick(() => this.$refs.tel?.focus());
+    },
+
+    /* ---- Client (T-13, T-14) ---- */
+    get matches() {
+      if (this.phone.length < 2 || !this.d) return [];
+      return this.d.clients.filter((c) => c.telephones.some((t) => t.startsWith(this.phone))).slice(0, 4);
+    },
+    onPhone(e) {
+      this.phone = e.target.value.replace(/\D/g, "").slice(0, 10);
+      e.target.value = TR.tel(this.phone);
+      if (this.phone.length === 10) {
+        const c = this.d.clients.find((c) => c.telephones.includes(this.phone));
+        if (c) this.pick(c);
+      }
+    },
+    pick(c) { this.client = c; this.phone = c.telephones[0]; if (!this.canal) this.setCanal("telephone"); },
+    resetClient() { this.client = null; this.phone = ""; this.$nextTick(() => this.$refs.tel?.focus()); },
+    createClient() {
+      const z = this.d.zones[this.nc.zone];
+      this.client = { id: Date.now(), nom: this.nc.nom, telephones: [this.phone], zone: z.id, quartier: z.nom, repere: this.nc.repere || "—",
+        nb_commandes: 0, consentement: null, derniere: { jours: 0, resume: "Première commande", lignes: [] } };
+      this.d.clients.push(this.client);
+      this.$store.toasts.push(`Client ${this.nc.nom} créé`, "success");
+      this.nc = { nom: "", zone: null, repere: "" };
+    },
+    get zone() { return this.client && this.d ? this.d.zones[this.client.zone] : null; },
+    memeCommande() {
+      this.client.derniere.lignes.forEach(([pid, qte, opts]) => this.add(this.d.produits[pid], opts, qte, ""));
+    },
+
+    /* ---- Plateformes : référence unique (RG-15) ---- */
+    checkRef() {
+      this.plat.ref = (this.plat.ref || "").toUpperCase();
+      const dup = this.d?.orders.find((o) => o.canal === this.canal && o.ref_plateforme && o.ref_plateforme === this.plat.ref.trim());
+      this.plat.err = dup ? `Référence déjà saisie : commande #${dup.id} à ${TR.hhmm(dup.events[0].ts)}` : "";
+    },
+
+    /* ---- Articles ---- */
+    get produitsCat() { return this.d ? this.d.produitsList.filter((p) => p.categorie === this.cat) : []; },
+    art(cat) {
+      return { poulets: "bg-secondary-100 text-secondary-800", menus: "bg-accent-100 text-accent-800", accomp: "bg-neutral-100 text-neutral-700",
+        sauces: "bg-danger-50 text-danger-700", boissons: "bg-info-50 text-info-700" }[cat];
+    },
+    tapProduit(p, el) {
+      if (!this.canal) { this.needCanal = true; setTimeout(() => (this.needCanal = false), 400); return; }
+      if (p.options.length) {
+        this.opt = { prod: p, opts: Object.fromEntries(p.options.map((o) => [o.id, o.defaut])), qte: 1, note: "" };
+        this.modal = "options";
+      } else {
+        this.add(p, {}, 1, "");
+        if (el) { el.style.animation = "none"; el.offsetHeight; el.style.animation = "flash .5s"; }
+      }
+    },
+    add(p, opts, qte, note) {
+      const key = p.id + JSON.stringify(opts) + note;
+      const ex = this.lignes.find((l) => l.key === key);
+      if (ex) { ex.qte += qte; return; }
+      this.lignes.push({ key, produit_id: p.id, nom: p.court, qte, prix: TR.unitPrice(p, this.canal, opts), options: { ...opts }, options_label: TR.optionsLabel(p, opts), note });
+    },
+    addFromModal() { this.add(this.opt.prod, this.opt.opts, this.opt.qte, this.opt.note.trim()); this.modal = null; },
+    dec(i) { if (this.lignes[i].qte > 1) this.lignes[i].qte--; else this.lignes.splice(i, 1); },
+
+    /* ---- Remise (T-18) ---- */
+    openRemise() { this.rem = { step: 1, montant: this.remise || 0, motif: this.motifRemise || "", tried: false, pinErr: false }; this.modal = "remise"; },
+    checkPinGerant(p, pad) {
+      if (p === this.d.params.pin_gerant_demo) {
+        this.remise = this.rem.montant; this.motifRemise = this.rem.motif; this.modal = null; pad.clear();
+        this.$store.toasts.push(`Remise de ${TR.fcfa(this.remise)} validée par la gérante`, "success");
+      } else { this.rem.pinErr = true; pad.fail(); }
+    },
+
+    /* ---- Total et validation ---- */
+    get t() {
+      return this.d ? TR.computeTotal({ lignes: this.lignes, canal: this.canal, mode: this.mode, zone: this.zone, remise: this.remise }, this.d.params)
+        : { articles: 0, frais: 0, total: 0, remise: 0 };
+    },
+    get blockers() {
+      const b = [];
+      if (!this.canal) b.push("Choisissez le canal.");
+      if (!this.lignes.length) b.push("Ajoutez au moins un article.");
+      if ((this.canal === "telephone" || this.canal === "whatsapp") && !this.client) b.push("Identifiez le client par son téléphone.");
+      if (TR.isPlatform(this.canal) && !this.plat.ref.trim()) b.push("Saisissez la référence de la plateforme.");
+      if (TR.isPlatform(this.canal) && !this.plat.heure) b.push("Saisissez l'heure de la plateforme.");
+      if (this.plat.err && TR.isPlatform(this.canal)) b.push("Cette référence existe déjà.");
+      if (this.ressaisie && !this.heureReelle) b.push("Indiquez l'heure réelle du bon papier.");
+      return b;
+    },
+    valider() {
+      this.persist();
+      if (!this.$store.net.online) {
+        this.$store.toasts.push("Hors ligne : brouillon conservé. Il sera envoyé au retour du réseau.", "warning", 5000);
+        return;
+      }
+      TR.ls.set("recap", { ...this.snapshot(), duree_s: this.elapsed, zone: this.zone, total: this.t });
+      location.href = "recap.html";
+    },
+  };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="root" content="../">
+  <title>Course · Livreur · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 15 · Détail d'une course (T-34) : adresse + repère, Appeler en 1 clic, itinéraire, « Partie » / « Livrée » en 1 clic.
+     Encaissement à la remise si la commande est « à payer » (RG-07). ?id=039 (en livraison) · ?id=042 (prête) · #encaisser -->
+<body class="min-h-screen bg-neutral-200" x-data="course()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="max-w-[480px] mx-auto min-h-[calc(100vh-24px)] bg-bg flex flex-col shadow-lg">
+<div data-include="partials/header-livreur.html" data-arg-titre="Course"></div>
+<div data-include="partials/offline-banner.html" data-arg-detail="· vos actions partiront au retour du réseau"></div>
+
+<main class="flex-1 p-3 space-y-3" x-show="o">
+  <template x-if="o">
+    <div class="space-y-3">
+      <div class="flex items-center gap-2">
+        <a href="courses.html" class="btn btn-ghost !px-2 -ml-1 whitespace-nowrap"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#arrow-left"/></svg>Mes courses</a>
+        <span class="ml-auto font-display text-3xl font-extrabold tabular" x-text="'#' + o.id"></span>
+        <span data-include="partials/badge-statut.html" data-arg-statut="o.statut" data-arg-variante="solid"></span>
+      </div>
+
+      <!-- Adresse -->
+      <section class="card card-pad space-y-2" aria-label="Adresse de livraison">
+        <p class="hint flex items-center gap-1.5"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#map-pin"/></svg>Livrer à · zone <span x-text="zone.nom"></span> · ~<span x-text="zone.trajet_min"></span> min</p>
+        <h1 class="text-4xl !text-ink leading-tight" x-text="o.quartier"></h1>
+        <p class="text-xl leading-snug" x-text="o.repere"></p>
+        <p x-show="o.note" class="rounded-md bg-accent-100 text-accent-900 font-bold px-3 py-2 text-lg flex gap-2"><svg class="icon mt-1 shrink-0" aria-hidden="true"><use href="../assets/icons/sprite.svg#info"/></svg><span x-text="'« ' + o.note + ' »'"></span></p>
+      </section>
+
+      <!-- Appeler / Itinéraire -->
+      <div class="grid grid-cols-2 gap-3">
+        <a :href="'tel:+225' + o.telephone" class="btn btn-xl btn-primary flex-col !gap-0.5 !py-2">
+          <svg class="icon w-8 h-8" aria-hidden="true"><use href="../assets/icons/sprite.svg#phone"/></svg>Appeler</a>
+        <a :href="TR.mapsUrl(o)" target="_blank" rel="noopener" class="btn btn-xl btn-secondary flex-col !gap-0.5 !py-2">
+          <svg class="icon w-8 h-8" aria-hidden="true"><use href="../assets/icons/sprite.svg#navigation"/></svg>Itinéraire</a>
+      </div>
+      <p class="text-center text-lg"><b x-text="o.client_nom"></b> · <span class="tabular" x-text="TR.tel(o.telephone)"></span></p>
+
+      <!-- Paiement -->
+      <section class="rounded-lg p-4 flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Paiement"
+               :class="du ? 'bg-accent-100 text-accent-900' : 'bg-success-50 text-success-700'">
+        <svg class="icon w-9 h-9 shrink-0" aria-hidden="true"><use :href="TR.icon(du ? 'hand-coins' : 'circle-check')"/></svg>
+        <div class="flex-1 min-w-[150px] leading-tight">
+          <p class="font-bold text-lg" x-text="du ? 'À encaisser' : 'Déjà payé'"></p>
+          <p x-text="du ? (o.paiement.moyen === 'especes' ? 'En espèces' : 'Espèces ou mobile money') : moyenLabel(o.paiement.moyen) + ' · rien à encaisser'"></p>
+        </div>
+        <p class="font-display text-3xl font-extrabold tabular whitespace-nowrap ml-auto" x-show="du" x-text="TR.fcfa(du)"></p>
+      </section>
+      <p x-show="o.statut === 'prete' && !TR.peutPartir(o, d)" class="error-msg">Au-delà de <span x-text="TR.fcfa(d.params.plafond_especes_commande)"></span>, le paiement mobile est exigé avant le départ.</p>
+
+      <!-- Contenu du sac -->
+      <section class="card overflow-hidden" aria-labelledby="sac-t">
+        <h2 id="sac-t" class="text-lg px-4 pt-3 pb-1 flex items-center gap-2"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#package"/></svg>Dans le sac</h2>
+        <ul class="divide-y divide-line">
+          <template x-for="(l, i) in o.lignes" :key="i">
+            <li class="flex gap-3 px-4 py-2 text-lg">
+              <span class="font-display font-extrabold tabular w-8" x-text="l.qte + '×'"></span>
+              <span class="flex-1"><b x-text="l.nom"></b><span class="block text-base text-ink-muted" x-show="l.options_label" x-text="l.options_label"></span></span>
+            </li>
+          </template>
+        </ul>
+      </section>
+
+      <!-- Horaires -->
+      <section class="card card-pad" aria-label="Horaires">
+        <ol class="flex flex-wrap gap-x-4 gap-y-1 text-ink-muted">
+          <template x-for="s in ['prete', 'partie', 'livree', 'echec']" :key="s">
+            <li x-show="TR.evTs(o, s)"><span x-text="TR.st(s).label"></span> <b class="tabular text-ink" x-text="TR.hhmm(TR.evTs(o, s))"></b></li>
+          </template>
+        </ol>
+        <p x-show="motifEchec" class="mt-1 font-bold text-danger-700" x-text="'Motif : ' + motifEchec"></p>
+      </section>
+    </div>
+  </template>
+</main>
+
+<!-- Action principale, zone du pouce -->
+<div class="sticky bottom-0 z-20 bg-surface border-t-2 border-line p-3 space-y-2" x-show="o">
+  <template x-if="o && o.statut === 'prete'">
+    <button type="button" class="btn btn-xl btn-cta btn-block" :disabled="!TR.peutPartir(o, d)" @click="partir()">
+      <svg class="icon w-8 h-8" aria-hidden="true"><use href="../assets/icons/sprite.svg#bike"/></svg>Partie</button>
+  </template>
+  <template x-if="o && o.statut === 'partie'">
+    <div class="grid grid-cols-[1fr_auto] gap-2">
+      <button type="button" class="btn btn-xl btn-cta" @click="livrer()">
+        <svg class="icon w-8 h-8" aria-hidden="true"><use href="../assets/icons/sprite.svg#package-check"/></svg>Livrée</button>
+      <a :href="'echec.html?id=' + o.id" class="btn btn-xl border-2 border-danger-600 text-danger-700 bg-surface !px-4 flex-col !gap-0 !text-base">
+        <svg class="icon w-7 h-7" aria-hidden="true"><use href="../assets/icons/sprite.svg#triangle-alert"/></svg>Échec</a>
+    </div>
+  </template>
+  <template x-if="o && ['validee', 'en_preparation'].includes(o.statut)">
+    <p class="text-center text-lg text-ink-muted py-3 flex items-center justify-center gap-2"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#chef-hat"/></svg>En cuisine · vous serez prévenu quand elle sera prête</p>
+  </template>
+  <template x-if="o && ['livree', 'echec'].includes(o.statut)">
+    <a href="courses.html" class="btn btn-lg btn-secondary btn-block"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#arrow-left"/></svg>Retour à mes courses</a>
+  </template>
+</div>
+</div>
+
+<!-- Encaissement à la livraison -->
+<div class="modal-backdrop" x-show="enc" x-cloak x-transition.opacity @keydown.escape.window="enc = false">
+  <div class="modal max-w-[480px]" role="dialog" aria-modal="true" aria-labelledby="enc-t" @click.outside="enc = false">
+    <div class="modal-head">
+      <h2 id="enc-t" class="text-2xl">Encaisser <span class="tabular" x-text="TR.fcfa(du)"></span></h2>
+      <button type="button" class="btn btn-ghost btn-icon" @click="enc = false" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#x"/></svg></button>
+    </div>
+    <div class="modal-body space-y-4">
+      <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Le client a payé par">
+        <template x-for="m in moyens" :key="m.id">
+          <button type="button" role="radio" class="choice flex-col !gap-1 min-h-[76px]" :aria-checked="moyen === m.id" @click="moyen = m.id; check()">
+            <svg class="icon w-7 h-7" aria-hidden="true"><use :href="TR.icon(m.icon)"/></svg><span class="text-base" x-text="m.label"></span></button>
+        </template>
+      </div>
+      <div class="field" x-show="moyen === 'especes'">
+        <span class="label">Billets reçus</span>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="choice" :aria-pressed="recu === du" @click="recu = du">Compte juste</button>
+          <template x-for="b in billets" :key="b"><button type="button" class="choice tabular" :aria-pressed="recu === b" @click="recu = b" x-text="TR.fcfa(b)"></button></template>
+        </div>
+        <p x-show="recu > du" class="text-xl font-bold mt-1">Rendre : <span class="font-display text-3xl tabular text-success-700" x-text="TR.fcfa(recu - du)"></span></p>
+      </div>
+      <div class="field" x-show="moyen && moyen !== 'especes'">
+        <label class="label" for="ref">Référence du SMS *</label>
+        <input id="ref" class="input input-lg uppercase tabular" x-model="ref" @input="ref = ref.toUpperCase(); check()" autocomplete="off" :aria-invalid="!!err" placeholder="Ex. WV-8K2D4F7Q">
+        <span class="hint">Demandez au client de montrer le SMS de confirmation.</span>
+        <span class="error-msg" x-show="err" x-text="err"></span>
+      </div>
+    </div>
+    <div class="p-4 border-t border-line">
+      <button type="button" class="btn btn-xl btn-cta btn-block" :disabled="!okEnc" @click="confirmer()">
+        <svg class="icon w-7 h-7" aria-hidden="true"><use href="../assets/icons/sprite.svg#package-check"/></svg>Livrée · payée</button>
+    </div>
+  </div>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function course() {
+  return {
+    d: null, o: null, enc: false, moyen: null, recu: 0, ref: "", err: "", nom: TR.livreur().nom,
+    async init() {
+      this.d = await TR.load();
+      this.o = this.d.orders.find((x) => x.id === (TR.q("id") || "039"));
+      if (location.hash === "#encaisser" && this.o?.statut === "partie") this.livrer();
+      addEventListener("storage", (e) => { if (/(patches|orders)$/.test(e.key || "")) TR.refresh(this.d); });
+    },
+    get zone() { return this.d.zones[this.o.zone] || { nom: "—", trajet_min: "?" }; },
+    get du() { return this.o ? TR.aEncaisser(this.o, this.d) : 0; },
+    get moyens() { return !this.d ? [] : this.d.params.moyens_paiement.filter((m) => !["carte", "plateforme"].includes(m.id)); },
+    get billets() { const u = this.du; return [...new Set([Math.ceil(u / 1000) * 1000, Math.ceil(u / 5000) * 5000, 10000, 20000])].filter((b) => b > u).sort((a, b) => a - b).slice(0, 3); },
+    get okEnc() { return this.moyen === "especes" ? this.recu >= this.du : !!this.moyen && !!this.ref.trim() && !this.err; },
+    get motifEchec() { return [...this.o.events].reverse().find((e) => e.statut === "echec")?.motif; },
+    moyenLabel(id) { return this.d.params.moyens_paiement.find((m) => m.id === id)?.label || ""; },
+    qui() { return { auteur: this.nom, poste: "Mobile" }; },
+    check() {
+      const r = this.ref.trim();
+      const dup = r && this.d.orders.find((x) => x.id !== this.o.id && x.paiement.ref === r);
+      this.err = dup ? `Référence déjà utilisée (#${dup.id})` : "";
+    },
+    partir() {
+      TR.setStatus(this.o, "partie", this.qui());
+      this.$store.toasts.push(`#${this.o.id} partie à ${TR.hhmm(Date.now())} · bonne route`, "success");
+    },
+    livrer() {
+      if (this.du) { this.moyen = this.o.paiement.moyen === "especes" ? "especes" : null; this.recu = 0; this.ref = ""; this.err = ""; this.enc = true; return; }
+      TR.setStatus(this.o, "livree", this.qui());
+      this.$store.toasts.push(`#${this.o.id} livrée à ${TR.hhmm(Date.now())}`, "success");
+    },
+    confirmer() {
+      const recu_no = this.o.recu_no || TR.nextReceiptNo(this.d);
+      TR.patchOrder(this.o, { paiement: { moyen: this.moyen, statut: "paye", ref: this.moyen === "especes" ? null : this.ref.trim(), encaisse_par: this.nom }, recu_no });
+      TR.audit("paiement", `Commande #${this.o.id} · ${this.moyenLabel(this.moyen)}`, "À payer", "Payé à la livraison" + (this.moyen === "especes" ? "" : " · réf. " + this.ref.trim()));
+      TR.setStatus(this.o, "livree", this.qui());
+      this.enc = false;
+      this.$store.toasts.push(this.moyen === "especes" ? `#${this.o.id} livrée · ${TR.fcfa(this.du || TR.orderTotal(this.o, this.d).total)} en poche` : `#${this.o.id} livrée · payée par ${this.moyenLabel(this.moyen)}`, "success", 5000);
+    },
+  };
+}
+</script>
+</body>
+</html>

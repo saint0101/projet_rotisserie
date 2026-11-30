@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Justificatifs · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 9 · Justificatif : aperçu, envoi WhatsApp, saisie RNE/FNE, liste « reçus à émettre » (T-43 à T-45) · ?id=040 -->
+<body class="h-screen overflow-hidden flex flex-col" x-data="recus()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div data-include="partials/header-operateur.html" data-arg-actif="recus"></div>
+<div data-include="partials/offline-banner.html"></div>
+
+<main class="flex-1 min-h-0 grid grid-cols-[340px_minmax(0,1fr)] gap-3 p-3" x-show="d">
+  <!-- Liste -->
+  <section class="card flex flex-col min-h-0 overflow-hidden" aria-label="Reçus du jour">
+    <div class="p-3 border-b border-line">
+      <div class="grid grid-cols-2 rounded-md border-2 border-line overflow-hidden" role="tablist">
+        <button type="button" role="tab" class="min-h-tap font-bold" :aria-selected="tab === 'a'" :class="tab === 'a' ? 'bg-primary-700 text-white' : 'bg-surface'" @click="tab = 'a'">
+          À émettre <span class="tabular" x-text="'(' + aEmettre.length + ')'"></span></button>
+        <button type="button" role="tab" class="min-h-tap font-bold" :aria-selected="tab === 'e'" :class="tab === 'e' ? 'bg-primary-700 text-white' : 'bg-surface'" @click="tab = 'e'">
+          Émis <span class="tabular" x-text="'(' + emis.length + ')'"></span></button>
+      </div>
+      <p class="hint mt-2" x-text="tab === 'a' ? 'Commandes payées sans numéro FNE.' : 'Commandes avec numéro FNE.'"></p>
+    </div>
+    <ul class="flex-1 overflow-y-auto divide-y divide-line">
+      <template x-for="o in (tab === 'a' ? aEmettre : emis)" :key="o.id">
+        <li><button type="button" class="w-full text-left px-4 py-3 flex items-center gap-3 min-h-tap-lg" :class="sel?.id === o.id ? 'bg-primary-50' : 'hover:bg-surface-2'" @click="select(o)">
+          <span class="font-display text-xl font-extrabold tabular" x-text="'#' + o.id"></span>
+          <span class="flex-1 min-w-0"><b class="block truncate" x-text="o.client_nom"></b><span class="text-sm text-ink-muted tabular" x-text="'Reçu ' + String(o.recu_no).padStart(6, '0')"></span></span>
+          <span class="font-bold tabular whitespace-nowrap" x-text="TR.fcfa(TR.orderTotal(o, d).total)"></span>
+        </button></li>
+      </template>
+      <li x-show="!(tab === 'a' ? aEmettre : emis).length">
+        <div data-include="partials/empty-state.html" data-arg-icone="receipt" data-arg-titre="Tout est à jour" data-arg-texte="Aucun reçu en attente de numéro FNE."></div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- Aperçu + actions -->
+  <section class="min-h-0 overflow-y-auto grid xl:grid-cols-[1fr_360px] gap-4 items-start content-start" aria-label="Aperçu">
+    <template x-if="sel">
+      <div class="py-2"><div data-include="partials/receipt.html" data-arg-o="sel" data-arg-d="d"></div></div>
+    </template>
+    <template x-if="sel">
+      <div class="space-y-3">
+        <div class="card card-pad space-y-3">
+          <h2 class="text-xl">Envoyer au client</h2>
+          <a :href="waLink" target="_blank" rel="noopener" class="btn btn-lg btn-block text-white" style="background:#14804A" :class="!sel.telephone && 'pointer-events-none opacity-50'">
+            <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#message-circle"/></svg>Envoyer par WhatsApp</a>
+          <p class="hint" x-text="sel.telephone ? 'Vers le ' + TR.tel(sel.telephone) + ' avec le lien du justificatif.' : 'Pas de numéro client pour cette commande.'"></p>
+          <a :href="'../public/recu.html?id=' + sel.id" class="btn btn-secondary btn-block"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#eye"/></svg>Page vue par le client</a>
+        </div>
+        <form class="card card-pad space-y-3" @submit.prevent="saveFne()">
+          <h2 class="text-xl">Numéro RNE / FNE</h2>
+          <div class="field">
+            <label class="label" for="fne">Numéro attribué par la DGI</label>
+            <input id="fne" class="input input-lg uppercase tabular" x-model="fne" placeholder="FNE-2026-000000" autocomplete="off">
+            <span class="hint">Saisie manuelle au lot 1 (l'API arrive au lot 2).</span>
+          </div>
+          <button class="btn btn-lg btn-primary btn-block" :disabled="!fne.trim()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#check"/></svg>Enregistrer</button>
+        </form>
+      </div>
+    </template>
+    <div x-show="!sel" class="card"><div data-include="partials/empty-state.html" data-arg-icone="receipt" data-arg-titre="Choisissez un reçu" data-arg-texte="Sélectionnez une commande dans la liste."></div></div>
+  </section>
+</main>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function recus() {
+  return {
+    d: null, sel: null, tab: "a", fne: "",
+    async init() {
+      this.d = await TR.load();
+      const id = TR.q("id");
+      const o = id && this.d.orders.find((x) => x.id === id);
+      if (o) { this.tab = o.fne ? "e" : "a"; this.select(o); }
+      else this.select(this.aEmettre.find((x) => x.telephone) || this.aEmettre[0] || this.emis[0]);
+    },
+    get payees() { return this.d ? this.d.orders.filter((o) => o.paiement.statut === "paye" && o.recu_no) : []; },
+    get aEmettre() { return this.payees.filter((o) => !o.fne).sort((a, b) => a.recu_no - b.recu_no); },
+    get emis() { return this.payees.filter((o) => o.fne).sort((a, b) => b.recu_no - a.recu_no); },
+    select(o) { this.sel = o || null; this.fne = o?.fne || ""; },
+    get waLink() {
+      const o = this.sel;
+      const url = `${location.origin}${location.pathname.replace("operateur/justificatif.html", "public/recu.html")}?id=${o.id}`;
+      const msg = `Bonjour ${o.client_nom}, merci pour votre commande #${o.id} chez Tasty Roasty (${TR.fcfa(TR.orderTotal(o, this.d).total)}). Votre justificatif : ${url}`;
+      return `https://wa.me/225${o.telephone}?text=${encodeURIComponent(msg)}`;
+    },
+    saveFne() {
+      TR.patchOrder(this.sel, { fne: this.fne.trim().toUpperCase() });
+      this.$store.toasts.push(`Numéro FNE enregistré pour #${this.sel.id}`, "success");
+      const next = this.aEmettre[0];
+      if (next) this.select(next);
+    },
+  };
+}
+</script>
+</body>
+</html>

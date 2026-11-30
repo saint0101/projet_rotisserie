@@ -1,0 +1,26 @@
+<!-- Carte de course du livreur. {% include "components/course_card.html" with o=commande %} — attend « d » (données) dans le contexte. -->
+<article class="card overflow-hidden border-2" :class="{{o}}.statut === 'partie' ? 'border-st-partie-solid' : 'border-line'">
+  <a :href="'{{root}}livreur/course.html?id=' + {{o}}.id" class="block px-4 pt-3 pb-3 space-y-1.5" :aria-label="'Course #' + {{o}}.id + ', ' + {{o}}.quartier + ', voir le détail'">
+    <div class="flex items-center gap-2">
+      <span class="font-display text-2xl font-extrabold tabular" x-text="'#' + {{o}}.id"></span>
+      <span data-include="partials/badge-canal.html" data-arg-canal="{{o}}.canal" data-arg-variante="soft"></span>
+      <span class="ml-auto text-sm text-ink-muted tabular" x-text="($store.clock.now, {{o}}.statut === 'partie' ? 'Partie à ' + TR.hhmm(TR.evTs({{o}}, 'partie')) : 'Prête depuis ' + TR.depuis(TR.evTs({{o}}, 'prete')))"></span>
+    </div>
+    <p class="font-display text-3xl font-extrabold leading-tight !text-ink" x-text="{{o}}.quartier"></p>
+    <p class="text-lg leading-snug flex gap-2"><svg class="icon mt-1 shrink-0 text-ink-muted" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#map-pin"/></svg><span x-text="{{o}}.repere"></span></p>
+    <p class="text-ink-muted flex items-center gap-2"><svg class="icon shrink-0" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#user"/></svg><span x-text="{{o}}.client_nom + (({{o}}.note) ? ' · « ' + {{o}}.note + ' »' : '')"></span></p>
+  </a>
+  <div class="px-4 py-2.5 flex items-center gap-3 border-t"
+       :class="TR.aEncaisser({{o}}, d) ? 'bg-accent-100 border-accent-200 text-accent-900' : 'bg-success-50 border-success-100 text-success-700'">
+    <svg class="icon w-7 h-7 shrink-0" aria-hidden="true"><use :href="TR.icon(TR.aEncaisser({{o}}, d) ? 'hand-coins' : 'circle-check')"/></svg>
+    <span class="flex-1 leading-tight">
+      <b class="block" x-text="TR.aEncaisser({{o}}, d) ? 'À encaisser' : 'Déjà payé'"></b>
+      <span class="text-sm" x-text="TR.aEncaisser({{o}}, d) ? ({{o}}.paiement.moyen === 'especes' ? 'En espèces' : 'Espèces ou mobile money') : (d.params.moyens_paiement.find(m => m.id === {{o}}.paiement.moyen)?.label || '') + ' · rien à encaisser'"></span>
+    </span>
+    <span class="font-display text-2xl font-extrabold tabular whitespace-nowrap" x-show="TR.aEncaisser({{o}}, d)" x-text="TR.fcfa(TR.aEncaisser({{o}}, d))"></span>
+  </div>
+  <div class="grid grid-cols-2 border-t border-line divide-x divide-line">
+    <a :href="'tel:+225' + {{o}}.telephone" class="flex items-center justify-center gap-2 min-h-tap-lg font-bold text-primary-700 hover:bg-surface-2"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#phone"/></svg>Appeler</a>
+    <a :href="TR.mapsUrl({{o}})" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 min-h-tap-lg font-bold text-primary-700 hover:bg-surface-2"><svg class="icon" aria-hidden="true"><use href="{{root}}assets/icons/sprite.svg#navigation"/></svg>Itinéraire</a>
+  </div>
+</article>

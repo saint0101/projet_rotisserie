@@ -1,0 +1,172 @@
+/* Point d'entrée Tailwind → dist/app.css (npm run build).
+   Les classes de composants ci-dessous correspondent 1 pour 1 aux partials
+   (futurs templates/components/*.html de Django). */
+@import "./tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-bg text-ink font-sans text-base antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+  h1 { @apply text-3xl font-extrabold text-ink-brand; }
+  h2 { @apply text-2xl font-bold; }
+  h3 { @apply text-xl font-bold; }
+  :focus-visible { outline: 3px solid rgb(var(--focus)); outline-offset: 2px; border-radius: 6px; }
+  [x-cloak] { display: none !important; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@keyframes shake { 0%,100% { transform: translateX(0) } 20%,60% { transform: translateX(-10px) } 40%,80% { transform: translateX(10px) } }
+@keyframes flash { 0% { box-shadow: 0 0 0 0 rgb(var(--c-accent-400) / .9) } 100% { box-shadow: 0 0 0 14px rgb(var(--c-accent-400) / 0) } }
+
+@layer components {
+  /* ---- Icône (sprite Lucide) ---------------------------------------- */
+  .icon { width: 1.25em; height: 1.25em; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---- Boutons ------------------------------------------------------ */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 min-h-tap px-5 rounded-md font-bold text-base select-none
+           transition-[background-color,transform,box-shadow] duration-150 ease-brand;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled, .btn[aria-disabled="true"] { @apply opacity-50 cursor-not-allowed; }
+  .btn-lg { @apply min-h-tap-lg px-6 text-lg rounded-lg; }
+  .btn-xl { @apply min-h-tap-xl px-8 text-2xl rounded-xl font-display font-extrabold; }
+  .btn-block { @apply w-full; }
+  .btn-icon { @apply px-0 min-w-tap; }
+  .btn-primary { background: rgb(var(--btn-primary)); color: rgb(var(--on-btn-primary)); @apply shadow-sm; }
+  .btn-primary:hover:not(:disabled) { background: rgb(var(--btn-primary-hover)); }
+  .btn-cta { background: rgb(var(--btn-cta)); color: rgb(var(--on-btn-cta)); @apply shadow-sm; }
+  .btn-cta:hover:not(:disabled) { background: rgb(var(--btn-cta-hover)); }
+  .btn-secondary { @apply bg-surface text-ink border-2 border-line-strong; }
+  .btn-secondary:hover:not(:disabled) { @apply bg-surface-2; }
+  .btn-ghost { @apply bg-transparent text-ink-brand; }
+  .btn-ghost:hover:not(:disabled) { @apply bg-surface-3; }
+  .btn-danger { @apply bg-danger-600 text-white; }
+  .btn-danger:hover:not(:disabled) { @apply bg-danger-700; }
+
+  /* ---- Navigation de rôle ------------------------------------------ */
+  .nav-tab {
+    @apply inline-flex items-center gap-2 min-h-tap px-3 xl:px-4 rounded-md font-bold text-ink-muted whitespace-nowrap transition-colors duration-150;
+  }
+  .nav-tab:hover { @apply bg-surface-2 text-ink; }
+  .nav-tab[aria-current="page"] { @apply bg-primary-50 text-primary-800; box-shadow: inset 0 -3px 0 rgb(var(--c-primary-700)); }
+  /* Variante sombre (cuisine) */
+  .nav-tab-dark:hover { @apply bg-surface-2 text-ink; }
+  .nav-tab-dark[aria-current="page"] { background: rgb(var(--surface-2)); color: rgb(var(--text-brand)); box-shadow: inset 0 -3px 0 rgb(var(--text-brand)); }
+
+  /* ---- Menu latéral du gérant -------------------------------------- */
+  .nav-side { @apply flex items-center gap-3 px-3 min-h-tap rounded-md font-bold text-ink-muted hover:bg-surface-2 hover:text-ink; }
+  .nav-side[aria-current="page"] { @apply bg-primary-50 text-primary-700; box-shadow: inset 3px 0 0 rgb(var(--text-brand)); }
+  /* ---- Tableaux de gestion ------------------------------------------- */
+  .table { @apply w-full text-left border-collapse; }
+  .table th { @apply text-sm font-bold text-ink-muted px-3 py-2 border-b-2 border-line whitespace-nowrap bg-surface-2; }
+  .table td { @apply px-3 py-2.5 border-b border-line align-middle; }
+  .table tbody tr:hover { @apply bg-surface-2; }
+  .kpi { @apply card card-pad flex flex-col gap-1; }
+  .delta { @apply inline-flex items-center gap-1 text-sm font-bold rounded-pill px-2 py-0.5 whitespace-nowrap; }
+
+  /* ---- Onglets bas du livreur (zone du pouce) ---------------------- */
+  .tab-livreur { @apply flex flex-col items-center justify-center gap-0.5 min-h-[64px] font-bold text-ink-muted; }
+  .tab-livreur[aria-current="page"] { @apply text-primary-700 bg-primary-50; box-shadow: inset 0 3px 0 rgb(var(--text-brand)); }
+
+  /* ---- Badges canal / statut (toujours icône + libellé) ------------- */
+  .badge { @apply inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-sm font-bold whitespace-nowrap; }
+  .badge-lg { @apply px-4 py-1.5 text-lg; }
+  .badge-xl { @apply px-5 py-2 text-2xl; }
+
+  /* ---- Cartes ------------------------------------------------------- */
+  .card { @apply bg-surface rounded-lg border border-line shadow-sm; }
+  .card-pad { @apply p-4 md:p-5; }
+
+  /* ---- Champs ------------------------------------------------------- */
+  .field { @apply flex flex-col gap-1.5; }
+  .label { @apply text-sm font-bold text-ink; }
+  .hint { @apply text-sm text-ink-muted; }
+  .error-msg { @apply text-sm font-bold text-danger-700 flex items-center gap-1.5; }
+  .input {
+    @apply min-h-tap w-full rounded-md border-2 border-line-strong bg-surface px-4 text-base text-ink placeholder:text-ink-muted
+           transition-colors duration-150;
+  }
+  .input:focus { @apply outline-none border-primary-700; box-shadow: 0 0 0 3px rgb(var(--c-accent-300)); }
+  .input[aria-invalid="true"] { @apply border-danger-600; }
+  .input-lg { @apply min-h-tap-lg text-xl font-bold tracking-wide; }
+
+  /* Choix tactile (remplace les petites listes déroulantes) */
+  .choice {
+    @apply inline-flex items-center justify-center gap-2 min-h-tap px-4 rounded-md border-2 border-line bg-surface font-bold text-ink
+           transition-colors duration-150 cursor-pointer select-none;
+  }
+  .choice:hover { @apply border-line-strong; }
+  .choice[aria-pressed="true"], .choice[aria-checked="true"], input:checked + .choice {
+    @apply border-primary-700 bg-primary-50 text-primary-800;
+  }
+
+  /* ---- Pavé PIN ----------------------------------------------------- */
+  .pin-dots { @apply flex justify-center gap-4; }
+  .pin-dot { @apply w-5 h-5 rounded-full border-2 border-primary-700 transition-colors duration-150; }
+  .pin-dot[data-filled="true"] { @apply bg-primary-700; }
+  .pinpad { @apply grid grid-cols-3 gap-3; }
+  .pin-key {
+    @apply flex items-center justify-center rounded-lg bg-surface border-2 border-line text-ink font-display font-bold text-3xl
+           select-none transition-[background-color,transform] duration-100;
+    min-height: 72px;
+  }
+  .pin-key:hover { @apply bg-surface-2; }
+  .pin-key:active { @apply bg-primary-50; transform: scale(0.96); }
+
+  /* ---- Toasts ------------------------------------------------------- */
+  .toast-stack { @apply fixed z-50 bottom-4 left-1/2 -translate-x-1/2 flex flex-col gap-2 w-[min(92vw,440px)]; }
+  .toast { @apply flex items-start gap-3 rounded-lg px-4 py-3 shadow-lg font-bold text-base border-l-8; }
+  .toast-success { @apply bg-success-50 text-success-700 border-success-600; }
+  .toast-info { @apply bg-info-50 text-info-700 border-info-600; }
+  .toast-warning { @apply bg-warning-50 text-warning-700 border-warning-500; }
+  .toast-danger { @apply bg-danger-50 text-danger-700 border-danger-600; }
+
+  /* ---- Modale ------------------------------------------------------- */
+  .modal-backdrop { @apply fixed inset-0 z-40 bg-neutral-950/60 flex items-end sm:items-center justify-center p-0 sm:p-6; }
+  .modal { @apply bg-surface w-full sm:max-w-lg rounded-t-xl sm:rounded-xl shadow-lg max-h-[92vh] overflow-auto; }
+  .modal-head { @apply flex items-center justify-between gap-3 px-5 pt-5 pb-3; }
+  .modal-body { @apply px-5 pb-4; }
+  .modal-foot { @apply flex gap-3 px-5 py-4 border-t border-line bg-surface-2 rounded-b-xl; }
+
+  /* ---- Bannières ---------------------------------------------------- */
+  .maquette-banner {
+    @apply w-full shrink-0 flex items-center justify-center gap-1.5 bg-neutral-900 text-neutral-100 text-xs font-bold py-0.5 pointer-events-none;
+  }
+  .offline-banner { @apply flex items-center gap-3 px-4 py-3 bg-warning-100 text-warning-700 font-bold border-b-2 border-warning-500; }
+
+  /* ---- Justificatif public (écran 28) : A5 à l'écran et impression -- */
+  .recu-a5 .receipt { @apply max-w-[560px] p-10 text-base; }
+  @media print {
+    html, body { background: #fff !important; min-height: 0 !important; }
+    .no-print, .maquette-banner { display: none !important; }
+    body > div { padding: 0 !important; max-width: none !important; }
+    .receipt { box-shadow: none !important; border-radius: 0 !important; max-width: none !important; padding: 0 !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .receipt header img { height: 3rem; }
+    .receipt tr, .receipt p { break-inside: avoid; }
+  }
+
+  /* ---- État vide ---------------------------------------------------- */
+  .empty-state { @apply flex flex-col items-center text-center gap-3 py-10 px-6 text-ink-muted; }
+  .empty-state .icon { @apply w-12 h-12 text-primary-300; }
+
+  /* ---- Squelette de chargement -------------------------------------- */
+  .skeleton { @apply rounded-md bg-surface-3 animate-pulse; }
+
+  /* ---- Illustration produit neutre (initiale) ----------------------- */
+  .product-art {
+    @apply flex items-center justify-center rounded-md font-display font-extrabold text-3xl;
+    aspect-ratio: 4 / 3;
+  }
+}

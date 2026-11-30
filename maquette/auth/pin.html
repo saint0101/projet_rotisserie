@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>Connexion · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 1 · Choix de l'utilisateur puis pavé PIN ; verrouillage après 5 échecs (T-04, T-08)
+     ?user=awa ouvre directement le pavé ; ?user=didier montre un compte verrouillé -->
+<body class="min-h-screen flex flex-col bg-bg" x-data="login()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+
+<main class="flex-1 flex flex-col items-center justify-center p-4 pb-16 md:p-8">
+  <img src="../assets/img/logo.svg" alt="Tasty Roasty, Saveurs du monde" class="h-20 md:h-24 w-auto mb-6">
+
+  <!-- Étape 1 : qui êtes-vous ? -->
+  <section x-show="!user" class="w-full max-w-3xl" aria-labelledby="who-t">
+    <h1 id="who-t" class="text-center mb-6 !text-ink">Qui êtes-vous ?</h1>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <template x-for="u in users" :key="u.id">
+        <button type="button" class="card p-4 flex flex-col items-center gap-2 min-h-[160px] hover:border-primary-300 hover:shadow-md transition" @click="choose(u)">
+          <span class="relative w-20 h-20 rounded-full flex items-center justify-center text-white font-display text-3xl font-extrabold" :style="`background:${u.couleur}`" x-text="TR.initials(u.nom)" aria-hidden="true">
+          </span>
+          <span class="font-bold text-lg leading-tight text-center" x-text="u.nom"></span>
+          <span class="text-sm text-ink-muted flex items-center gap-1">
+            <svg x-show="locked(u)" class="icon text-danger-600" aria-hidden="true"><use href="../assets/icons/sprite.svg#lock"/></svg>
+            <span x-text="locked(u) ? 'Verrouillé' : u.role_label"></span>
+          </span>
+        </button>
+      </template>
+    </div>
+  </section>
+
+  <!-- Étape 2 : pavé PIN -->
+  <section x-show="user && !locked(user)" x-cloak class="w-full max-w-sm card p-6" aria-labelledby="pin-t"
+           x-data="pinpad({ length: 4, onComplete(p) { $data.check(p, this) } })">
+    <button type="button" class="btn btn-ghost -ml-2 -mt-2 mb-2" @click="user = null; clear()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#arrow-left"/></svg>Changer</button>
+    <div class="flex flex-col items-center gap-2 mb-5">
+      <span class="w-16 h-16 rounded-full flex items-center justify-center text-white font-display text-2xl font-extrabold" :style="`background:${user?.couleur}`" x-text="user && TR.initials(user.nom)"></span>
+      <h1 id="pin-t" class="text-2xl !text-ink" x-text="user?.nom"></h1>
+      <p class="hint">Saisissez votre code à 4 chiffres <span class="opacity-80">(démo : 1234)</span></p>
+      <p class="error-msg" x-show="fails(user) > 0" x-cloak role="alert">
+        <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-alert"/></svg>
+        <span x-text="`Code incorrect · ${5 - fails(user)} essai(s) restant(s)`"></span>
+      </p>
+    </div>
+    <div data-include="partials/pinpad.html"></div>
+  </section>
+
+  <!-- Compte verrouillé -->
+  <section x-show="user && locked(user)" x-cloak class="w-full max-w-md card p-6 text-center space-y-4" role="alert">
+    <span class="mx-auto w-20 h-20 rounded-full bg-danger-50 text-danger-600 flex items-center justify-center"><svg class="icon w-10 h-10" aria-hidden="true"><use href="../assets/icons/sprite.svg#lock"/></svg></span>
+    <h1 class="text-2xl !text-ink">Compte verrouillé</h1>
+    <p class="text-lg">5 codes incorrects. Pour votre sécurité, le compte de <b x-text="user?.nom"></b> est bloqué.</p>
+    <p class="text-ink-muted">Demandez à la gérante de réinitialiser votre code.</p>
+    <button type="button" class="btn btn-lg btn-secondary btn-block" @click="user = null">Retour</button>
+  </section>
+</main>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function login() {
+  const HOME = { OPERATEUR: "../operateur/saisie.html", CUISINE: "../cuisine/file.html", LIVREUR: "../livreur/courses.html" };
+  return {
+    users: [], user: null, d: null, failMap: TR.ls.get("fails", {}),
+    async init() {
+      this.d = await TR.load();
+      this.users = this.d.users;
+      const u = this.users.find((x) => x.id === TR.q("user"));
+      if (u) this.choose(u);
+    },
+    fails(u) { return u ? (this.failMap[u.id] || 0) : 0; },
+    locked(u) { return u && (u.verrouille || this.fails(u) >= 5); },
+    choose(u) {
+      if (u.role === "GERANT") { location.href = "gerant.html"; return; }
+      this.user = u;
+    },
+    check(p, pad) {
+      if (p === this.d.params.pin_demo) {
+        this.failMap[this.user.id] = 0; TR.ls.set("fails", this.failMap);
+        TR.ls.set("user", this.user);
+        location.href = HOME[this.user.role];
+        return;
+      }
+      this.failMap[this.user.id] = this.fails(this.user) + 1;
+      TR.ls.set("fails", { ...this.failMap });
+      this.failMap = { ...this.failMap };
+      pad.fail();
+    },
+  };
+}
+</script>
+</body>
+</html>

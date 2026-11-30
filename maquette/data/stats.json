@@ -1,0 +1,122 @@
+{
+  "hier": {
+    "ca": 52300,
+    "livrees": 7,
+    "par_canal": {
+      "telephone": 2,
+      "whatsapp": 1,
+      "yango": 1,
+      "glovo": 2,
+      "comptoir": 1
+    },
+    "panier": 7471,
+    "reactivite_med": 3.0,
+    "reactivite_p90": 7.0,
+    "prep_med": 10.0,
+    "livraison_med": 36.0,
+    "livraison_p90": 49.0,
+    "saisie_med": 36,
+    "saisie_35": 0.55,
+    "ressaisie_med": 4.0,
+    "fiabilite": 0.82,
+    "especes": 0.31,
+    "annulation": 0.07,
+    "echec": 0.1,
+    "top": [
+      [
+        "poulet-entier",
+        6
+      ],
+      [
+        "demi-poulet",
+        5
+      ],
+      [
+        "attieke",
+        5
+      ],
+      [
+        "alloco",
+        4
+      ],
+      [
+        "bissap",
+        3
+      ]
+    ]
+  },
+  "hier_tranches": [
+    0,
+    1,
+    0,
+    1,
+    2,
+    1,
+    2,
+    3,
+    2,
+    1,
+    2,
+    1,
+    0,
+    1
+  ],
+  "semaine_ca": [
+    [
+      "Lun",
+      412000
+    ],
+    [
+      "Mar",
+      388500
+    ],
+    [
+      "Mer",
+      455000
+    ],
+    [
+      "Jeu",
+      431500
+    ],
+    [
+      "Ven",
+      598000
+    ],
+    [
+      "Sam",
+      642500
+    ]
+  ],
+  "releves": {
+    "yango": {
+      "nb": 3,
+      "montant": 30500
+    },
+    "glovo": {
+      "nb": 3,
+      "montant": 29300
+    },
+    "comptoir": {
+      "nb": 4,
+      "montant": null
+    }
+  },
+  "releves_moyens": {
+    "wave": 16800,
+    "orange_money": null,
+    "mtn_momo": 7000,
+    "especes": 16500
+  },
+  "clotures": {
+    "Didier Kouamé": {
+      "livreur": "Didier Kouamé",
+      "attendu": 18500,
+      "remis": 18000,
+      "ecart": -500,
+      "min_ago": 650,
+      "statut": "a_valider",
+      "service": "hier soir"
+    }
+  },
+  "depots": []
+}

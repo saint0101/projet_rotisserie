@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="root" content="../">
+  <title>En direct · Gérant · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 18 · Opérations en direct (T-48, CDC §6.2) : commandes par statut et par canal, retards, livreurs, épuisés, CA du jour.
+     PC 1440 et smartphone. Se met à jour seul (WebSocket au lot Django ; ici événements « storage » entre onglets). -->
+<body class="min-h-screen" x-data="live()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="lg:flex">
+<div data-include="partials/nav-gerant.html" data-arg-actif="live" data-arg-titre="En direct"></div>
+<main class="flex-1 min-w-0 p-3 sm:p-4 lg:p-6">
+<template x-if="d"><div class="space-y-4">
+  <div class="flex flex-wrap items-center gap-3">
+    <h1 class="text-3xl hidden lg:block">En direct</h1>
+    <span class="badge bg-success-100 text-success-700"><span class="w-2.5 h-2.5 rounded-full bg-success-600 animate-pulse motion-reduce:animate-none" aria-hidden="true"></span>Temps réel</span>
+    <span class="text-ink-muted ml-auto tabular" x-text="($store.clock.now, new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + TR.hhmm(Date.now()))"></span>
+  </div>
+
+  <!-- Alertes -->
+  <div class="space-y-2" x-show="alertes.length">
+    <template x-for="a in alertes" :key="a.texte">
+      <a :href="a.href" class="flex items-center gap-3 rounded-lg px-4 py-3 font-bold border-2" :class="a.cls">
+        <svg class="icon w-6 h-6 shrink-0" aria-hidden="true"><use :href="TR.icon(a.icon)"/></svg><span class="flex-1" x-text="a.texte"></span>
+        <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#chevron-right"/></svg></a>
+    </template>
+  </div>
+
+  <!-- Chiffres clés -->
+  <section class="grid grid-cols-2 xl:grid-cols-4 gap-3" aria-label="Chiffres clés">
+    <a href="journee.html" class="kpi hover:border-line-strong">
+      <span class="hint">CA du jour (livrées)</span>
+      <span class="font-display text-2xl sm:text-4xl font-extrabold tabular whitespace-nowrap" x-text="TR.fcfa(k.ca)"></span>
+      <span class="text-sm text-ink-muted" x-text="k.livrees + ' commandes · panier ' + TR.fcfa(k.panier)"></span>
+    </a>
+    <div class="kpi">
+      <span class="hint">En cours</span>
+      <span class="font-display text-3xl sm:text-4xl font-extrabold tabular" x-text="enCours.length"></span>
+      <span class="text-sm text-ink-muted">de la saisie à la livraison</span>
+    </div>
+    <div class="kpi" :class="retards.length && '!border-danger-600 !border-2 bg-danger-50'">
+      <span class="hint" :class="retards.length && '!text-danger-700'">En retard</span>
+      <span class="font-display text-3xl sm:text-4xl font-extrabold tabular" :class="retards.length ? 'text-danger-700' : ''" x-text="retards.length"></span>
+      <span class="text-sm" :class="retards.length ? 'text-danger-700 font-bold' : 'text-ink-muted'" x-text="'cuisine > ' + d?.params.alerte_cuisine_min + ' min'"></span>
+    </div>
+    <div class="kpi">
+      <span class="hint">Livreurs disponibles</span>
+      <span class="font-display text-3xl sm:text-4xl font-extrabold tabular" x-text="livreurs.filter(l => l.dispo).length + ' / ' + livreurs.length"></span>
+      <span class="text-sm text-ink-muted" x-text="livreurs.filter(l => l.enCourse.length).length + ' en course'"></span>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-4 items-start">
+    <div class="space-y-4 min-w-0">
+      <!-- Par statut -->
+      <section class="card" aria-labelledby="st-t">
+        <h2 id="st-t" class="text-xl px-4 pt-4">Commandes par statut</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3 p-4">
+          <template x-for="s in ['validee', 'en_preparation', 'prete', 'partie']" :key="s">
+            <div class="rounded-lg bg-surface-2 p-3 min-w-0">
+              <p class="flex items-center gap-2 font-bold"><span class="w-7 h-7 rounded-full flex items-center justify-center" :class="TR.st(s).solid"><svg class="icon w-4 h-4" aria-hidden="true"><use :href="TR.icon(TR.st(s).icon)"/></svg></span>
+                <span x-text="s === 'partie' ? 'En livraison' : TR.st(s).label"></span><span class="ml-auto font-display text-2xl tabular" x-text="par(s).length"></span></p>
+              <ul class="mt-2 flex flex-wrap gap-1.5">
+                <template x-for="o in par(s)" :key="o.id">
+                  <li><a :href="'../operateur/commande.html?id=' + o.id" class="badge bg-surface border border-line hover:border-line-strong !text-ink" :class="$store.clock.late(o) && '!border-danger-600 !bg-danger-50 !text-danger-700'"
+                         :title="o.client_nom + ' · ' + TR.ch(o.canal).label">
+                    <svg class="icon w-4 h-4" aria-hidden="true"><use :href="TR.icon(TR.ch(o.canal).icon)"/></svg><span class="tabular" x-text="'#' + o.id"></span>
+                    <span class="font-normal tabular text-ink-muted" x-text="($store.clock.now, TR.depuis(TR.sinceValidation(o)))"></span></a></li>
+                </template>
+              </ul>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- Retards -->
+      <section class="card" aria-labelledby="ret-t">
+        <h2 id="ret-t" class="text-xl px-4 pt-4 flex items-center gap-2"><svg class="icon text-danger-600" aria-hidden="true"><use href="../assets/icons/sprite.svg#timer"/></svg>Retards</h2>
+        <template x-if="retards.length">
+          <ul class="divide-y divide-line mt-2">
+            <template x-for="o in retards" :key="o.id">
+              <li><a :href="'../operateur/commande.html?id=' + o.id" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+                <span class="font-display text-xl font-extrabold tabular" x-text="'#' + o.id"></span>
+                <span data-include="partials/badge-canal.html" data-arg-canal="o.canal" data-arg-variante="soft"></span>
+                <span class="flex-1 min-w-0 truncate" x-text="o.client_nom + ' · ' + TR.st(o.statut).label"></span>
+                <span class="badge bg-danger-100 text-danger-700 tabular" x-text="($store.clock.now, TR.depuis(TR.sinceValidation(o)))"></span></a></li>
+            </template>
+          </ul>
+        </template>
+        <p x-show="!retards.length" class="px-4 py-4 text-success-700 font-bold flex items-center gap-2"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#circle-check"/></svg>Aucun retard en cuisine.</p>
+      </section>
+
+      <!-- Par canal : une seule teinte, le canal est nommé sur chaque ligne -->
+      <section class="card card-pad" aria-labelledby="can-t">
+        <h2 id="can-t" class="text-xl">Commandes du jour par canal</h2>
+        <p class="hint mb-3">Toutes les commandes validées, hors annulées.</p>
+        <ul class="space-y-2">
+          <template x-for="c in canaux" :key="c.k">
+            <li class="grid grid-cols-[118px_minmax(0,1fr)_auto] items-center gap-3" :title="c.n + ' commandes · ' + TR.fcfa(c.ca)">
+              <span class="flex items-center gap-2 font-bold"><svg class="icon" aria-hidden="true"><use :href="TR.icon(TR.ch(c.k).icon)"/></svg><span x-text="TR.ch(c.k).label"></span></span>
+              <span class="h-6 bg-surface-2 rounded-r-[4px]"><span class="block h-full bg-primary-600 rounded-r-[4px]" :style="`width:${c.n / maxCanal * 100}%`"></span></span>
+              <span class="tabular font-bold w-8 text-right" x-text="c.n"></span>
+            </li>
+          </template>
+        </ul>
+      </section>
+    </div>
+
+    <div class="space-y-4">
+      <!-- Livreurs -->
+      <section class="card" aria-labelledby="liv-t">
+        <h2 id="liv-t" class="text-xl px-4 pt-4">Livreurs</h2>
+        <ul class="divide-y divide-line mt-2">
+          <template x-for="l in livreurs" :key="l.nom">
+            <li class="px-4 py-3 space-y-2">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm shrink-0" :style="`background:${l.couleur}`" x-text="TR.initials(l.nom)" aria-hidden="true"></span>
+                <span class="flex-1 min-w-0 leading-tight"><b class="block" x-text="l.nom"></b>
+                  <span class="text-sm" :class="l.enCourse.length ? 'text-st-partie-solid font-bold' : l.dispo ? 'text-success-700' : 'text-ink-muted'"
+                        x-text="l.enCourse.length ? 'En course · ' + l.enCourse.map(o => '#' + o.id).join(', ') : l.dispo ? 'Disponible' : 'En pause'"></span></span>
+              </div>
+              <div class="text-sm">
+                <div class="flex justify-between"><span>Espèces en poche</span><b class="tabular" :class="l.caisse.attendu > l.caisse.plafond && 'text-danger-700'" x-text="TR.fcfa(l.caisse.attendu)"></b></div>
+                <div class="h-2 rounded-pill bg-neutral-100 mt-1 overflow-hidden"><div class="h-full rounded-pill" :class="l.caisse.attendu > l.caisse.plafond ? 'bg-danger-600' : l.caisse.attendu >= .8 * l.caisse.plafond ? 'bg-warning-500' : 'bg-success-600'" :style="`width:${Math.min(100, l.caisse.attendu / l.caisse.plafond * 100)}%`"></div></div>
+              </div>
+            </li>
+          </template>
+        </ul>
+      </section>
+
+      <!-- Épuisés -->
+      <section class="card card-pad" aria-labelledby="ep-t">
+        <div class="flex items-center gap-2 mb-2"><h2 id="ep-t" class="text-xl flex-1">Produits épuisés</h2><a href="catalogue.html" class="text-sm font-bold text-primary-700 underline">Catalogue</a></div>
+        <ul class="flex flex-wrap gap-2" x-show="epuises.length">
+          <template x-for="p in epuises" :key="p.id"><li class="badge bg-danger-50 text-danger-700"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#ban"/></svg><span x-text="p.court"></span></li></template>
+        </ul>
+        <p x-show="!epuises.length" class="text-ink-muted">Tout est disponible.</p>
+      </section>
+
+      <!-- Fil d'activité -->
+      <section class="card" aria-labelledby="fil-t">
+        <h2 id="fil-t" class="text-xl px-4 pt-4">Dernières actions</h2>
+        <ol class="divide-y divide-line mt-2 text-sm">
+          <template x-for="e in fil" :key="e.id + e.statut + e.ts">
+            <li class="flex items-center gap-2 px-4 py-2">
+              <span class="tabular text-ink-muted w-12" x-text="TR.hhmm(e.ts)"></span>
+              <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0" :class="TR.st(e.statut).solid"><svg class="icon w-3.5 h-3.5" aria-hidden="true"><use :href="TR.icon(TR.st(e.statut).icon)"/></svg></span>
+              <span class="flex-1 min-w-0 truncate"><b class="tabular" x-text="'#' + e.id"></b> <span x-text="TR.st(e.statut).label.toLowerCase() + ' · ' + e.auteur"></span></span>
+            </li>
+          </template>
+        </ol>
+      </section>
+    </div>
+  </div>
+</div></template>
+</main>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function live() {
+  return {
+    d: null, rev: 0,
+    async init() {
+      this.d = await TR.load();
+      this.$store.clock.alerteMin = this.d.params.alerte_cuisine_min;
+      addEventListener("storage", (e) => {
+        if (!/(patches|orders|epuises|depots|clotures|dispo:.*)$/.test(e.key || "")) return;
+        const { nouvelles, changees } = TR.refresh(this.d);
+        nouvelles.forEach((o) => this.$store.toasts.push(`Nouvelle commande #${o.id} · ${TR.ch(o.canal).label}`, "info"));
+        changees.filter(([o]) => o.statut === "echec").forEach(([o]) => this.$store.toasts.push(`Échec de livraison #${o.id}`, "danger", 6000));
+        this.rev++;
+      });
+      setInterval(() => this.rev++, 15000);
+    },
+    get k() { this.rev; return TR.kpis(this.d); },
+    get actives() { this.rev; return this.d.orders.filter((o) => ["validee", "en_preparation", "prete", "partie"].includes(o.statut)); },
+    par(s) { return this.actives.filter((o) => o.statut === s).sort((a, b) => TR.sinceValidation(a) - TR.sinceValidation(b)); },
+    get enCours() { return this.actives; },
+    get retards() { this.$store.clock.now; return this.actives.filter((o) => this.$store.clock.late(o)); },
+    get canaux() {
+      this.rev;
+      const ok = this.d.orders.filter((o) => !["brouillon", "annulee"].includes(o.statut));
+      return Object.keys(TR.CH).map((k) => ({ k, n: ok.filter((o) => o.canal === k).length, ca: ok.filter((o) => o.canal === k).reduce((s, o) => s + TR.orderTotal(o, this.d).total, 0) })).sort((a, b) => b.n - a.n);
+    },
+    get maxCanal() { return Math.max(1, ...this.canaux.map((c) => c.n)); },
+    get livreurs() {
+      this.rev;
+      return this.d.users.filter((u) => u.role === "LIVREUR").map((u) => ({ ...u, dispo: TR.ls.get("dispo:" + u.nom, true),
+        enCourse: this.d.orders.filter((o) => o.livreur === u.nom && o.statut === "partie"), caisse: TR.caisseLivreur(this.d, u.nom) }));
+    },
+    get epuises() { this.rev; return this.d.produitsList.filter((p) => p.epuise); },
+    get fil() {
+      this.rev;
+      return this.d.orders.flatMap((o) => o.events.filter((e) => e.statut !== "brouillon").map((e) => ({ ...e, id: o.id }))).sort((a, b) => b.ts - a.ts).slice(0, 8);
+    },
+    get alertes() {
+      this.rev;
+      const a = [];
+      const clo = TR.clotures(this.d);
+      const n = Object.values(clo).filter((c) => c.statut === "a_valider").length;
+      if (n) a.push({ texte: `${n} clôture(s) de caisse livreur à valider`, href: "caisses.html", icon: "wallet", cls: "bg-warning-50 border-warning-500 text-warning-700" });
+      const ech = this.d.orders.filter((o) => o.statut === "echec");
+      if (ech.length) a.push({ texte: `${ech.length} échec(s) de livraison aujourd'hui · ${ech.map((o) => "#" + o.id).join(", ")}`, href: "../operateur/commande.html?id=" + ech[ech.length - 1].id, icon: "triangle-alert", cls: "bg-danger-50 border-danger-600 text-danger-700" });
+      return a;
+    },
+  };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="root" content="../">
+  <title>Mes courses · Livreur · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 14 · Mes courses (T-34). Smartphone Android, une main : quartier, repère, montant à encaisser, moyen de paiement.
+     États : ?etat=vide | chargement | erreur · ?calme=1 coupe l'arrivée automatique de démo. -->
+<body class="min-h-screen bg-neutral-200" x-data="courses()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="max-w-[480px] mx-auto min-h-[calc(100vh-24px)] bg-bg flex flex-col shadow-lg">
+<div data-include="partials/header-livreur.html" data-arg-titre="Mes courses"></div>
+<div data-include="partials/offline-banner.html" data-arg-detail="· vos actions partiront au retour du réseau"></div>
+
+<main class="flex-1 p-3 space-y-5">
+  <!-- Chargement -->
+  <template x-if="etat === 'chargement'">
+    <div class="space-y-3" aria-busy="true" aria-label="Chargement des courses">
+      <div class="skeleton h-24 rounded-lg"></div><div class="skeleton h-40 rounded-lg"></div><div class="skeleton h-40 rounded-lg"></div>
+    </div>
+  </template>
+  <template x-if="etat === 'erreur'">
+    <div class="card"><div data-include="partials/error-state.html" data-arg-quoi="vos courses"></div></div>
+  </template>
+
+  <template x-if="ready">
+    <div class="space-y-5">
+      <!-- Résumé -->
+      <a href="caisse.html" class="card card-pad grid grid-cols-2 gap-3 hover:border-line-strong" aria-label="Résumé, ouvrir ma caisse">
+        <div>
+          <p class="hint">À encaisser</p>
+          <p class="font-display text-2xl font-extrabold tabular" x-text="TR.fcfa(totalAEncaisser)"></p>
+          <p class="text-sm text-ink-muted" x-text="actives.length + ' course' + (actives.length > 1 ? 's' : '') + ' en cours'"></p>
+        </div>
+        <div class="border-l border-line pl-3">
+          <p class="hint">En poche</p>
+          <p class="font-display text-2xl font-extrabold tabular" :class="caisse.attendu > caisse.plafond ? 'text-danger-700' : ''" x-text="TR.fcfa(caisse.attendu)"></p>
+          <p class="text-sm text-ink-muted flex items-center gap-1">Ma caisse <svg class="icon w-4 h-4" aria-hidden="true"><use href="../assets/icons/sprite.svg#chevron-right"/></svg></p>
+        </div>
+      </a>
+
+      <!-- À récupérer -->
+      <section aria-labelledby="t-prete" x-show="list('prete').length">
+        <h2 id="t-prete" class="text-xl mb-2 flex items-center gap-2"><svg class="icon text-st-prete-solid" aria-hidden="true"><use href="../assets/icons/sprite.svg#bell-ring"/></svg>À récupérer au comptoir</h2>
+        <div class="space-y-3">
+          <template x-for="o in list('prete')" :key="o.id">
+            <div data-include="partials/course-card.html" data-arg-o="o"></div>
+          </template>
+        </div>
+        <button type="button" class="btn btn-xl btn-cta btn-block mt-3" @click="partirTout()" :disabled="!list('prete').some(o => TR.peutPartir(o, d))">
+          <svg class="icon w-7 h-7" aria-hidden="true"><use href="../assets/icons/sprite.svg#bike"/></svg>
+          <span x-text="list('prete').length > 1 ? 'Je pars avec les ' + list('prete').length : 'Je pars'"></span>
+        </button>
+        <p class="hint mt-1 text-center">Un appui = « Partie », heure enregistrée.</p>
+      </section>
+
+      <!-- En livraison -->
+      <section aria-labelledby="t-partie" x-show="list('partie').length">
+        <h2 id="t-partie" class="text-xl mb-2 flex items-center gap-2"><svg class="icon text-st-partie-solid" aria-hidden="true"><use href="../assets/icons/sprite.svg#navigation"/></svg>En livraison</h2>
+        <div class="space-y-3">
+          <template x-for="o in list('partie')" :key="o.id">
+            <div data-include="partials/course-card.html" data-arg-o="o"></div>
+          </template>
+        </div>
+      </section>
+
+      <!-- Vide -->
+      <div x-show="!actives.length" class="card">
+        <div data-include="partials/empty-state.html" data-arg-icone="bike" data-arg-titre="Aucune course pour le moment" data-arg-texte="Vous serez prévenu par un son dès qu'une commande vous est confiée."></div>
+      </div>
+
+      <!-- En cuisine -->
+      <section aria-labelledby="t-cuisine" x-show="enCuisine.length">
+        <h2 id="t-cuisine" class="text-lg mb-2 flex items-center gap-2 !text-ink-muted"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#chef-hat"/></svg>Bientôt prêtes</h2>
+        <ul class="card divide-y divide-line">
+          <template x-for="o in enCuisine" :key="o.id">
+            <li><a :href="'course.html?id=' + o.id" class="flex items-center gap-3 px-4 py-3 min-h-tap-lg">
+              <span class="font-display text-xl font-extrabold tabular" x-text="'#' + o.id"></span>
+              <span class="flex-1 min-w-0"><b class="block truncate" x-text="o.quartier"></b><span class="text-sm text-ink-muted" x-text="TR.st(o.statut).label"></span></span>
+              <span class="font-bold tabular text-sm" x-text="TR.aEncaisser(o, d) ? TR.fcfa(TR.aEncaisser(o, d)) : 'Payé'"></span>
+            </a></li>
+          </template>
+        </ul>
+      </section>
+
+      <!-- Terminées -->
+      <section aria-labelledby="t-fini" x-show="finies.length">
+        <h2 id="t-fini" class="text-lg mb-2 flex items-center gap-2 !text-ink-muted"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#history"/></svg>Terminées aujourd'hui <span class="tabular" x-text="'(' + finies.length + ')'"></span></h2>
+        <ul class="card divide-y divide-line">
+          <template x-for="o in finies" :key="o.id">
+            <li><a :href="'course.html?id=' + o.id" class="flex items-center gap-3 px-4 py-3 min-h-tap-lg">
+              <span class="font-display text-lg font-extrabold tabular text-ink-muted" x-text="'#' + o.id"></span>
+              <span class="flex-1 min-w-0"><span class="block truncate" x-text="o.quartier"></span>
+                <span class="text-sm text-ink-muted tabular" x-text="TR.st(o.statut).label + ' · ' + TR.hhmm(TR.evTs(o, o.statut))"></span></span>
+              <span data-include="partials/badge-statut.html" data-arg-statut="o.statut" data-arg-variante="soft"></span>
+            </a></li>
+          </template>
+        </ul>
+      </section>
+    </div>
+  </template>
+</main>
+<div data-include="partials/nav-livreur.html" data-arg-actif="courses"></div>
+</div>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function courses() {
+  return {
+    d: null, ready: false, etat: TR.q("etat") || "", nom: TR.livreur().nom,
+    async init() {
+      if (this.etat === "chargement" || this.etat === "erreur") return;
+      this.d = await TR.load();
+      this.ready = true;
+      // Caisse ou cuisine dans un autre onglet : nouvelle course, commande prête (simule le WebSocket)
+      addEventListener("storage", (e) => { if (/(patches|orders)$/.test(e.key || "")) this.sync(); });
+      if (!this.etat && !TR.q("calme")) setTimeout(() => this.simulerPrete(), 15000);
+    },
+    get mine() { return this.etat === "vide" ? [] : this.d.orders.filter((o) => o.livreur === this.nom && o.mode === "livraison"); },
+    list(s) { return this.mine.filter((o) => o.statut === s).sort((a, b) => TR.evTs(a, s) - TR.evTs(b, s)); },
+    get actives() { return this.mine.filter((o) => o.statut === "prete" || o.statut === "partie"); },
+    get enCuisine() { return this.mine.filter((o) => o.statut === "validee" || o.statut === "en_preparation"); },
+    get finies() { return this.mine.filter((o) => o.statut === "livree" || o.statut === "echec").sort((a, b) => b.id.localeCompare(a.id)); },
+    get totalAEncaisser() { return this.actives.reduce((s, o) => s + TR.aEncaisser(o, this.d), 0); },
+    get caisse() { return TR.caisseLivreur(this.d, this.nom); },
+    qui() { return { auteur: this.nom, poste: "Mobile" }; },
+    partir(o) {
+      if (!TR.peutPartir(o, this.d)) { this.$store.toasts.push(`#${o.id} : paiement mobile exigé avant le départ`, "warning"); return false; }
+      TR.setStatus(o, "partie", this.qui());
+      return true;
+    },
+    partirTout() {
+      const ok = this.list("prete").filter((o) => this.partir(o));
+      if (ok.length) this.$store.toasts.push(`Partie · ${ok.map((o) => "#" + o.id).join(", ")} · bonne route`, "success");
+    },
+    notifier(texte, kind = "info") { TR.ding(); this.$store.toasts.push(texte, kind, 6000); if (navigator.vibrate) navigator.vibrate(200); },
+    sync() {
+      const avant = new Map(this.d.orders.map((o) => [o.id, o.livreur]));
+      const { nouvelles, changees } = TR.refresh(this.d);
+      for (const o of this.d.orders) {
+        if (o.livreur === this.nom && avant.get(o.id) !== this.nom) this.notifier(`Nouvelle course #${o.id} · ${o.quartier}`);
+      }
+      changees.forEach(([o]) => { if (o.livreur === this.nom && o.statut === "prete") this.notifier(`#${o.id} est prête · à récupérer au comptoir`, "success"); });
+      this.d.orders = [...this.d.orders];
+    },
+    // Démo : la cuisine termine une de mes commandes
+    simulerPrete() {
+      const o = this.enCuisine[0];
+      if (!o) return;
+      TR.setStatus(o, "prete", { auteur: "Moussa Coulibaly", poste: "Cuisine" });
+      this.notifier(`#${o.id} est prête · à récupérer au comptoir`, "success");
+    },
+  };
+}
+</script>
+</body>
+</html>

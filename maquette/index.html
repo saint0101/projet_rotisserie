@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maquette Tasty Roasty · Sommaire</title>
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="dist/app.css">
+  <script src="assets/js/app.js"></script>
+  <script defer src="assets/js/vendor/alpine.min.js"></script>
+</head>
+<body x-data="{ lots: [] }" x-init="lots = await TR.json('data/ecrans.json')">
+<span class="maquette-banner"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#info"/></svg>MAQUETTE · données fictives</span>
+
+<header class="bg-surface border-b border-line">
+  <div class="max-w-5xl mx-auto px-4 md:px-8 py-6 flex flex-wrap items-center gap-6">
+    <img src="assets/img/logo.svg" alt="Tasty Roasty, Saveurs du monde" class="h-16 w-auto">
+    <div class="flex-1 min-w-[220px]">
+      <p class="text-sm font-bold text-ink-muted">Prototype cliquable · Lot 1 · T-01</p>
+      <h1>Application de gestion</h1>
+    </div>
+    <a href="styleguide.html" class="btn btn-lg btn-primary"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#star"/></svg>Charte graphique</a>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 md:px-8 py-8 space-y-8">
+  <section class="card card-pad flex flex-wrap items-center gap-4 bg-primary-50 border-primary-200">
+    <div class="flex-1 min-w-[240px]">
+      <h2 class="text-xl">Parcours de démo</h2>
+      <p class="text-ink-muted">Connexion → saisie d'un appel → récapitulatif → suivi → encaissement → justificatif.</p>
+    </div>
+    <a href="auth/pin.html" class="btn btn-lg btn-cta"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#arrow-right"/></svg>Commencer la démo</a>
+    <button type="button" class="btn btn-secondary" @click="TR.ls.clear(); location.reload()"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#rotate-ccw"/></svg>Réinitialiser</button>
+  </section>
+  <template x-for="lot in lots" :key="lot.lot">
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 x-text="lot.lot"></h2>
+        <span class="badge bg-surface-3 text-ink"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#smartphone"/></svg><span x-text="lot.device"></span></span>
+      </div>
+      <ul class="card divide-y divide-line">
+        <template x-for="s in lot.screens" :key="s.n">
+          <li class="pb-1">
+            <a :href="s.ready ? s.href : null" :aria-disabled="!s.ready" class="flex items-center gap-4 min-h-tap-lg px-4 py-2" :class="s.ready ? 'hover:bg-surface-2' : 'cursor-default'">
+              <span class="font-display text-2xl font-extrabold text-ink-brand w-10 tabular" x-text="s.n"></span>
+              <span class="flex-1 font-bold" x-text="s.title"></span>
+              <span class="hint hidden sm:inline" x-text="s.tasks"></span>
+              <span class="badge" :class="s.ready ? 'bg-success-100 text-success-700' : 'bg-surface-3 text-ink-muted'">
+                <svg class="icon" aria-hidden="true"><use :href="'assets/icons/sprite.svg#' + (s.ready ? 'circle-check' : 'clock')"/></svg>
+                <span x-text="s.ready ? 'Prêt' : 'À venir'"></span>
+              </span>
+            </a>
+            <div x-show="s.variantes?.length" class="flex flex-wrap gap-1.5 pl-[72px] pr-4 pb-2">
+              <span class="hint">États :</span>
+              <template x-for="v in s.variantes || []" :key="v.href"><a :href="v.href" class="text-sm font-bold text-ink-brand underline underline-offset-2 min-h-tap inline-flex items-center px-1" x-text="v.label"></a></template>
+            </div>
+          </li>
+        </template>
+      </ul>
+    </section>
+  </template>
+</main>
+</body>
+</html>

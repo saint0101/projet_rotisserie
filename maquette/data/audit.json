@@ -1,0 +1,119 @@
+[
+  {
+    "min_ago": 1460,
+    "auteur": "Akissi Bamba",
+    "poste": "Bureau",
+    "action": "prix",
+    "objet": "Poulet entier braisé · prix Glovo",
+    "avant": "7 000 FCFA",
+    "apres": "7 500 FCFA"
+  },
+  {
+    "min_ago": 1440,
+    "auteur": "Akissi Bamba",
+    "poste": "Bureau",
+    "action": "parametre",
+    "objet": "Livraison offerte · seuil",
+    "avant": "20 000 FCFA",
+    "apres": "15 000 FCFA"
+  },
+  {
+    "min_ago": 1380,
+    "auteur": "Akissi Bamba",
+    "poste": "Bureau",
+    "action": "utilisateur",
+    "objet": "Brice Aka · PIN",
+    "avant": "—",
+    "apres": "PIN réinitialisé"
+  },
+  {
+    "min_ago": 1310,
+    "auteur": "Akissi Bamba",
+    "poste": "Bureau",
+    "action": "caisse",
+    "objet": "Clôture Yacouba Sylla",
+    "avant": "Attendu 23 500 FCFA",
+    "apres": "Validée · écart 0"
+  },
+  {
+    "min_ago": 1290,
+    "auteur": "Akissi Bamba",
+    "poste": "Bureau",
+    "action": "remboursement",
+    "objet": "Commande #027 · Wave",
+    "avant": "Payé 8 000 FCFA",
+    "apres": "Remboursé 2 000 FCFA (produit manquant)"
+  },
+  {
+    "min_ago": 300,
+    "auteur": "Didier Kouamé",
+    "poste": "Mobile",
+    "action": "utilisateur",
+    "objet": "Didier Kouamé · connexion",
+    "avant": "—",
+    "apres": "Compte verrouillé (5 codes faux)"
+  },
+  {
+    "min_ago": 148,
+    "auteur": "Awa Koné",
+    "poste": "Caisse 1",
+    "action": "paiement",
+    "objet": "Commande #031 · Wave",
+    "avant": "À payer",
+    "apres": "Payé · réf. WV-7F3K2M9Q"
+  },
+  {
+    "min_ago": 137,
+    "auteur": "Awa Koné",
+    "poste": "Caisse 1",
+    "action": "paiement",
+    "objet": "Commande #032 · Espèces",
+    "avant": "À payer",
+    "apres": "Payé"
+  },
+  {
+    "min_ago": 114,
+    "auteur": "Yacouba Sylla",
+    "poste": "Mobile",
+    "action": "paiement",
+    "objet": "Commande #034 · Espèces",
+    "avant": "À payer",
+    "apres": "Payé"
+  },
+  {
+    "min_ago": 98,
+    "auteur": "Awa Koné",
+    "poste": "Caisse 1",
+    "action": "annulation",
+    "objet": "Commande #037 · Client a annulé",
+    "avant": "Nouvelle",
+    "apres": "Annulée"
+  },
+  {
+    "min_ago": 61,
+    "auteur": "Awa Koné",
+    "poste": "Caisse 1",
+    "action": "paiement",
+    "objet": "Commande #038 · MTN MoMo",
+    "avant": "À payer",
+    "apres": "Payé · réf. MP261124.0942.C77120"
+  },
+  {
+    "min_ago": 51,
+    "auteur": "Awa Koné",
+    "poste": "Caisse 1",
+    "action": "remise",
+    "objet": "Commande #040 · Client fidèle",
+    "avant": "0 FCFA",
+    "apres": "1 000 FCFA"
+  },
+  {
+    "min_ago": 36,
+    "auteur": "Awa Koné",
+    "poste": "Caisse 1",
+    "action": "paiement",
+    "objet": "Commande #040 · Wave",
+    "avant": "À payer",
+    "apres": "Payé · réf. WV-9QX2L7PA"
+  }
+]

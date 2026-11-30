@@ -1,0 +1,2 @@
+<!-- {% include "components/badge_canal.html" with canal=... variante="solid|soft" taille="badge-lg" %} -->
+<span class="badge {{taille}}" :class="TR.ch({{canal}}).{{variante}}"><svg class="icon" aria-hidden="true"><use :href="TR.icon(TR.ch({{canal}}).icon)"/></svg><span x-text="TR.ch({{canal}}).label"></span></span>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="root" content="../">
+  <title>Ma caisse · Livreur · Tasty Roasty</title>
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#842719">
+  <link rel="stylesheet" href="../dist/app.css">
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/include.js"></script>
+</head>
+<!-- Écran 17 · Ma caisse (T-36, RG-07) : espèces attendues / remises, plafond en poche, écart à la clôture.
+     Variantes : ?plafond=10000 (plafond dépassé) · #cloture (formulaire de fin de service ouvert) -->
+<body class="min-h-screen bg-neutral-200" x-data="caisse()" x-init="init()">
+<div data-include="partials/maquette-banner.html"></div>
+<div class="max-w-[480px] mx-auto min-h-[calc(100vh-24px)] bg-bg flex flex-col shadow-lg">
+<div data-include="partials/header-livreur.html" data-arg-titre="Ma caisse"></div>
+<div data-include="partials/offline-banner.html" data-arg-detail="· vos actions partiront au retour du réseau"></div>
+
+<main class="flex-1 p-3 space-y-4" x-show="c">
+  <template x-if="c">
+    <div class="space-y-4">
+      <!-- En poche + plafond -->
+      <section class="card card-pad space-y-3" aria-labelledby="poche-t">
+        <p id="poche-t" class="hint flex items-center gap-1.5"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#banknote"/></svg>Espèces en poche</p>
+        <p class="font-display text-4xl font-extrabold tabular leading-none" :class="depasse ? 'text-danger-700' : '!text-ink'" x-text="TR.fcfa(c.attendu)"></p>
+        <div>
+          <div class="h-4 rounded-pill bg-neutral-100 overflow-hidden" role="meter" aria-label="Part du plafond d'espèces" :aria-valuenow="c.attendu" aria-valuemin="0" :aria-valuemax="c.plafond">
+            <div class="h-full rounded-pill transition-all" :class="depasse ? 'bg-danger-600' : pct >= 80 ? 'bg-warning-500' : 'bg-success-600'" :style="`width:${Math.min(100, pct)}%`"></div>
+          </div>
+          <p class="text-sm mt-1 flex justify-between"><span class="tabular" x-text="pct + ' % du plafond'"></span><span>Plafond <b class="tabular" x-text="TR.fcfa(c.plafond)"></b></span></p>
+        </div>
+        <div x-show="depasse" class="rounded-md bg-danger-50 text-danger-700 p-3 flex gap-2 font-bold" role="alert">
+          <svg class="icon mt-0.5 shrink-0" aria-hidden="true"><use href="../assets/icons/sprite.svg#triangle-alert"/></svg>
+          <span>Plafond dépassé : déposez au moins <span class="tabular" x-text="TR.fcfa(c.attendu - c.plafond)"></span> à la caisse avant la prochaine course.</span>
+        </div>
+        <p x-show="!depasse && pct >= 80" class="rounded-md bg-warning-50 text-warning-700 p-3 font-bold">Bientôt au plafond : pensez à déposer au retour.</p>
+        <button type="button" class="btn btn-lg btn-secondary btn-block" :disabled="!c.attendu || !!c.cloture" @click="openDepot()">
+          <svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#hand-coins"/></svg>Déposer à la caisse</button>
+      </section>
+
+      <!-- Calcul -->
+      <section class="card overflow-hidden" aria-label="Détail du calcul">
+        <dl class="divide-y divide-line text-lg">
+          <div class="flex justify-between px-4 py-3"><dt>Espèces encaissées</dt><dd class="font-bold tabular" x-text="TR.fcfa(c.encaisse)"></dd></div>
+          <div class="flex justify-between px-4 py-3"><dt>Déjà déposées</dt><dd class="font-bold tabular" x-text="(c.depose ? '− ' : '') + TR.fcfa(c.depose)"></dd></div>
+          <div class="flex justify-between px-4 py-3 bg-surface-2"><dt class="font-bold leading-tight">Espèces<br>attendues</dt><dd class="font-display text-2xl font-extrabold tabular" x-text="TR.fcfa(c.attendu)"></dd></div>
+        </dl>
+        <p class="hint px-4 py-2 border-t border-line" x-show="encore">Encore <b class="tabular" x-text="TR.fcfa(encore)"></b> à encaisser sur vos courses en cours.</p>
+      </section>
+
+      <!-- Encaissements -->
+      <section aria-labelledby="enc-t">
+        <h2 id="enc-t" class="text-lg mb-2 !text-ink-muted">Encaissements du jour</h2>
+        <ul class="card divide-y divide-line">
+          <template x-for="x in c.encaissements" :key="x.o.id">
+            <li class="flex items-center gap-3 px-4 py-3">
+              <span class="font-display text-lg font-extrabold tabular" x-text="'#' + x.o.id"></span>
+              <span class="flex-1 min-w-0"><span class="block truncate" x-text="x.o.quartier"></span><span class="text-sm text-ink-muted tabular" x-text="'Livrée à ' + TR.hhmm(x.ts)"></span></span>
+              <b class="tabular" x-text="TR.fcfa(x.montant)"></b>
+            </li>
+          </template>
+          <template x-for="(p, i) in c.depots" :key="'d' + i">
+            <li class="flex items-center gap-3 px-4 py-3 bg-surface-2">
+              <svg class="icon text-ink-muted" aria-hidden="true"><use href="../assets/icons/sprite.svg#landmark"/></svg>
+              <span class="flex-1 min-w-0"><span class="block">Dépôt à la caisse</span><span class="text-sm text-ink-muted tabular" x-text="TR.hhmm(p.ts) + ' · ' + (p.statut === 'confirme' ? 'confirmé' : 'à confirmer par la caisse')"></span></span>
+              <b class="tabular" x-text="'− ' + TR.fcfa(p.montant)"></b>
+            </li>
+          </template>
+          <li x-show="!c.encaissements.length" class="px-4 py-6 text-center text-ink-muted">Aucune espèce encaissée aujourd'hui.</li>
+        </ul>
+      </section>
+
+      <!-- Clôture -->
+      <section class="card card-pad space-y-3" aria-labelledby="clo-t" id="cloture">
+        <h2 id="clo-t" class="text-xl flex items-center gap-2"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#lock"/></svg>Fin de service</h2>
+        <template x-if="!c.cloture">
+          <div class="space-y-3">
+            <p x-show="enCours" class="rounded-md bg-warning-50 text-warning-700 p-3">Il vous reste <b x-text="enCours"></b> course<span x-show="enCours > 1">s</span> en livraison. Terminez vos livraisons avant de clôturer.</p>
+            <div class="field">
+              <label class="label" for="compte">Espèces remises (comptées avec la caisse)</label>
+              <input id="compte" class="input input-lg tabular text-2xl" inputmode="numeric" placeholder="0" :value="compte === null ? '' : compte"
+                     @input="compte = $event.target.value.replace(/\D/g, '') === '' ? null : +$event.target.value.replace(/\D/g, '')">
+            </div>
+            <div x-show="compte !== null" class="rounded-md p-3 flex items-center gap-3" :class="ecartCls">
+              <svg class="icon w-7 h-7 shrink-0" aria-hidden="true"><use :href="TR.icon(ecart === 0 ? 'circle-check' : 'triangle-alert')"/></svg>
+              <span class="flex-1 font-bold" x-text="ecart === 0 ? 'Caisse juste' : ecart < 0 ? 'Il manque' : 'Excédent'"></span>
+              <span class="font-display text-2xl font-extrabold tabular" x-show="ecart !== 0" x-text="(ecart > 0 ? '+ ' : '− ') + TR.fcfa(Math.abs(ecart))"></span>
+            </div>
+            <button type="button" class="btn btn-lg !min-h-[64px] btn-primary btn-block" :disabled="compte === null || enCours > 0" @click="cloturer()">
+              <svg class="icon w-7 h-7" aria-hidden="true"><use href="../assets/icons/sprite.svg#send"/></svg>Clôturer ma caisse</button>
+            <p class="hint">La gérante valide la clôture et l'écart éventuel.</p>
+          </div>
+        </template>
+        <template x-if="c.cloture">
+          <div class="space-y-2" role="status">
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-md bg-surface-2 p-2"><p class="hint">Attendues</p><p class="font-bold tabular" x-text="TR.fcfa(c.cloture.attendu)"></p></div>
+              <div class="rounded-md bg-surface-2 p-2"><p class="hint">Remises</p><p class="font-bold tabular" x-text="TR.fcfa(c.cloture.remis)"></p></div>
+              <div class="rounded-md p-2" :class="c.cloture.ecart === 0 ? 'bg-success-50 text-success-700' : 'bg-danger-50 text-danger-700'"><p class="text-sm font-bold">Écart</p><p class="font-bold tabular" x-text="c.cloture.ecart === 0 ? '0' : (c.cloture.ecart > 0 ? '+ ' : '− ') + TR.fcfa(Math.abs(c.cloture.ecart))"></p></div>
+            </div>
+            <p class="flex items-center gap-2 text-lg font-bold" :class="c.cloture.statut === 'validee' ? 'text-success-700' : 'text-warning-700'">
+              <svg class="icon" aria-hidden="true"><use :href="TR.icon(c.cloture.statut === 'validee' ? 'shield-check' : 'clock')"/></svg>
+              <span x-text="c.cloture.statut === 'validee' ? 'Clôture validée par la gérante' : 'Envoyée à ' + TR.hhmm(c.cloture.ts) + ' · en attente de validation'"></span></p>
+            <button type="button" class="btn btn-ghost" x-show="c.cloture.statut !== 'validee'" @click="annulerCloture()"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#undo-2"/></svg>Corriger le montant</button>
+          </div>
+        </template>
+      </section>
+    </div>
+  </template>
+</main>
+<div data-include="partials/nav-livreur.html" data-arg-actif="caisse"></div>
+</div>
+
+<!-- Dépôt en cours de service -->
+<template x-if="c"><div class="modal-backdrop" x-show="depot" x-cloak x-transition.opacity @keydown.escape.window="depot = false">
+  <form class="modal max-w-[480px]" role="dialog" aria-modal="true" aria-labelledby="dep-t" @click.outside="depot = false" @submit.prevent="deposer()">
+    <div class="modal-head">
+      <h2 id="dep-t" class="text-2xl">Déposer à la caisse</h2>
+      <button type="button" class="btn btn-ghost btn-icon" @click="depot = false" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="../assets/icons/sprite.svg#x"/></svg></button>
+    </div>
+    <div class="modal-body space-y-3">
+      <div class="field">
+        <label class="label" for="mdep">Montant remis à l'opératrice</label>
+        <input id="mdep" class="input input-lg tabular text-2xl" inputmode="numeric" :value="montant || ''" @input="montant = +$event.target.value.replace(/\D/g, '')">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="choice" @click="montant = c.attendu">Tout (<span class="tabular" x-text="TR.fcfa(c.attendu)"></span>)</button>
+          <button type="button" class="choice" x-show="depasse" @click="montant = c.attendu - c.plafond">Le dépassement</button>
+        </div>
+        <p class="error-msg" x-show="montant > c.attendu">Plus que les espèces attendues.</p>
+      </div>
+      <p class="hint">L'opératrice confirme la réception sur son poste.</p>
+    </div>
+    <div class="p-4 border-t border-line">
+      <button class="btn btn-xl btn-primary btn-block" :disabled="!montant || montant > c.attendu"><svg class="icon w-7 h-7" aria-hidden="true"><use href="../assets/icons/sprite.svg#check"/></svg>Enregistrer le dépôt</button>
+    </div>
+  </form>
+</div></template>
+<div data-include="partials/toast-stack.html"></div>
+
+<script>
+function caisse() {
+  return {
+    d: null, nom: TR.livreur().nom, rev: 0, compte: null, depot: false, montant: 0,
+    async init() {
+      this.d = await TR.load();
+      addEventListener("storage", (e) => { if (/(patches|orders|depots|clotures)$/.test(e.key || "")) { TR.refresh(this.d); this.rev++; } });
+      if (location.hash === "#cloture") this.$nextTick(() => document.getElementById("compte")?.focus());
+    },
+    get c() { this.rev; return this.d ? TR.caisseLivreur(this.d, this.nom) : null; },
+    get mine() { return this.d.orders.filter((o) => o.livreur === this.nom); },
+    get enCours() { return this.mine.filter((o) => o.statut === "partie").length; },
+    get encore() { return this.mine.filter((o) => ["prete", "partie"].includes(o.statut)).reduce((s, o) => s + TR.aEncaisser(o, this.d), 0); },
+    get pct() { return !this.c ? 0 : Math.round((this.c.attendu / this.c.plafond) * 100); },
+    get depasse() { return !!this.c && this.c.attendu > this.c.plafond; },
+    get ecart() { return (this.compte ?? 0) - (this.c?.attendu || 0); },
+    get ecartCls() { return this.ecart === 0 ? "bg-success-50 text-success-700" : "bg-danger-50 text-danger-700"; },
+    openDepot() { this.montant = this.depasse ? this.c.attendu - this.c.plafond : this.c.attendu; this.depot = true; },
+    deposer() {
+      TR.ls.set("depots", [...TR.ls.get("depots", []), { livreur: this.nom, montant: this.montant, ts: Date.now(), statut: "a_confirmer" }]);
+      this.depot = false; this.rev++;
+      this.$store.toasts.push(`Dépôt de ${TR.fcfa(this.montant)} enregistré`, "success");
+    },
+    cloturer() {
+      const all = TR.ls.get("clotures", {});
+      all[this.nom] = { livreur: this.nom, attendu: this.c.attendu, remis: this.compte, ecart: this.ecart, ts: Date.now(), statut: "a_valider" };
+      TR.ls.set("clotures", all);
+      this.rev++;
+      this.$store.toasts.push(this.ecart === 0 ? "Caisse clôturée · caisse juste" : "Caisse clôturée · écart signalé à la gérante", this.ecart === 0 ? "success" : "warning", 5000);
+    },
+    annulerCloture() {
+      const all = TR.ls.get("clotures", {});
+      delete all[this.nom];
+      TR.ls.set("clotures", all);
+      this.compte = null; this.rev++;
+    },
+  };
+}
+</script>
+</body>
+</html>
