@@ -1,5 +1,5 @@
 # uv run pre-commit install  (fait par `make install`)
-exclude: ^(maquette/|src/static/(js/vendor|icons|img|fonts|sounds)/|frontend/scss/_charte\.scss$|docs/.*\.(pdf|docx|txt)$)
+exclude: ^(maquette/|static/(js|css|icons|img|fonts|sounds)/|docs/.*\.(pdf|docx|txt)$)
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

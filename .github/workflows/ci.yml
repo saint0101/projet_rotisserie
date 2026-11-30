@@ -53,15 +53,15 @@ jobs:
       - name: Ruff (format)
         run: uv run ruff format --check .
       - name: Mypy
-        run: uv run mypy src
+        run: uv run mypy .
       - name: Migrations à jour
-        run: uv run src/manage.py makemigrations --check --dry-run
+        run: uv run manage.py makemigrations --check --dry-run
       - name: check --deploy (settings prod)
         env:
           DJANGO_SETTINGS_MODULE: config.settings.prod
           DJANGO_SECRET_KEY: ci-${{ github.run_id }}-${{ github.run_attempt }}-not-a-real-secret-0123456789abcdef
           DJANGO_ALLOWED_HOSTS: example.com
-        run: uv run src/manage.py check --deploy --fail-level WARNING
+        run: uv run manage.py check --deploy --fail-level WARNING
       - name: Tests
         run: uv run pytest --cov --cov-report=term --cov-report=xml
       # Seuil ≥ 80 % sur orders, payments, receipts, delivery : activé dès que ces apps ont du code (phase 4+).

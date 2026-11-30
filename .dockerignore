@@ -5,13 +5,14 @@
 .env
 .env.*
 maquette
+scripts
+tests
 docs
 imgs
 *.pdf
 *.md
 !README.md
-src/staticfiles
-src/static/dist
+staticfiles
 media
 .mypy_cache
 .ruff_cache

@@ -50,8 +50,7 @@ package = false
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src"]
-extend-exclude = ["maquette", "src/apps/*/migrations"]
+extend-exclude = ["maquette", "apps/*/migrations", "static"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "DJ", "S", "SIM", "RUF", "C4", "PT"]
@@ -59,8 +58,9 @@ ignore = ["RUF012", "S101"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "PT004"]
-"src/apps/*/tests/**" = ["S"]
-"src/config/settings/*.py" = ["F403", "F405"]
+"apps/*/tests/**" = ["S"]
+"config/settings/*.py" = ["F403", "F405"]
+"scripts/build_theme.py" = ["E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["apps", "config"]
@@ -68,7 +68,7 @@ known-first-party = ["apps", "config"]
 # ---------------------------------------------------------------- mypy
 [tool.mypy]
 python_version = "3.12"
-mypy_path = "src"
+mypy_path = "."
 plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 ignore_missing_imports = true
 check_untyped_defs = true
@@ -81,14 +81,14 @@ django_settings_module = "config.settings.test"
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
-pythonpath = ["src"]
-testpaths = ["tests", "src/apps"]
+pythonpath = ["."]
+testpaths = ["tests", "apps"]
 python_files = ["test_*.py"]
 addopts = "-ra --strict-markers --reuse-db"
 filterwarnings = ["ignore::DeprecationWarning:celery.*"]
 
 [tool.coverage.run]
-source = ["src/apps"]
+source = ["apps"]
 omit = ["*/migrations/*", "*/tests/*"]
 branch = true
 

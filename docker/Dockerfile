@@ -1,14 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Image unique pour web, worker et beat (commande différente, voir entrypoint.sh).
-# Cibles : `runtime` (test/prod, par défaut) et `dev` (compose local, hot reload).
-
-# ------------------------------------------- CSS (Bootstrap 5 + charte, Sass)
-FROM node:24-alpine AS css
-WORKDIR /build/frontend
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY frontend/ ./
-RUN mkdir -p /build/src/static/dist && npm run build
+# Cibles : `runtime` (test/prod, par défaut) et `dev` (compose local, rechargement à chaud).
+# Pas de Node : Bootstrap, HTMX et le thème sont des fichiers statiques (dossier static/).
 
 # ------------------------------------------------------------- Base Python
 FROM python:3.12-slim AS python-base
@@ -18,8 +11,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/app/.venv \
-    PATH="/app/.venv/bin:$PATH" \
-    PYTHONPATH=/app/src
+    PATH="/app/.venv/bin:$PATH"
 # Bibliothèques système de WeasyPrint (PDF des justificatifs)
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -52,12 +44,16 @@ ENV DJANGO_SETTINGS_MODULE=config.settings.prod \
 RUN groupadd --system --gid 1000 app \
  && useradd --system --uid 1000 --gid app --home-dir /app --shell /usr/sbin/nologin app
 COPY --from=builder /app/.venv /app/.venv
-COPY src/ /app/src/
-COPY --from=css /build/src/static/dist /app/src/static/dist
+# Projet Django : manage.py, config/, apps/, templates/, static/
+COPY manage.py ./
+COPY config/ ./config/
+COPY apps/ ./apps/
+COPY templates/ ./templates/
+COPY static/ ./static/
 COPY docker/entrypoint.sh /entrypoint.sh
 # collectstatic au build (valeurs factices : aucune connexion n'est ouverte)
 RUN DJANGO_SECRET_KEY=build-only DATABASE_URL=sqlite://:memory: \
-    python src/manage.py collectstatic --noinput \
+    python manage.py collectstatic --noinput \
  && mkdir -p /app/media \
  && chown -R app:app /app/media
 USER app

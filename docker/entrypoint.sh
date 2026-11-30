@@ -6,7 +6,6 @@ cd /app
 case "${1:-web}" in
   web)
     exec gunicorn config.asgi:application \
-      --chdir /app/src \
       --worker-class uvicorn.workers.UvicornWorker \
       --workers "${WEB_CONCURRENCY:-3}" \
       --bind 0.0.0.0:8000 \
@@ -15,17 +14,17 @@ case "${1:-web}" in
       --access-logfile -
     ;;
   worker)
-    exec celery --workdir /app/src -A config worker --loglevel "${LOG_LEVEL:-INFO}" --concurrency "${CELERY_CONCURRENCY:-2}"
+    exec celery -A config worker --loglevel "${LOG_LEVEL:-INFO}" --concurrency "${CELERY_CONCURRENCY:-2}"
     ;;
   beat)
-    exec celery --workdir /app/src -A config beat --loglevel "${LOG_LEVEL:-INFO}"
+    exec celery -A config beat --loglevel "${LOG_LEVEL:-INFO}"
     ;;
   migrate)
-    exec python src/manage.py migrate --noinput
+    exec python manage.py migrate --noinput
     ;;
   dev)
-    python src/manage.py migrate --noinput
-    exec python src/manage.py runserver 0.0.0.0:8000
+    python manage.py migrate --noinput
+    exec python manage.py runserver 0.0.0.0:8000
     ;;
   *)
     exec "$@"

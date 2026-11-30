@@ -15,9 +15,8 @@ x-app: &app
     EMAIL_HOST: mailpit
     EMAIL_PORT: "1025"
   volumes:
-    - ./src:/app/src
-    - ./tests:/app/tests
-    - ./pyproject.toml:/app/pyproject.toml:ro
+    - .:/app            # code du projet monté : rechargement à chaud
+    - /app/.venv        # conserve le venv installé dans l'image
   depends_on:
     db:
       condition: service_healthy
@@ -25,6 +24,7 @@ x-app: &app
       condition: service_healthy
 
 services:
+  # Django (runserver ASGI : HTTP + WebSocket)
   web:
     <<: *app
     build:
@@ -42,26 +42,18 @@ services:
       start_period: 30s
       retries: 5
 
+  # Celery : tâches de fond (PDF, sauvegardes)
   worker:
     <<: *app
     command: ["worker"]
 
+  # Celery beat : tâches planifiées
   beat:
     <<: *app
     command: ["beat"]
     depends_on:  # web applique les migrations (tables django_celery_beat) avant
       web:
         condition: service_healthy
-
-  css:
-    image: node:24-alpine
-    working_dir: /app/frontend
-    command: sh -c "npm ci --no-audit --no-fund && npm run watch"
-    volumes:
-      - ./frontend:/app/frontend
-      - /app/frontend/node_modules
-      - ./src/static:/app/src/static
-    profiles: ["css"]
 
   db:
     image: postgres:16-alpine

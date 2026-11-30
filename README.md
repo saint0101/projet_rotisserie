@@ -5,47 +5,86 @@ Ce dépôt contient le **lot 1 (MVP)**, dont la mise en production est prévue l
 
 | | |
 |---|---|
-| Back-end | Python 3.12 · Django 5.2 LTS (MVT) · Django REST Framework · Channels (WebSocket) · Celery |
-| Front | Templates Django · **Bootstrap 5.3** aux couleurs de la charte · HTMX (sans JS métier) |
+| Framework | **Django 5.2 LTS** (Modèles · Vues · Templates) · Python 3.12 |
+| API REST | **Django REST Framework** (serializers + api_views) · documentation Swagger |
+| Front | Templates Django · **Bootstrap 5.3** aux couleurs de la charte · HTMX |
+| Temps réel et tâches | Django Channels (WebSocket) · Celery |
 | Données | PostgreSQL 16 · Redis 7 |
-| Livraison | Docker · GitHub Actions · GHCR · VPS + Nginx + Cloudflare |
+| Conteneurs et livraison | **Docker** · docker compose · GitHub Actions |
 
 ## Démarrage rapide
 
-Prérequis : Docker Desktop, [uv](https://docs.astral.sh/uv/) et Node 20 ou plus.
+Prérequis : Docker Desktop et [uv](https://docs.astral.sh/uv/). Node.js n'est pas nécessaire.
 
 ```bash
-cp .env.example .env      # facultatif en dev : des valeurs par défaut existent
-make install              # dépendances Python + front + hooks pre-commit
-make up                   # web, worker, beat, PostgreSQL, Redis, Mailpit
+cp .env.example .env      # facultatif en dev
+make up                   # web, worker, beat, PostgreSQL, Redis, Mailpit (Docker)
 ```
 
-- Application : http://localhost:8000
-- Santé : http://localhost:8000/health/
-- API (Swagger, dev et test seulement) : http://localhost:8000/api/docs/
-- E-mails de dev (Mailpit) : http://localhost:8025
+| URL | Rôle |
+|---|---|
+| http://localhost:8000 | Application |
+| http://localhost:8000/admin/ | Administration Django |
+| http://localhost:8000/api/v1/ | API REST |
+| http://localhost:8000/api/docs/ | Documentation de l'API (Swagger, dev et test seulement) |
+| http://localhost:8000/health/ | Sonde de santé (base de données et Redis) |
+| http://localhost:8025 | E-mails de dev (Mailpit) |
 
-`make help` liste toutes les commandes : `make test`, `make lint`, `make fmt`, `make ci`, `make migrate`, `make shell`, `make css`…
+`make help` liste toutes les commandes.
 
-## Organisation (Django MVT)
+## Architecture du code (structure Django standard)
 
 ```
-src/config/            settings (base, dev, test, prod), urls, asgi, celery
-src/apps/<app>/        models.py (Modèle) · views.py (Contrôleur) · services.py et selectors.py (règles métier)
-                       api/ (DRF) · permissions.py · admin.py · tests/
-src/templates/         Vues HTML (une zone par rôle : operateur, cuisine, livreur, gerant)
-src/static/            CSS compilé, polices, logos, htmx et bootstrap en local (aucun CDN)
-frontend/              sources Sass : Bootstrap + charte générée depuis la maquette
-maquette/              prototype statique validé (T-01), référence visuelle uniquement
-docs/                  cahier des charges, offre, QUESTIONS.md, architecture, exploitation
+projet_rotisserie/
+├── manage.py                 commande Django : uv run manage.py <commande>
+├── config/                   le projet Django
+│   ├── settings/             base.py (commun) · dev.py · test.py · prod.py
+│   ├── urls.py               routes HTML : inclut le urls.py de chaque app
+│   ├── api_urls.py           routes de l'API REST /api/v1/ : inclut le api_urls.py de chaque app
+│   ├── asgi.py · wsgi.py     serveurs (ASGI : HTTP + WebSocket)
+│   └── celery.py             tâches de fond
+├── apps/                     les applications Django (une par domaine métier)
+│   └── orders/               exemple : les commandes
+│       ├── models.py         MODÈLES : tables de la base (ORM Django)
+│       ├── views.py          VUES : écrans HTML (reçoivent la requête, rendent un template)
+│       ├── urls.py           routes des écrans HTML de l'app
+│       ├── forms.py          formulaires Django (validation des saisies)
+│       ├── templates/orders/ TEMPLATES : pages HTML (Bootstrap)
+│       ├── serializers.py    API REST : conversion modèle ⇄ JSON (DRF)
+│       ├── api_views.py      API REST : vues DRF (APIView / ViewSet)
+│       ├── api_urls.py       API REST : routes de l'app (router DRF)
+│       ├── services.py       règles métier (calcul du total, statuts…) partagées entre vues HTML et API
+│       ├── admin.py          administration Django
+│       ├── migrations/       évolutions du schéma de la base
+│       └── tests/            tests automatisés (pytest)
+├── templates/                templates communs : base.html (mise en page, CSS, JS)
+├── static/                   fichiers statiques
+│   ├── css/                  bootstrap.min.css + theme.css (charte Tasty Roasty)
+│   ├── js/                   bootstrap.bundle.min.js + htmx.min.js (bibliothèques, pas de code métier)
+│   └── fonts/ img/ icons/ sounds/
+├── docker/                   Dockerfile (image unique web/worker/beat) · entrypoint.sh · nginx/
+├── compose.yaml              environnement de dev (Docker)
+├── scripts/                  build_theme.py : génère static/css/theme.css depuis la charte
+├── tests/                    tests transverses (API, parcours complets)
+├── docs/                     cahier des charges, offre, QUESTIONS.md
+└── maquette/                 prototype statique validé (T-01) : référence visuelle uniquement,
+                              non utilisé par l'application
 ```
 
-La charte (couleurs, canaux, statuts, polices) a une seule source : `maquette/data/charte.json`. Après une modification de cette charte, lancez `make charte` pour régénérer `frontend/scss/_charte.scss` et le CSS.
+**Fonctionnement d'une requête** : `config/urls.py` → `apps/<app>/urls.py` → `views.py` (qui lit et écrit via `models.py` et `services.py`) → `templates/<app>/*.html` → page HTML rendue par le serveur.
+Pour l'API : `/api/v1/<app>/` → `api_urls.py` → `api_views.py` → `serializers.py` → JSON.
+
+Les 14 apps : `core` (socle, santé), `accounts` (utilisateurs, rôles, PIN), `settings_app` (paramètres métier), `audit` (journal), `catalog` (produits), `customers` (clients), `orders` (commandes), `kitchen` (cuisine), `delivery` (livraison), `payments` (paiements), `receipts` (justificatifs), `dashboard` (KPI), `exports` (CSV/Excel), `continuity` (mode papier).
+
+## Design
+
+Bootstrap 5.3 est utilisé tel quel (`static/css/bootstrap.min.css`). Le fichier `static/css/theme.css` le personnalise aux couleurs de la charte de la maquette validée : brun du logo, bouton orange `btn-cta`, polices Baloo 2 et Atkinson, gros boutons tactiles de 48 px minimum, badges `badge-ch-<canal>` et `badge-st-<statut>`, thème sombre de la cuisine via `data-bs-theme="dark"`.
+Ce fichier est généré depuis `maquette/data/charte.json` par `make theme`.
 
 ## Qualité
 
 - `make lint` : ruff (lint et format) et mypy.
-- `make test` : pytest sur un vrai PostgreSQL (lancé automatiquement par compose).
+- `make test` : pytest sur un vrai PostgreSQL (lancé automatiquement par Docker).
 - `make ci` : reproduit la CI, avec en plus `makemigrations --check` et `check --deploy`.
 - Commits au format Conventional Commits, avec l'ID de tâche : `feat(orders): T-18 calcul du total`.
 

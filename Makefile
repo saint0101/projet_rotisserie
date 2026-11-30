@@ -1,22 +1,21 @@
 # Tasty Roasty · commandes du projet. `make help` liste les cibles.
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
-MANAGE  := uv run src/manage.py
+MANAGE  := uv run manage.py
 .PHONY: help install up down logs ps build migrate makemigrations shell superuser \
-        test cov lint fmt typecheck ci css css-watch charte deps-up check-deploy \
+        test cov lint fmt ci theme deps-up check-deploy \
         maquette maquette-build maquette-tokens
 
 help: ## Liste des commandes
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}'
 
 # ---------------------------------------------------------------- Installation
-install: ## Dépendances Python (uv) + front + hooks pre-commit
+install: ## Dépendances Python (uv) + hooks pre-commit
 	uv sync
-	cd frontend && npm ci && npm run vendor
 	uv run pre-commit install
 
 # --------------------------------------------------------------- Docker (dev)
-up: css ## Démarre la stack dev (web, worker, beat, db, redis, mailpit)
+up: ## Démarre la stack dev (web, worker, beat, db, redis, mailpit)
 	$(COMPOSE) up -d --build
 	@echo "→ http://localhost:8000   ·   Mailpit http://localhost:8025"
 
@@ -37,26 +36,20 @@ build: ## Construit l'image runtime (prod/test)
 
 # -------------------------------------------------------------------- Django
 migrate: ## Applique les migrations
-	$(COMPOSE) exec web python src/manage.py migrate
+	$(COMPOSE) exec web python manage.py migrate
 
 makemigrations: ## Crée les migrations
-	$(COMPOSE) exec web python src/manage.py makemigrations
+	$(COMPOSE) exec web python manage.py makemigrations
 
 shell: ## Shell Django
-	$(COMPOSE) exec web python src/manage.py shell
+	$(COMPOSE) exec web python manage.py shell
 
 superuser: ## Crée un super-utilisateur
-	$(COMPOSE) exec web python src/manage.py createsuperuser
+	$(COMPOSE) exec web python manage.py createsuperuser
 
-# ------------------------------------------------------------------- Front
-css: ## Compile le CSS (Bootstrap + charte, Sass) → src/static/dist/app.css
-	cd frontend && npm run -s build
-
-css-watch: ## Recompile le CSS à chaque modification
-	cd frontend && npm run watch
-
-charte: ## Recopie la charte de la maquette (tokens, polices, logos)
-	./frontend/sync-charte.sh && $(MAKE) css
+# -------------------------------------------------------------------- Thème
+theme: ## Régénère static/css/theme.css (Bootstrap aux couleurs de la charte)
+	uv run python scripts/build_theme.py
 
 # ---------------------------------------------------------------- Qualité
 test: deps-up ## Tests (pytest) avec PostgreSQL et Redis du compose
@@ -68,7 +61,7 @@ cov: deps-up ## Tests + couverture
 lint: ## ruff (lint + format) + mypy
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy src
+	uv run mypy .
 
 fmt: ## Formate et corrige automatiquement
 	uv run ruff format .
@@ -77,7 +70,7 @@ fmt: ## Formate et corrige automatiquement
 check-deploy: ## Contrôles Django de déploiement (settings prod)
 	DJANGO_SETTINGS_MODULE=config.settings.prod DJANGO_SECRET_KEY=$$(python3 -c "import secrets;print(secrets.token_urlsafe(50))") \
 	DATABASE_URL=sqlite://:memory: DJANGO_ALLOWED_HOSTS=example.com \
-	uv run src/manage.py check --deploy --fail-level WARNING
+	uv run manage.py check --deploy --fail-level WARNING
 
 ci: lint deps-up ## Reproduit la CI en local
 	$(MANAGE) makemigrations --check --dry-run --settings=config.settings.test
