@@ -1,0 +1,55 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}{% if product.pk %}{{ product.name }}{% else %}Nouveau produit{% endif %}{% endblock %}
+{% block page_title %}Catalogue{% endblock %}
+{% block content %}
+<a href="{% url 'catalog:list' %}" class="btn btn-link px-0 mb-2">{% icon "arrow-left" %}Catalogue</a>
+<form method="post" enctype="multipart/form-data" class="card card-body" style="max-width: 52rem" novalidate>
+  {% csrf_token %}
+  <div class="d-flex align-items-center gap-3 mb-3">
+    {% if product.pk %}{% include "catalog/partials/thumb.html" with product=product size=72 %}{% endif %}
+    <h1 class="h2 mb-0">{% if product.pk %}{{ product.name }}{% else %}Nouveau produit{% endif %}</h1>
+  </div>
+  {% for error in form.non_field_errors %}<p class="alert alert-danger">{{ error }}</p>{% endfor %}
+  <div class="row">
+    <div class="col-md-7">{% include "partials/field.html" with field=form.name %}</div>
+    <div class="col-md-5">{% include "partials/field.html" with field=form.short_name %}</div>
+    <div class="col-md-7">{% include "partials/field.html" with field=form.category %}</div>
+    <div class="col-md-5">{% include "partials/field.html" with field=form.sort_order %}</div>
+    <div class="col-12">{% include "partials/field.html" with field=form.description %}</div>
+  </div>
+
+  <fieldset class="mb-3">
+    <legend class="form-label fw-bold fs-6">Prix par canal (F CFA) <span class="text-danger" aria-hidden="true">*</span></legend>
+    <div class="row g-2">
+      <div class="col-sm-4">{% include "partials/field.html" with field=form.price_direct %}</div>
+      <div class="col-sm-4">{% include "partials/field.html" with field=form.price_yango %}</div>
+      <div class="col-sm-4">{% include "partials/field.html" with field=form.price_glovo %}</div>
+    </div>
+    <p class="form-text mt-0">Vide pour Yango ou Glovo : le prix direct s'applique. Une commande Glovo prend toujours le prix Glovo (RG-04).</p>
+  </fieldset>
+
+  <fieldset class="mb-3">
+    <legend class="form-label fw-bold fs-6">{{ form.option_groups.label }}</legend>
+    <div class="d-flex flex-wrap gap-3">
+      {% for cb in form.option_groups %}<div class="form-check">{{ cb.tag }}<label class="form-check-label" for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label></div>{% empty %}<span class="text-body-secondary">Aucun groupe d'options. <a href="{% url 'catalog:option_group_create' %}">Créer un groupe</a></span>{% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="row align-items-end">
+    <div class="col-md-7">{% include "partials/field.html" with field=form.new_photo %}</div>
+    {% if product.photo %}<div class="col-md-5">{% include "partials/field.html" with field=form.remove_photo %}</div>{% endif %}
+  </div>
+  <p class="form-text mt-n2 mb-3">La photo est réduite automatiquement (800 px) pour rester légère sur les réseaux lents.</p>
+
+  <div class="d-flex flex-wrap gap-4 mb-3">
+    {% include "partials/field.html" with field=form.is_available %}
+    {% include "partials/field.html" with field=form.is_active %}
+    {% include "partials/field.html" with field=form.needs_preparation %}
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'catalog:list' %}" class="btn btn-outline-secondary btn-lg">Annuler</a>
+    <button class="btn btn-primary btn-lg flex-grow-1">Enregistrer</button>
+  </div>
+</form>
+{% endblock %}

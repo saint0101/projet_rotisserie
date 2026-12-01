@@ -32,3 +32,10 @@
 /* Les textes .visually-hidden (position absolue) restent dans le défilement du tableau
    au lieu d'élargir la page sur mobile. */
 .table-responsive { position: relative; }
+
+/* ---- Tuiles « Produits épuisés » (cuisine : grosses cibles tactiles, lisibles à 2 m) */
+.sold-out-tile { min-height: 7rem; border-width: 2px; transition: background-color .15s, border-color .15s; }
+.sold-out-tile.is-available { border-color: var(--bs-success); color: var(--bs-body-color); }
+.sold-out-tile.is-available svg { color: var(--bs-success); }
+.sold-out-tile.is-sold-out { background: var(--bs-danger); border-color: var(--bs-danger); color: #fff; }
+.sold-out-tile:active { transform: scale(.98); }

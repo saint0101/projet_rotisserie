@@ -1,0 +1,32 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}Catégories{% endblock %}
+{% block page_title %}Catalogue{% endblock %}
+{% block content %}
+<h1 class="d-none d-lg-block">Catégories</h1>
+{% include "catalog/partials/tabs.html" with tab="categories" %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <section class="card"><ul class="list-group list-group-flush">
+      {% for c in categories %}
+      <li class="list-group-item d-flex align-items-center gap-3{% if not c.is_active %} opacity-50{% endif %}">
+        <span class="text-primary fs-4">{% icon c.icon|default:"tag" %}</span>
+        <span class="flex-grow-1"><b>{{ c.name }}</b><br><small class="text-body-secondary">ordre {{ c.sort_order }}{% if not c.is_active %} · masquée{% endif %}</small></span>
+        <a href="?modifier={{ c.pk }}" class="btn btn-outline-secondary" aria-label="Modifier {{ c.name }}">{% icon "pencil" %}</a>
+      </li>
+      {% endfor %}
+    </ul></section>
+  </div>
+  <div class="col-lg-5">
+    <form method="post" class="card card-body" novalidate>
+      {% csrf_token %}
+      <h2 class="h4">{% if editing %}Modifier « {{ editing.name }} »{% else %}Nouvelle catégorie{% endif %}</h2>
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.icon %}
+      {% include "partials/field.html" with field=form.sort_order %}
+      {% include "partials/field.html" with field=form.is_active %}
+      <div class="d-flex gap-2">{% if editing %}<a href="{% url 'catalog:categories' %}" class="btn btn-outline-secondary">Annuler</a>{% endif %}<button class="btn btn-primary flex-grow-1">Enregistrer</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

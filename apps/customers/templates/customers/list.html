@@ -1,0 +1,34 @@
+{% extends base_template %}
+{% load ui %}
+{% block title %}Clients{% endblock %}
+{% block page_title %}Clients{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+  <h1 class="flex-grow-1 mb-0 d-none d-lg-block">Clients</h1>
+  <a href="{% url 'customers:lookup' %}" class="btn btn-primary btn-lg">{% icon "user-plus" %}Rechercher / créer</a>
+</div>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3" role="search">
+  {% for key, label in filters %}<button name="filtre" value="{{ key }}" class="btn {% if key == current %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ label }}</button>{% endfor %}
+  <label class="visually-hidden" for="q">Nom ou numéro</label>
+  <input id="q" name="q" type="search" value="{{ q }}" class="form-control ms-auto" style="max-width: 18rem" placeholder="Nom ou numéro…">
+</form>
+<section class="card" aria-label="Liste des clients">
+  <ul class="list-group list-group-flush">
+    {% for c in page %}
+    <li class="list-group-item list-group-item-action p-0"><a href="{% url 'customers:detail' c.pk %}" class="d-flex flex-wrap align-items-center gap-3 px-3 py-2 text-decoration-none text-body">
+      <span class="avatar avatar-md bg-primary-subtle text-primary" aria-hidden="true">{{ c.name|slice:":1" }}</span>
+      <span class="flex-grow-1"><b>{{ c.name }}</b><br><span class="tabular small text-body-secondary">{% for p in c.phones.all %}{{ p.number|phone }}{% if not forloop.last %} · {% endif %}{% endfor %}</span></span>
+      <span class="text-end small"><b class="tabular">{{ c.order_count }}</b> commande{{ c.order_count|pluralize }}<br>
+        {% if c.marketing_consent %}<span class="text-success-emphasis">consentement ✓</span>{% else %}<span class="text-body-secondary">sans consentement</span>{% endif %}</span>
+    </a></li>
+    {% empty %}<li class="list-group-item text-body-secondary">Aucun client.</li>{% endfor %}
+  </ul>
+</section>
+{% if page.has_other_pages %}
+<nav class="mt-3" aria-label="Pages"><ul class="pagination">
+  {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?filtre={{ current }}&amp;q={{ q|urlencode }}&amp;page={{ page.previous_page_number }}">Précédent</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">Page {{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li class="page-item"><a class="page-link" href="?filtre={{ current }}&amp;q={{ q|urlencode }}&amp;page={{ page.next_page_number }}">Suivant</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}

@@ -12,6 +12,8 @@ from django.db import models
 class AuditAction(models.TextChoices):
     PRICE_CHANGE = "PRICE_CHANGE", "Modification de prix"
     PRODUCT_AVAILABILITY = "PRODUCT_AVAILABILITY", "Produit épuisé / disponible"
+    CATALOG_CHANGE = "CATALOG_CHANGE", "Modification du catalogue"
+    CUSTOMER_CHANGE = "CUSTOMER_CHANGE", "Fiche client / consentement"
     DISCOUNT = "DISCOUNT", "Remise"
     ORDER_UPDATE = "ORDER_UPDATE", "Modification de commande"
     CANCELLATION = "CANCELLATION", "Annulation"

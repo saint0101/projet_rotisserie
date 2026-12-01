@@ -1,0 +1,10 @@
+{% load ui %}
+{# Grosse tuile tactile (lisible en cuisine) ; HTMX la remplace par sa nouvelle version #}
+<form method="post" action="{% url 'catalog:toggle_availability' product.pk %}" hx-post="{% url 'catalog:toggle_availability' product.pk %}" hx-swap="outerHTML" class="h-100">
+  {% csrf_token %}
+  <input type="hidden" name="tile" value="1">
+  <button class="sold-out-tile card w-100 h-100 p-3 text-start {% if product.is_available %}is-available{% else %}is-sold-out{% endif %}" role="switch" aria-checked="{{ product.is_available|yesno:'false,true' }}" aria-label="{{ product.name }} épuisé">
+    <span class="d-block fw-bold fs-5">{{ product.kitchen_name }}</span>
+    <span class="d-flex align-items-center gap-2 mt-2 fw-bold">{% if product.is_available %}{% icon "circle-check" %}Disponible{% else %}{% icon "ban" %}ÉPUISÉ{% endif %}</span>
+  </button>
+</form>

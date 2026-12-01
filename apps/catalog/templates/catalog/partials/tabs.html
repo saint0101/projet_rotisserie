@@ -1,0 +1,7 @@
+{% load ui %}
+<nav class="nav nav-pills gap-2 mb-4" aria-label="Catalogue">
+  <a class="nav-link border{% if tab == 'produits' %} active{% endif %}" href="{% url 'catalog:list' %}">{% icon "utensils" %} Produits</a>
+  <a class="nav-link border{% if tab == 'options' %} active{% endif %}" href="{% url 'catalog:option_groups' %}">{% icon "list-filter" %} Options</a>
+  <a class="nav-link border{% if tab == 'categories' %} active{% endif %}" href="{% url 'catalog:categories' %}">{% icon "tag" %} Catégories</a>
+  <a class="nav-link border" href="{% url 'catalog:sold_out' %}">{% icon "ban" %} Épuisés</a>
+</nav>

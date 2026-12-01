@@ -1,0 +1,9 @@
+{% load ui %}
+{# Recherche client par téléphone (T-13) : réutilisée telle quelle dans l'écran de saisie (phase 4) #}
+<div class="mb-3">
+  <label class="form-label fw-bold" for="tel">Téléphone du client (10 chiffres)</label>
+  <input id="tel" name="tel" type="search" class="form-control form-control-lg tabular" inputmode="numeric" autocomplete="off"
+         placeholder="07 07 12 34 56" value="{{ raw|default:'' }}" autofocus
+         hx-get="{% url 'customers:lookup' %}" hx-trigger="input changed delay:200ms, search" hx-target="#lookup-result" hx-sync="this:replace">
+</div>
+<div id="lookup-result" aria-live="polite">{% include "customers/partials/lookup_result.html" %}</div>

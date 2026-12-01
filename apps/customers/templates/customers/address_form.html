@@ -1,0 +1,23 @@
+{% extends base_template %}
+{% load ui %}
+{% block title %}Adresse de {{ customer.name }}{% endblock %}
+{% block page_title %}Fiche client{% endblock %}
+{% block content %}
+<a href="{% url 'customers:detail' customer.pk %}" class="btn btn-link px-0 mb-2">{% icon "arrow-left" %}{{ customer.name }}</a>
+<form method="post" class="card card-body" style="max-width: 40rem" novalidate>
+  {% csrf_token %}
+  <h1 class="h3">{% if address.pk %}Modifier l'adresse{% else %}Nouvelle adresse{% endif %}</h1>
+  {% for error in form.non_field_errors %}<p class="alert alert-danger">{{ error }}</p>{% endfor %}
+  {% include "partials/field.html" with field=form.label %}
+  {% include "partials/field.html" with field=form.neighborhood %}
+  {% include "partials/field.html" with field=form.details %}
+  {% include "partials/field.html" with field=form.zone %}
+  {% include "partials/field.html" with field=form.landmark %}
+  {% include "partials/field.html" with field=form.is_default %}
+  <div class="d-flex flex-wrap gap-2">
+    {% if address.pk %}<button name="action" value="supprimer" class="btn btn-outline-danger btn-lg" formnovalidate>{% icon "trash-2" %}Retirer</button>{% endif %}
+    <a href="{% url 'customers:detail' customer.pk %}" class="btn btn-outline-secondary btn-lg ms-auto">Annuler</a>
+    <button class="btn btn-primary btn-lg">Enregistrer</button>
+  </div>
+</form>
+{% endblock %}

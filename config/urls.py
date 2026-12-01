@@ -24,9 +24,17 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("gerant/parametres/", include("apps.settings_app.urls")),
     path("gerant/journal/", include("apps.audit.urls")),
     path("gerant/exports/", include("apps.exports.urls")),
+    path("catalogue/", include("apps.catalog.urls")),
+    path("clients/", include("apps.customers.urls")),
     path("admin/", admin.site.urls),
     path("api/v1/", include("config.api_urls")),
 ]
+
+if settings.DEBUG:
+    from django.conf.urls.static import static
+
+    # Photos du catalogue en dev ; en prod, Nginx sert /media/.
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 if settings.API_DOCS_ENABLED:
     from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView

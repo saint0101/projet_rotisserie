@@ -1,0 +1,102 @@
+{% extends base_template %}
+{% load ui %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block page_title %}Fiche client{% endblock %}
+{% block content %}
+<a href="{% url 'customers:list' %}" class="btn btn-link px-0 mb-2">{% icon "arrow-left" %}Clients</a>
+<section class="card card-body mb-3 d-flex flex-row flex-wrap align-items-center gap-3">
+  <span class="avatar avatar-xl bg-primary-subtle text-primary" aria-hidden="true">{{ customer.name|slice:":1" }}</span>
+  <div class="flex-grow-1">
+    <h1 class="h2 text-body mb-0">{{ customer.name }}</h1>
+    <p class="text-body-secondary mb-0">Client depuis le {{ customer.created_at|date:"d/m/Y" }} · {{ stats.order_count }} commande{{ stats.order_count|pluralize }}</p>
+  </div>
+  <div class="text-end"><p class="small text-body-secondary mb-0">Panier moyen</p><p class="font-display fs-3 fw-bold tabular mb-0">{{ stats.average_basket|fcfa|default:"—" }}</p></div>
+</section>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <form method="post" action="{% url 'customers:edit' customer.pk %}" class="card card-body mb-3">
+      {% csrf_token %}
+      <h2 class="h5">Identité</h2>
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.notes %}
+      <button class="btn btn-outline-primary align-self-start">Enregistrer</button>
+    </form>
+
+    <section class="card card-body mb-3" aria-labelledby="tel-t">
+      <h2 id="tel-t" class="h5">Téléphones</h2>
+      <ul class="list-unstyled mb-2">
+        {% for p in customer.phones.all %}
+        <li class="d-flex align-items-center gap-2 py-1">
+          <a href="tel:{{ p.number }}" class="tabular fs-5 flex-grow-1 text-decoration-none">{% icon "phone" %} {{ p.number|phone }}</a>
+          {% if p.is_primary %}<span class="badge text-bg-light border">principal</span>{% else %}
+          <form method="post" action="{% url 'customers:phone_action' customer.pk p.pk %}">{% csrf_token %}<button name="action" value="principal" class="btn btn-sm btn-outline-secondary">Principal</button></form>{% endif %}
+          <form method="post" action="{% url 'customers:phone_action' customer.pk p.pk %}">{% csrf_token %}<button name="action" value="retirer" class="btn btn-sm btn-outline-danger" aria-label="Retirer {{ p.number }}">{% icon "trash-2" %}</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="{% url 'customers:phone_add' customer.pk %}" class="d-flex gap-2 align-items-end">
+        {% csrf_token %}
+        <div class="flex-grow-1"><label class="form-label small fw-bold" for="{{ phone_form.number.id_for_label }}">{{ phone_form.number.label }}</label>{{ phone_form.number }}</div>
+        <button class="btn btn-outline-primary">{% icon "plus" %}Ajouter</button>
+      </form>
+    </section>
+
+    <section class="card card-body mb-3" aria-labelledby="adr-t">
+      <div class="d-flex align-items-center mb-2"><h2 id="adr-t" class="h5 flex-grow-1 mb-0">Adresses</h2>
+        <a href="{% url 'customers:address_create' customer.pk %}" class="btn btn-sm btn-outline-primary">{% icon "plus" %}Adresse</a></div>
+      {% for a in customer.addresses.all %}
+      <div class="d-flex gap-2 border-top py-2">
+        <span class="text-primary">{% icon "map-pin" %}</span>
+        <div class="flex-grow-1"><b>{{ a.label|default:"Adresse" }}</b>{% if a.is_default %} <span class="badge text-bg-light border">par défaut</span>{% endif %}<br>
+          {{ a.neighborhood|default:a.details }}{% if a.zone %} · <span class="text-body-secondary">{{ a.zone }} ({{ a.zone.fee|fcfa }})</span>{% endif %}
+          {% if a.landmark %}<br><span class="small">{{ a.landmark }}</span>{% endif %}</div>
+        <a href="{% url 'customers:address_edit' customer.pk a.pk %}" class="btn btn-sm btn-outline-secondary align-self-start" aria-label="Modifier l'adresse">{% icon "pencil" %}</a>
+      </div>
+      {% empty %}<p class="text-body-secondary mb-0">Aucune adresse.</p>{% endfor %}
+    </section>
+  </div>
+
+  <div class="col-lg-6">
+    <section class="card card-body mb-3" aria-labelledby="cons-t">
+      <h2 id="cons-t" class="h5 d-flex align-items-center gap-2">{% icon "shield-check" %}Consentement aux messages commerciaux</h2>
+      <p class="mb-2">{% if customer.marketing_consent %}<b class="text-success-emphasis">Oui</b>, donné le {{ customer.marketing_consent_at|date:"d/m/Y à H:i" }}{% else %}<b>Non</b>{% if customer.marketing_consent_at %}, retiré le {{ customer.marketing_consent_at|date:"d/m/Y à H:i" }}{% endif %}{% endif %}</p>
+      <form method="post" action="{% url 'customers:consent' customer.pk %}">{% csrf_token %}
+        {% if customer.marketing_consent %}<button name="consent" value="non" class="btn btn-outline-secondary">Retirer le consentement</button>
+        {% else %}<button name="consent" value="oui" class="btn btn-outline-primary">Le client accepte</button>{% endif %}
+      </form>
+      <p class="small text-body-secondary mt-2 mb-0">Sans accord daté, le client ne reçoit que les messages liés à ses commandes (justificatif, départ). Chaque changement est tracé.</p>
+    </section>
+
+    <section class="card mb-3" aria-labelledby="hist-t">
+      <h2 id="hist-t" class="h5 card-body pb-0">Historique</h2>
+      <ul class="list-group list-group-flush">
+        {% for o in orders %}
+        <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+          <span class="tabular text-body-secondary">{{ o.service_date|date:"d/m/Y" }}</span><b>#{{ o.short_number }}</b>
+          <span class="badge badge-ch-{{ o.channel.color_key }}">{{ o.channel.label }}</span>
+          <span class="badge badge-st-{{ o.status|lower }}-soft">{{ o.status_display }}</span>
+          <span class="ms-auto tabular fw-bold">{{ o.total|fcfa }}</span>
+        </li>
+        {% empty %}<li class="list-group-item text-body-secondary">Aucune commande.</li>{% endfor %}
+      </ul>
+    </section>
+
+    {% can "customers.privacy" as privacy %}
+    {% if privacy %}
+    <section class="card card-body" aria-labelledby="rgpd-t">
+      <h2 id="rgpd-t" class="h5">Données personnelles</h2>
+      <p class="small text-body-secondary">Droits d'accès et d'effacement (loi n° 2013-450). L'anonymisation est définitive : les commandes restent dans les statistiques sans nom ni téléphone.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'customers:export_data' customer.pk %}" class="btn btn-outline-secondary">{% icon "download" %}Exporter ses données</a>
+        <form method="post" action="{% url 'customers:anonymize' customer.pk %}" class="d-flex gap-2">{% csrf_token %}
+          <label class="visually-hidden" for="confirm">Tapez ANONYMISER pour confirmer</label>
+          <input id="confirm" name="confirm" class="form-control" placeholder="Tapez ANONYMISER" autocomplete="off" style="max-width: 11rem">
+          <button class="btn btn-outline-danger">Anonymiser</button>
+        </form>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

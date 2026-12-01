@@ -1,0 +1,27 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}Options{% endblock %}
+{% block page_title %}Catalogue{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+  <h1 class="flex-grow-1 mb-0 d-none d-lg-block">Options</h1>
+  <a href="{% url 'catalog:option_group_create' %}" class="btn btn-primary btn-lg">{% icon "plus" %}Nouveau groupe</a>
+</div>
+{% include "catalog/partials/tabs.html" with tab="options" %}
+<div class="row g-3">
+  {% for g in groups %}
+  <div class="col-md-6 col-xl-4">
+    <section class="card h-100"><div class="card-body">
+      <div class="d-flex align-items-start gap-2">
+        <h2 class="h5 flex-grow-1">{{ g.name }}</h2>
+        <a href="{% url 'catalog:option_group_edit' g.pk %}" class="btn btn-outline-secondary btn-sm" aria-label="Modifier {{ g.name }}">{% icon "pencil" %}</a>
+      </div>
+      <p class="small text-body-secondary">{% if g.is_required %}Choix obligatoire{% else %}Facultatif{% endif %} · {{ g.max_choices }} choix max · {{ g.products.count }} produit{{ g.products.count|pluralize }}</p>
+      <ul class="list-unstyled mb-0">
+        {% for o in g.options.all %}<li class="d-flex justify-content-between{% if not o.is_available %} text-decoration-line-through text-body-tertiary{% endif %}"><span>{{ o.name }}{% if o.is_default %} <span class="badge text-bg-light border">par défaut</span>{% endif %}</span><span class="tabular">{% if o.price_delta %}+{{ o.price_delta|fcfa }}{% else %}inclus{% endif %}</span></li>{% endfor %}
+      </ul>
+    </div></section>
+  </div>
+  {% empty %}<p class="text-body-secondary">Aucun groupe d'options.</p>{% endfor %}
+</div>
+{% endblock %}

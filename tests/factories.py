@@ -80,7 +80,9 @@ class ProductFactory(factory.django.DjangoModelFactory[Product]):
     def prices(self, create, extracted, **kwargs):
         if not create:
             return
-        for price_list, amount in (extracted or {PriceList.DIRECT: 3500}).items():
+        for price_list, amount in (
+            {PriceList.DIRECT: 3500} if extracted is None else extracted
+        ).items():
             ProductPrice.objects.create(product=self, price_list=price_list, amount=amount)
 
 

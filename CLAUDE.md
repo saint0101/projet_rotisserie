@@ -77,6 +77,13 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 - **UI** : balises `{% load ui %}` → `{% icon "nom" %}`, `|fcfa`, `|kv`. CSS propre à l'app : `static/css/app.css` (écrit à la main). Le seul script maison est `static/js/pinpad.js` (pavé PIN + clavier physique).
 - **Démo** : `make seed` puis `manage.py demo_totp akissi` donne le code 2FA du gérant de démo (refusé en prod). Tests : fixtures `login_as(user, otp=True)`, `operator`, `manager`, `manager_device` dans `conftest.py`.
 
+## Catalogue et clients (phase 3)
+- **Catalogue** (`/catalogue/`) : `catalog.services.save_product` (prix par canal, options, photo optimisée en WebP 800 px, audit PRICE_CHANGE / CATALOG_CHANGE), `set_availability` (épuisé en 1 clic, audit), `menu_for_channel(channel)` = grille de saisie au prix du canal (3 requêtes) : à utiliser par l'écran de saisie en phase 4. Écran « Épuisés » partagé cuisine / opérateur / gérant (`/catalogue/epuises/`, HTMX, thème sombre en cuisine via `core.layout.layout_context`).
+- **Clients** (`/clients/`) : `customers.services.find_by_phone` (10 chiffres), `suggest_by_phone` (dès 4 chiffres, index `varchar_pattern_ops`), `quick_create` (nom + quartier), `reorder_lines` (« Même commande », EF-04), `set_consent`, `export_personal_data` / `anonymize` (droit `customers.privacy`, gérant).
+- **Composant de recherche client** : `{% include "customers/partials/phone_search.html" %}` (HTMX → `customers:lookup`, cible `#lookup-result`) : à intégrer tel quel dans l'écran de saisie.
+- **API** : `/api/v1/catalog/menu/?channel=`, `/api/v1/catalog/products/<id>/availability/`, `/api/v1/customers/lookup/?phone=`, `POST /api/v1/customers/`, `/api/v1/customers/<id>/reorder/`.
+- Médias : servis par Django en dev (`DEBUG`), par Nginx en prod ; types WebP / manifest déclarés dans `CoreConfig.ready()`. En test, `MEDIA_ROOT` est un dossier temporaire.
+
 ## Règles métier critiques (testées)
 - Rôles : GERANT, OPERATEUR, CUISINE, LIVREUR ; matrice centralisée dans `accounts/permissions.py`, appliquée aux vues HTML et à l'API.
 - Canaux : TELEPHONE, WHATSAPP, YANGO_FOOD, GLOVO, COMPTOIR, en données paramétrables (RG-01). Prix par canal (RG-04, EF-15).
@@ -94,8 +101,8 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 |---|---|---|---|
 | 0 Socle | T-02 | 24/11 | ✅ validée le 30/11 |
 | 1 Modèle de données | T-03 | 26/11 | ✅ validée le 01/12 |
-| 2 Accès et administration | T-04 à T-08 | 28/11 | ✅ livrée le 01/12 (en attente de validation) |
-| 3 Catalogue et clients | T-09 à T-11, T-13 à T-15 | 02/12 | — |
+| 2 Accès et administration | T-04 à T-08 | 28/11 | ✅ validée le 01/12 |
+| 3 Catalogue et clients | T-09 à T-11, T-13 à T-15 | 02/12 | ✅ livrée le 01/12 (en attente de validation) |
 | 4 Commande et cuisine | T-16 à T-24, T-26 à T-31 | 08/12 | — |
 | 5 Livraison, paiement, reçus | T-32 à T-39, T-43 à T-45 | 10/12 | — |
 | 6 Pilotage et continuité | T-48, T-49, T-60, T-61 | 14/12 | — |

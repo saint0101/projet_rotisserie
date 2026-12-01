@@ -65,6 +65,7 @@ PERMISSIONS: dict[str, Perm] = {
     # Gestion
     "catalog.manage": _p("Gérer le catalogue et les prix", "Gestion", {GER}),
     "customers.manage": _p("Créer et modifier les fiches clients", "Gestion", {GER, OPE}),
+    "customers.privacy": _p("Exporter ou anonymiser les données d'un client", "Gestion", {GER}),
     "settings.manage": _p("Paramètres (zones, seuils, horaires, messages)", "Gestion", {GER}),
     "users.manage": _p("Utilisateurs, PIN, déverrouillage", "Gestion", {GER}),
     "audit.view": _p("Consulter le journal d'audit", "Gestion", {GER}),

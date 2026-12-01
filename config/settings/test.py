@@ -26,3 +26,8 @@ STORAGES["staticfiles"] = {
 MIDDLEWARE = [m for m in MIDDLEWARE if m != "whitenoise.middleware.WhiteNoiseMiddleware"]
 
 # Axes : pas de cache partagé entre tests (handler base de données, remis à zéro par la transaction).
+
+# Fichiers envoyés pendant les tests (photos) : dossier temporaire, jamais media/ du projet.
+import tempfile  # noqa: E402
+
+MEDIA_ROOT = tempfile.mkdtemp(prefix="rotisserie-test-media-")

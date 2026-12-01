@@ -1,0 +1,3 @@
+{# Vignette produit : photo, sinon initiale sur fond de la charte #}
+{% if product.photo %}<img src="{{ product.photo.url }}" alt="" class="rounded object-fit-cover flex-shrink-0" width="{{ size|default:48 }}" height="{{ size|default:48 }}" loading="lazy">
+{% else %}<span class="rounded bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center fw-bold font-display flex-shrink-0" style="width: {{ size|default:48 }}px; height: {{ size|default:48 }}px" aria-hidden="true">{{ product.name|slice:":1" }}</span>{% endif %}

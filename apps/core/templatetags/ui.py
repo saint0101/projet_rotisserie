@@ -21,9 +21,11 @@ def icon(name: str, css: str = "") -> str:
 
 
 @register.filter
-def fcfa(amount: int | None) -> str:
-    """{{ order.total|fcfa }} → « 12 500 F CFA »."""
-    return "" if amount is None else format_fcfa(int(amount))
+def fcfa(amount: int | str | None) -> str:
+    """{{ order.total|fcfa }} → « 12 500 F CFA » (vide si le montant est absent)."""
+    if amount is None or amount == "":
+        return ""
+    return format_fcfa(int(amount))
 
 
 @register.simple_tag(takes_context=True)
@@ -41,3 +43,11 @@ def kv(data: object) -> str:
     if not isinstance(data, dict) or not data:
         return ""
     return "\n".join(f"{k} : {'—' if v in (None, '') else v}" for k, v in data.items())
+
+
+@register.filter
+def phone(number: str | None) -> str:
+    """0707123456 → « 07 07 12 34 56 »."""
+    if not number or len(number) != 10:
+        return number or ""
+    return " ".join(number[i : i + 2] for i in range(0, 10, 2))

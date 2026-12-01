@@ -115,6 +115,11 @@ class Product(TimeStampedModel):
     def kitchen_name(self) -> str:
         return self.short_name or self.name
 
+    @property
+    def prices_map(self) -> dict[str, int]:
+        """{"DIRECT": 3500, "GLOVO": 4000…} (utilise le prefetch « prices »)."""
+        return {p.price_list: p.amount for p in self.prices.all()}
+
     def price_for(self, price_list: str) -> int | None:
         """Prix du produit pour une grille (RG-04). Repli sur le prix direct si la grille n'est pas renseignée."""
         prices = {p.price_list: p.amount for p in self.prices.all()}

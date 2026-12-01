@@ -1,0 +1,8 @@
+{% load ui %}
+{# Bascule épuisé / disponible en 1 clic (EF-14) : remplacée sur place par HTMX #}
+<form method="post" action="{% url 'catalog:toggle_availability' product.pk %}" hx-post="{% url 'catalog:toggle_availability' product.pk %}" hx-swap="outerHTML" class="d-inline">
+  {% csrf_token %}
+  <button class="btn {% if product.is_available %}btn-outline-success{% else %}btn-danger{% endif %}" role="switch" aria-checked="{{ product.is_available|yesno:'true,false' }}" aria-label="{{ product.name }} : {{ product.is_available|yesno:'disponible,épuisé' }}">
+    {% if product.is_available %}{% icon "circle-check" %}Disponible{% else %}{% icon "ban" %}Épuisé{% endif %}
+  </button>
+</form>

@@ -1,0 +1,20 @@
+{% extends base_template %}
+{% load ui %}
+{% block title %}Produits épuisés{% endblock %}
+{% block page_title %}Produits épuisés{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+  <h1 class="h3 flex-grow-1 mb-0 text-body">Touchez un produit pour le marquer épuisé ou disponible</h1>
+  <form method="post" action="{% url 'catalog:make_all_available' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-lg">{% icon "rotate-ccw" %}Tout remettre</button></form>
+</div>
+{% for category, products in sections %}
+<section class="mb-4" aria-labelledby="cat-{{ category.pk }}">
+  <h2 id="cat-{{ category.pk }}" class="h4 d-flex align-items-center gap-2">{% icon category.icon|default:"tag" %}{{ category.name }}</h2>
+  <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
+    {% for product in products %}
+    <div class="col">{% include "catalog/partials/sold_out_tile.html" %}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

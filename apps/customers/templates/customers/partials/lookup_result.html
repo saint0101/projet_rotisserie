@@ -1,0 +1,58 @@
+{% load ui %}
+{% if customer %}
+  {# Fiche résumée (EF-03) #}
+  <section class="card border-primary-subtle" aria-label="Client trouvé">
+    <div class="card-body">
+      <div class="d-flex align-items-center gap-3 mb-2">
+        <span class="avatar avatar-md bg-primary-subtle text-primary" aria-hidden="true">{{ customer.name|slice:":1" }}</span>
+        <div class="flex-grow-1 lh-sm">
+          <p class="fw-bold fs-5 mb-0">{{ customer.name }}{% if created %} <span class="badge text-bg-success">nouveau</span>{% endif %}</p>
+          <p class="mb-0 tabular text-body-secondary">{{ customer.primary_phone|phone }} · {{ stats.order_count }} commande{{ stats.order_count|pluralize }}</p>
+        </div>
+        <a href="{% url 'customers:detail' customer.pk %}" class="btn btn-outline-secondary" aria-label="Ouvrir la fiche de {{ customer.name }}">{% icon "user" %}</a>
+      </div>
+      {% with address=customer.addresses.all|first %}{% if address %}
+      <p class="mb-1 fw-bold d-flex align-items-center gap-1">{% icon "map-pin" %}{{ address.neighborhood|default:address.details }}{% if address.zone %} <span class="text-body-secondary fw-normal">· {{ address.zone }}</span>{% endif %}</p>
+      {% if address.landmark %}<p class="small mb-2">{{ address.landmark }}</p>{% endif %}
+      {% endif %}{% endwith %}
+      {% if last_order %}
+      <div class="bg-body-tertiary rounded p-2 mb-2">
+        <p class="small text-body-secondary mb-0">Dernière commande · {{ last_order.service_date|date:"d/m/Y" }}</p>
+        <p class="fw-bold mb-0">{% for line in last_order.lines.all %}{{ line.quantity }} {{ line.product_name }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+        {% for line in reorder %}{% if not line.is_available %}<p class="small text-warning-emphasis mb-0">{% icon "triangle-alert" %} {{ line.product_name }} : {{ line.unavailable_reason }}</p>{% endif %}{% endfor %}
+      </div>
+      {% endif %}
+      <p class="small mb-0 {% if customer.marketing_consent %}text-success-emphasis{% else %}text-warning-emphasis{% endif %}">
+        {% if customer.marketing_consent %}{% icon "circle-check" %} Consentement donné le {{ customer.marketing_consent_at|date:"d/m/Y" }}{% else %}{% icon "info" %} Consentement à demander{% endif %}</p>
+    </div>
+  </section>
+{% elif create_form %}
+  {# Nouveau client en 2 champs (EF-03) #}
+  <form method="post" action="{% url 'customers:quick_create' %}" hx-post="{% url 'customers:quick_create' %}" hx-target="#lookup-result" class="card card-body" novalidate>
+    {% csrf_token %}
+    <h3 class="h5 d-flex align-items-center gap-2">{% icon "user-plus" %}Nouveau client · <span class="tabular">{{ number|phone }}</span></h3>
+    {% for error in create_form.non_field_errors %}<p class="alert alert-danger py-2">{{ error }}</p>{% endfor %}
+    <input type="hidden" name="phone" value="{{ number }}">
+    {% include "partials/field.html" with field=create_form.name %}
+    {% include "partials/field.html" with field=create_form.neighborhood %}
+    <datalist id="quartiers">{% for n in neighborhoods %}<option value="{{ n }}">{% endfor %}</datalist>
+    <details class="mb-3"{% if create_form.zone.errors or create_form.non_field_errors %} open{% endif %}><summary class="text-body-secondary">Quartier absent de la liste, repère…</summary>
+      <div class="mt-2">{% include "partials/field.html" with field=create_form.zone %}{% include "partials/field.html" with field=create_form.landmark %}</div>
+    </details>
+    <button class="btn btn-primary btn-lg w-100">{% icon "check" %}Créer le client</button>
+  </form>
+{% elif suggestions %}
+  <ul class="list-group" aria-label="Clients correspondants">
+    {% for c in suggestions %}
+    <li class="list-group-item list-group-item-action p-0">
+      <button type="button" class="btn w-100 text-start py-2" hx-get="{% url 'customers:lookup' %}?tel={{ c.primary_phone }}" hx-target="#lookup-result"
+              onclick="document.getElementById('tel').value='{{ c.primary_phone }}'">
+        <b>{{ c.name }}</b> <span class="tabular text-body-secondary">{{ c.primary_phone|phone }}</span>
+        {% with a=c.addresses.all|first %}{% if a %}<span class="d-block small text-body-secondary">{{ a.neighborhood|default:a.details }}</span>{% endif %}{% endwith %}
+      </button>
+    </li>
+    {% endfor %}
+  </ul>
+{% elif number|length >= 4 %}
+  <p class="text-body-secondary">Aucun client dont le numéro commence par <span class="tabular">{{ number }}</span>. Continuez jusqu'aux 10 chiffres pour le créer.</p>
+{% endif %}

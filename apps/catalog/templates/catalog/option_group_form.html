@@ -1,0 +1,41 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}Options{% endblock %}
+{% block page_title %}Catalogue{% endblock %}
+{% block content %}
+<a href="{% url 'catalog:option_groups' %}" class="btn btn-link px-0 mb-2">{% icon "arrow-left" %}Options</a>
+<form method="post" class="card card-body" style="max-width: 52rem" novalidate>
+  {% csrf_token %}
+  <h1 class="h2">{% if group.pk %}{{ group.name }}{% else %}Nouveau groupe d'options{% endif %}</h1>
+  <div class="row align-items-end">
+    <div class="col-md-6">{% include "partials/field.html" with field=form.name %}</div>
+    <div class="col-6 col-md-3">{% include "partials/field.html" with field=form.max_choices %}</div>
+    <div class="col-6 col-md-3">{% include "partials/field.html" with field=form.sort_order %}</div>
+    <div class="col-12">{% include "partials/field.html" with field=form.is_required %}</div>
+  </div>
+  {{ formset.management_form }}
+  {% for error in formset.non_form_errors %}<p class="alert alert-danger">{{ error }}</p>{% endfor %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Choix</th><th>Supplément (F CFA)</th><th class="text-center">Par défaut</th><th class="text-center">Disponible</th><th>Ordre</th><th class="text-center">Supprimer</th></tr></thead>
+      <tbody>
+      {% for f in formset %}
+        <tr>
+          <td style="min-width: 12rem">{{ f.id }}{{ f.name }}{% for e in f.name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+          <td>{{ f.price_delta }}</td>
+          <td class="text-center">{{ f.is_default }}</td>
+          <td class="text-center">{{ f.is_available }}</td>
+          <td>{{ f.sort_order }}</td>
+          <td class="text-center">{% if f.instance.pk %}<input type="checkbox" name="{{ f.DELETE.html_name }}" id="{{ f.DELETE.id_for_label }}" class="form-check-input" aria-label="Supprimer {{ f.instance.name }}">{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="form-text">Deux lignes vides pour ajouter des choix. Un choix déjà vendu n'est pas supprimé : il est retiré de la vente.</p>
+  <div class="d-flex gap-2">
+    <a href="{% url 'catalog:option_groups' %}" class="btn btn-outline-secondary btn-lg">Annuler</a>
+    <button class="btn btn-primary btn-lg flex-grow-1">Enregistrer</button>
+  </div>
+</form>
+{% endblock %}

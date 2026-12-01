@@ -59,6 +59,14 @@ class CustomerPhone(TimeStampedModel):
         verbose_name = "téléphone"
         verbose_name_plural = "téléphones"
         ordering = ["-is_primary", "number"]
+        indexes = [
+            # Suggestions « commence par » dès 4 chiffres (LIKE '0707%') : opclass dédiée PostgreSQL.
+            models.Index(
+                fields=["number"],
+                name="customer_phone_prefix_idx",
+                opclasses=["varchar_pattern_ops"],
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.number

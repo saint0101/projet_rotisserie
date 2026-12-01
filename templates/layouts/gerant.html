@@ -25,6 +25,8 @@
       </ul>
       <p class="px-3 pt-3 pb-1 mb-0 small fw-bold text-body-secondary">Gestion</p>
       <ul class="nav nav-pills flex-column gap-1">
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'catalogue' %} active{% endif %}" {% if active == 'catalogue' %}aria-current="page"{% endif %} href="{% url 'catalog:list' %}">{% icon "utensils" %}Catalogue</a></li>
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'clients' %} active{% endif %}" {% if active == 'clients' %}aria-current="page"{% endif %} href="{% url 'customers:list' %}">{% icon "users" %}Clients</a></li>
         <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'parametres' %} active{% endif %}" {% if active == 'parametres' %}aria-current="page"{% endif %} href="{% url 'settings_app:edit' %}">{% icon "settings" %}Paramètres</a></li>
         <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'utilisateurs' %} active{% endif %}" {% if active == 'utilisateurs' %}aria-current="page"{% endif %} href="{% url 'accounts:user_list' %}">{% icon "shield" %}Utilisateurs</a></li>
         <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'audit' %} active{% endif %}" {% if active == 'audit' %}aria-current="page"{% endif %} href="{% url 'audit:list' %}">{% icon "history" %}Journal d'audit</a></li>
@@ -34,6 +36,7 @@
       <ul class="nav nav-pills flex-column gap-1">
         <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="{% url 'orders:home' %}">{% icon "store" %}Caisse</a></li>
         <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="{% url 'kitchen:home' %}">{% icon "chef-hat" %}Cuisine</a></li>
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="{% url 'catalog:sold_out' %}">{% icon "ban" %}Produits épuisés</a></li>
       </ul>
     </nav>
     {% endwith %}

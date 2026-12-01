@@ -42,3 +42,7 @@ Format : Q-xx · question · hypothèse prise dans la maquette.
 - **Q-34 · Déconnexion après inactivité** : *Hypothèse : 12 h pour l'équipe (une journée de service) et 30 min pour le gérant, réglables dans Paramètres.*
 - **Q-35 · Erreurs de code 2FA** : *Hypothèse : après 5 codes 2FA faux, le gérant est déconnecté et l'événement est journalisé ; le mot de passe reste soumis au verrouillage du compte.*
 - **Q-36 · Code provisoire** : *Hypothèse : le code donné par le gérant est valable 24 h et doit être changé à la 1re connexion ; les codes trop évidents (1234, 0000, 1111…) sont refusés lorsqu'une personne choisit le sien.*
+- **Q-37 · Prix plateforme** : *Hypothèse : le prix Yango Food ou Glovo d'un produit ne peut pas être inférieur au prix direct ; s'il n'est pas renseigné, le prix direct s'applique (la maquette propose « direct + 15 % », Q-03).*
+- **Q-38 · Option ou produit déjà vendu** : *Hypothèse : il n'est jamais supprimé (historique des commandes, stock du lot 2) ; une option est retirée de la vente, un produit est masqué (« Visible à la vente »).*
+- **Q-39 · Quartier inconnu à la création d'un client** : *Hypothèse : l'opérateur garde le nom saisi et choisit la zone de livraison ; le gérant peut ensuite ajouter le quartier à une zone dans Paramètres.*
+- **Q-40 · Anonymisation d'un client** : *Hypothèse : réservée au gérant, définitive ; les commandes restent dans les statistiques et la comptabilité, sans nom, téléphone, repère ni note.*

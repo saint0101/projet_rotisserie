@@ -1,6 +1,14 @@
-"""Routes de l'API REST de l'app catalog (incluses dans config/api_urls.py)."""
+"""Routes de l'API REST du catalogue (incluses dans config/api_urls.py)."""
 
-from rest_framework.routers import SimpleRouter
+from django.urls import path
 
-router = SimpleRouter()
-urlpatterns = router.urls
+from . import api_views
+
+urlpatterns = [
+    path("menu/", api_views.MenuView.as_view(), name="api-menu"),
+    path(
+        "products/<int:pk>/availability/",
+        api_views.AvailabilityView.as_view(),
+        name="api-product-availability",
+    ),
+]

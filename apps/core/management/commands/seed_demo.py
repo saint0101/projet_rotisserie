@@ -564,4 +564,9 @@ class Command(BaseCommand):
             ReceiptCounter.objects.update_or_create(
                 year=now.year, defaults={"last_number": receipt_count}
             )
+        for customer in Customer.objects.all():
+            latest = customer.orders.exclude(status=S.ANNULEE).order_by("-validated_at").first()
+            if latest:
+                customer.last_order_at = latest.validated_at
+                customer.save(update_fields=["last_order_at"])
         return len(D.ORDERS)

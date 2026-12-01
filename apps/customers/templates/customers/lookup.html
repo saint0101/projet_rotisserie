@@ -1,0 +1,10 @@
+{% extends base_template %}
+{% load ui %}
+{% block title %}Recherche client{% endblock %}
+{% block page_title %}Recherche client{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width: 36rem">
+  <h1 class="h2 d-none d-lg-block">Recherche client</h1>
+  {% include "customers/partials/phone_search.html" %}
+</div>
+{% endblock %}
