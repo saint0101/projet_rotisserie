@@ -1,8 +1,14 @@
+import datetime as dt
+
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 
 from apps.core.models import TimeStampedModel, ivorian_phone_validator
+
+TEMPORARY_PIN_VALIDITY = dt.timedelta(hours=24)
+PIN_LENGTH = 4  # HYPOTHESE Q-10 (maquette)
 
 
 class Role(models.TextChoices):
@@ -22,6 +28,12 @@ class User(AbstractUser):
         "téléphone", max_length=10, blank=True, validators=[ivorian_phone_validator]
     )
     pin_hash = models.CharField("PIN (haché)", max_length=128, blank=True, editable=False)
+    pin_set_at = models.DateTimeField("PIN défini le", null=True, blank=True, editable=False)
+    must_change_pin = models.BooleanField(
+        "PIN provisoire",
+        default=False,
+        help_text="Le PIN donné par le gérant doit être changé à la 1re connexion.",
+    )
     color = models.CharField("couleur de l'avatar", max_length=7, default="#842719")
 
     class Meta:
@@ -33,8 +45,17 @@ class User(AbstractUser):
         return self.get_full_name() or self.username
 
     # Le PIN n'est jamais stocké en clair (T-08) : même mécanisme de hachage que les mots de passe.
-    def set_pin(self, raw_pin: str) -> None:
+    def set_pin(self, raw_pin: str, *, temporary: bool = False) -> None:
         self.pin_hash = make_password(raw_pin)
+        self.pin_set_at = timezone.now()
+        self.must_change_pin = temporary
+
+    @property
+    def temporary_pin_expired(self) -> bool:
+        """Un PIN provisoire est valable 24 h (maquette, écran Utilisateurs)."""
+        if not self.must_change_pin or self.pin_set_at is None:
+            return False
+        return timezone.now() - self.pin_set_at > TEMPORARY_PIN_VALIDITY
 
     def check_pin(self, raw_pin: str) -> bool:
         return bool(self.pin_hash) and check_password(raw_pin, self.pin_hash)
@@ -46,6 +67,11 @@ class User(AbstractUser):
     @property
     def is_manager(self) -> bool:
         return self.role == Role.GERANT
+
+    @property
+    def initials(self) -> str:
+        parts = [p for p in (self.first_name, self.last_name) if p]
+        return "".join(p[0] for p in parts).upper() or self.username[:2].upper()
 
 
 class Workstation(TimeStampedModel):

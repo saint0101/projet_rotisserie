@@ -1,6 +1,10 @@
-"""Routes des écrans HTML de l'app dashboard (incluses dans config/urls.py)."""
+"""Routes des écrans HTML de l'app dashboard (préfixe /gerant/ dans config/urls.py)."""
 
-from django.urls import URLPattern, URLResolver
+from django.urls import path
+
+from . import views
 
 app_name = "dashboard"
-urlpatterns: list[URLPattern | URLResolver] = []
+urlpatterns = [
+    path("", views.home, name="home"),
+]

@@ -1,6 +1,10 @@
-"""Routes des écrans HTML de l'app kitchen (incluses dans config/urls.py)."""
+"""Routes des écrans HTML de l'app kitchen (préfixe /cuisine/ dans config/urls.py)."""
 
-from django.urls import URLPattern, URLResolver
+from django.urls import path
+
+from . import views
 
 app_name = "kitchen"
-urlpatterns: list[URLPattern | URLResolver] = []
+urlpatterns = [
+    path("", views.home, name="home"),
+]

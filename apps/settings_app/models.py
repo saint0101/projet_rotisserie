@@ -224,6 +224,16 @@ class BusinessSettings(TimeStampedModel):
         "paiement mobile exigé pour un nouveau client", default=False
     )
 
+    # Sessions (ENF-08) : déconnexion automatique après inactivité
+    session_idle_minutes_staff = models.PositiveSmallIntegerField(
+        "déconnexion après inactivité · équipe (min)",
+        default=720,
+        help_text="Opérateur, cuisine, livreur.",
+    )
+    session_idle_minutes_manager = models.PositiveSmallIntegerField(
+        "déconnexion après inactivité · gérant (min)", default=30
+    )
+
     # Justificatif (EF-32, RG-09, Q-12)
     company_name = models.CharField("nom commercial", max_length=80, default="Tasty Roasty")
     legal_name = models.CharField("raison sociale", max_length=120, default="LA RÔTISSERIE SARL")

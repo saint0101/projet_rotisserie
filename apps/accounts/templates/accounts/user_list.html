@@ -1,0 +1,68 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}Utilisateurs{% endblock %}
+{% block page_title %}Utilisateurs{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+  <h1 class="flex-grow-1 mb-0 d-none d-lg-block">Utilisateurs et rôles</h1>
+  <a href="{% url 'accounts:user_create' %}" class="btn btn-primary btn-lg">{% icon "user-plus" %}Nouvel utilisateur</a>
+</div>
+
+<section class="card mb-4" aria-label="Comptes">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Nom</th><th>Rôle</th><th>Connexion</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for person in users %}
+        <tr{% if not person.is_active %} class="opacity-50"{% endif %}>
+          <td><span class="d-flex align-items-center gap-2"><span class="avatar avatar-md" style="background: {{ person.color }}" aria-hidden="true">{{ person.initials }}</span><b>{{ person.get_full_name|default:person.username }}</b></span></td>
+          <td>{{ person.get_role_display }}</td>
+          <td class="small">{% if person.role == "GERANT" %}Mot de passe + 2FA{% elif person.must_change_pin %}Code provisoire{% elif person.has_pin %}Code personnel{% else %}—{% endif %}<br><span class="text-body-secondary">{{ person.last_login|date:"d/m H:i"|default:"jamais connecté" }}</span></td>
+          <td>
+            {% if person.username in locked %}<span class="badge text-bg-danger">{% icon "lock" %} Verrouillé</span>
+            {% elif not person.is_active %}<span class="badge text-bg-secondary">Désactivé</span>
+            {% else %}<span class="badge text-bg-success">Actif</span>{% endif %}
+          </td>
+          <td class="text-end">
+            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+              {% if person.username in locked %}
+              <form method="post" action="{% url 'accounts:user_unlock' person.pk %}">{% csrf_token %}<button class="btn btn-danger">{% icon "lock-keyhole" %}Déverrouiller</button></form>
+              {% endif %}
+              {% if person.role != "GERANT" and person.is_active %}
+              <form method="post" action="{% url 'accounts:user_reset_pin' person.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary">{% icon "rotate-ccw" %}Nouveau code</button></form>
+              {% endif %}
+              <a href="{% url 'accounts:user_edit' person.pk %}" class="btn btn-outline-secondary" aria-label="Modifier {{ person.get_full_name }}">{% icon "pencil" %}</a>
+              {% if person != request.user %}
+              <form method="post" action="{% url 'accounts:user_toggle_active' person.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary" aria-label="{% if person.is_active %}Désactiver{% else %}Réactiver{% endif %} {{ person.get_full_name }}">{% if person.is_active %}{% icon "user-x" %}{% else %}{% icon "undo-2" %}{% endif %}</button></form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="mx-t">
+  <div class="card-body pb-0">
+    <h2 id="mx-t" class="h4">Matrice des droits</h2>
+    <p class="text-body-secondary">Lecture seule. Chaque rôle n'accède qu'à ces écrans (EF-54). Une modification passe par une demande au prestataire.</p>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-matrix mb-0">
+      <thead><tr><th>Fonction</th>{% for r in roles %}<th>{{ r }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% regroup matrix by group as groups %}
+      {% for g in groups %}
+        <tr class="table-light"><th colspan="5" class="text-start">{{ g.grouper }}</th></tr>
+        {% for row in g.list %}
+        <tr><td>{{ row.label }}</td>{% for cell in row.cells %}<td>{% if cell == "oui" %}<span class="text-success" title="Autorisé">{% icon "check" %}<span class="visually-hidden">oui</span></span>{% elif cell == "CODE" %}<span class="badge text-bg-warning">code</span>{% else %}<span class="text-body-tertiary" aria-label="non">–</span>{% endif %}</td>{% endfor %}</tr>
+        {% endfor %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="card-body small text-body-secondary mb-0">« code » : autorisé seulement avec le code du gérant sur le poste.</p>
+</section>
+{% endblock %}

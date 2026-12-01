@@ -40,7 +40,15 @@ def test_seed_demo_loads_reference_data_and_consistent_orders():
         assert events[0] == OrderStatus.BROUILLON
         assert events[-1] == order.status
     # Numéros : compteurs alignés, justificatifs sans trou à partir de 1
-    assert DailyCounter.objects.get().last_number == 48
+    # (peut couvrir deux jours de service si le seed tourne peu après minuit)
+    for counter in DailyCounter.objects.all():
+        last = (
+            Order.objects.filter(service_date=counter.service_date)
+            .order_by("-daily_number")
+            .first()
+        )
+        assert counter.last_number == last.daily_number
+    assert max(DailyCounter.objects.values_list("last_number", flat=True)) == 48
     numbers = sorted(Receipt.objects.values_list("number", flat=True))
     assert numbers == list(range(1, len(numbers) + 1))
     assert ReceiptCounter.objects.get().last_number == len(numbers)

@@ -1,0 +1,26 @@
+{% extends "layouts/auth.html" %}
+{% load static ui %}
+{% block title %}Code de {{ person.first_name }}{% endblock %}
+{% block head %}<script defer src="{% static 'js/pinpad.js' %}"></script>{% endblock %}
+{% block content %}
+<section class="w-100 text-center" style="max-width: 24rem" aria-labelledby="pin-t">
+  <a href="{% url 'accounts:login' %}" class="btn btn-link mb-3">{% icon "arrow-left" %}Changer de personne</a>
+  <span class="avatar avatar-xl mb-2 mx-auto d-flex" style="background: {{ person.color }}" aria-hidden="true">{{ person.initials }}</span>
+  <h1 id="pin-t" class="h2">{{ person.get_full_name }}</h1>
+  <p class="text-body-secondary">Saisissez votre code à 4 chiffres</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="pin-dots mb-3" aria-hidden="true">{% for _ in "1234" %}<span data-dot></span>{% endfor %}</div>
+    <label class="visually-hidden" for="{{ form.pin.id_for_label }}">Code</label>
+    <div class="mx-auto mb-3 pin-input" style="max-width: 10rem">{{ form.pin }}</div>
+    {% if error %}<p class="alert alert-danger d-flex gap-2 align-items-center" role="alert">{% icon "circle-alert" %}{{ error }}</p>{% endif %}
+    <div class="pinpad" role="group" aria-label="Pavé numérique">
+      {% for d in "123456789" %}<button type="button" class="btn btn-outline-secondary" data-digit="{{ d }}">{{ d }}</button>{% endfor %}
+      <span></span>
+      <button type="button" class="btn btn-outline-secondary" data-digit="0">0</button>
+      <button type="button" class="btn btn-outline-secondary" data-erase aria-label="Effacer">{% icon "delete" %}</button>
+    </div>
+    <noscript><button class="btn btn-primary btn-lg w-100 mt-3">Valider</button></noscript>
+  </form>
+</section>
+{% endblock %}

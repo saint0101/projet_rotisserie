@@ -24,3 +24,5 @@ STORAGES["staticfiles"] = {
 
 # WhiteNoise sert les statiques collectés en prod ; ici runserver/le client de test suffisent.
 MIDDLEWARE = [m for m in MIDDLEWARE if m != "whitenoise.middleware.WhiteNoiseMiddleware"]
+
+# Axes : pas de cache partagé entre tests (handler base de données, remis à zéro par la transaction).

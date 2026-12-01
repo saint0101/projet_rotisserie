@@ -1,0 +1,15 @@
+{% extends "layouts/auth.html" %}
+{% load ui %}
+{% block title %}Vérification{% endblock %}
+{% block content %}
+<form method="post" class="card card-body w-100" style="max-width: 26rem" novalidate>
+  {% csrf_token %}
+  <div class="d-flex gap-3 align-items-center mb-3">
+    <span class="fs-1 text-primary">{% icon "shield-check" %}</span>
+    <div><h1 class="h2 mb-0">Vérification</h1><p class="mb-0 text-body-secondary">Code à 6 chiffres de l'application d'authentification</p></div>
+  </div>
+  {% include "partials/field.html" with field=form.token %}
+  <button class="btn btn-primary btn-lg w-100">Se connecter</button>
+</form>
+<form method="post" action="{% url 'accounts:logout' %}" class="mt-2">{% csrf_token %}<button class="btn btn-link">Retour</button></form>
+{% endblock %}

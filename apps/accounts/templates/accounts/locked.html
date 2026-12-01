@@ -1,0 +1,12 @@
+{% extends "layouts/auth.html" %}
+{% load ui %}
+{% block title %}Compte verrouillé{% endblock %}
+{% block content %}
+<section class="card card-body text-center" style="max-width: 28rem" role="alert">
+  <span class="text-danger fs-1 mb-2">{% icon "lock-keyhole" %}</span>
+  <h1 class="h2 text-danger">Compte verrouillé</h1>
+  <p>5 codes incorrects. Pour votre sécurité, le compte{% if person %} de <b>{{ person.get_full_name }}</b>{% endif %} est bloqué.</p>
+  <p class="text-body-secondary">Demandez au gérant de le déverrouiller.</p>
+  <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-lg">Retour</a>
+</section>
+{% endblock %}

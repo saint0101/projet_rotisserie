@@ -1,0 +1,60 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}Journal d'audit{% endblock %}
+{% block page_title %}Journal d'audit{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+  <div class="flex-grow-1">
+    <h1 class="d-none d-lg-block">Journal d'audit</h1>
+    <p class="text-body-secondary mb-0 d-flex align-items-center gap-1">{% icon "lock" %}Non modifiable · horodatage serveur, heure d'Abidjan · conservé 1 an</p>
+  </div>
+  <a href="?{{ querystring }}{% if querystring %}&amp;{% endif %}format=csv" class="btn btn-outline-secondary">{% icon "download" %}Exporter la sélection (CSV)</a>
+</div>
+
+<form method="get" class="card card-body mb-3" aria-label="Filtres">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label fw-bold small mb-1" for="f-q">Rechercher</label>
+      <input id="f-q" name="q" type="search" value="{{ params.q }}" class="form-control" placeholder="Commande, produit, nom…"></div>
+    <div class="col-md-3"><label class="form-label fw-bold small mb-1" for="f-a">Action</label>
+      <select id="f-a" name="action" class="form-select"><option value="">Toutes</option>
+        {% for value, label in actions %}<option value="{{ value }}"{% if value == params.action %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label fw-bold small mb-1" for="f-u">Auteur</label>
+      <select id="f-u" name="auteur" class="form-select"><option value="">Tous</option>
+        {% for a in actors %}<option value="{{ a.pk }}"{% if a.pk|stringformat:"s" == params.auteur %} selected{% endif %}>{{ a.get_full_name|default:a.username }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label fw-bold small mb-1" for="f-p">Période</label>
+      <select id="f-p" name="periode" class="form-select">
+        {% for value, label in periods %}<option value="{{ value }}"{% if value == params.periode %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-1 d-flex gap-1"><button class="btn btn-primary w-100" aria-label="Filtrer">{% icon "list-filter" %}</button></div>
+  </div>
+</form>
+
+<p class="text-body-secondary">{{ page.paginator.count }} entrée{{ page.paginator.count|pluralize }}</p>
+<section class="card" aria-label="Actions">
+  <div class="table-responsive">
+    <table class="table align-top mb-0 small">
+      <thead><tr><th>Date</th><th>Auteur</th><th>Action</th><th>Objet</th><th>Avant</th><th>Après</th></tr></thead>
+      <tbody>
+      {% for e in page %}
+        <tr>
+          <td class="tabular text-nowrap">{{ e.at|date:"d/m/Y H:i:s" }}{% if e.workstation %}<br><span class="text-body-secondary">{{ e.workstation }}</span>{% endif %}</td>
+          <td>{{ e.actor.get_full_name|default:"système" }}</td>
+          <td><span class="badge text-bg-light border">{{ e.get_action_display }}</span>{% if e.reason %}<br><span class="text-body-secondary">{{ e.reason }}</span>{% endif %}</td>
+          <td>{{ e.target_repr }}</td>
+          <td class="text-danger-emphasis" style="white-space: pre-line">{{ e.before|kv }}</td>
+          <td class="text-success-emphasis" style="white-space: pre-line">{{ e.after|kv }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-body-secondary py-4">Aucune action sur cette période.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% if page.has_other_pages %}
+<nav class="mt-3" aria-label="Pages"><ul class="pagination">
+  {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{{ querystring }}&amp;page={{ page.previous_page_number }}">Précédent</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">Page {{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{{ querystring }}&amp;page={{ page.next_page_number }}">Suivant</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}

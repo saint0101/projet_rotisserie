@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block body %}
+{# Postes de terrain : opérateur, cuisine, livreur #}
+<header class="text-bg-primary d-flex align-items-center gap-3 px-3" style="min-height: 4rem">
+  <img src="{% static 'img/emblem-dark.svg' %}" alt="" style="height: 2.5rem">
+  <p class="flex-grow-1 mb-0 font-display fw-bold fs-4 text-truncate">{% block page_title %}{% endblock %}</p>
+  {% if request.workstation %}<span class="badge text-bg-light d-none d-sm-inline">{{ request.workstation }}</span>{% endif %}
+  <span class="d-none d-md-inline fw-bold">{{ request.user.get_full_name }}</span>
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-outline-light" aria-label="Se déconnecter">{% icon "log-out" %}<span class="d-none d-md-inline">Quitter</span></button></form>
+</header>
+<main class="flex-grow-1 p-3 p-md-4">
+  {% block content %}{% endblock %}
+</main>
+{% include "partials/messages.html" %}
+{% endblock %}

@@ -34,6 +34,9 @@ THIRD_PARTY_APPS = [
     "drf_spectacular",
     "django_celery_beat",
     "django_htmx",
+    "axes",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
 ]
 LOCAL_APPS = [
     "apps.core",
@@ -61,9 +64,13 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.accounts.middleware.SessionIdleTimeoutMiddleware",  # après messages (avertit à l'expiration)
+    "apps.accounts.middleware.WorkstationMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
+    "axes.middleware.AxesMiddleware",  # doit rester en dernier
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -127,9 +134,35 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
-# Expiration de session configurable (ENF-08) ; affinée par rôle en phase 2.
-SESSION_COOKIE_AGE = env.int("SESSION_COOKIE_AGE", default=8 * 3600)
+# Durée de vie maximale du cookie ; l'expiration après inactivité est réglée par rôle
+# dans les paramètres du gérant (SessionIdleTimeoutMiddleware, ENF-08).
+SESSION_COOKIE_AGE = env.int("SESSION_COOKIE_AGE", default=14 * 3600)
 SESSION_SAVE_EVERY_REQUEST = True
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "core:home"
+
+# Backends : axes en premier (verrouillage), puis le PIN des postes partagés, puis le mot de passe.
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "apps.accounts.backends.PinBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
+# Verrouillage après 5 échecs (PIN ou mot de passe), par compte : les postes sont partagés,
+# l'adresse IP ne distingue pas les personnes. Déverrouillage par le gérant (T-08).
+AXES_FAILURE_LIMIT = 5
+AXES_LOCKOUT_PARAMETERS = ["username"]
+AXES_COOLOFF_TIME = None
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_CALLABLE = "apps.accounts.views.locked_out"
+AXES_VERBOSE = False
+# axes.W006 recommande d'inclure l'IP : volontairement non, tous les postes du restaurant
+# partagent la même IP ; verrouiller par IP bloquerait toute l'équipe pour l'erreur d'une personne.
+SILENCED_SYSTEM_CHECKS = ["axes.W006"]
+
+# Double authentification du gérant (TOTP, T-08)
+OTP_TOTP_ISSUER = "Tasty Roasty"
+ADMIN_REQUIRES_OTP = env.bool("ADMIN_REQUIRES_OTP", default=True)
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"

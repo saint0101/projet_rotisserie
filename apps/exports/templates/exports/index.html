@@ -1,0 +1,48 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}Exports{% endblock %}
+{% block page_title %}Exports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-end gap-3 mb-4">
+  <div class="flex-grow-1">
+    <h1 class="d-none d-lg-block">Exports</h1>
+    <p class="text-body-secondary mb-0">Vos données vous appartiennent : téléchargez-les à tout moment, dans un format ouvert.</p>
+  </div>
+  <form method="get" class="d-flex align-items-end gap-2">
+    <div><label class="form-label fw-bold small mb-1" for="periode">Période</label>
+      <select id="periode" name="periode" class="form-select" onchange="this.form.submit()">
+        {% for key, label in periods %}<option value="{{ key }}"{% if key == period.key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <noscript><button class="btn btn-outline-secondary">Appliquer</button></noscript>
+  </form>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for ds in datasets %}
+  <div class="col-md-6">
+    <section class="card h-100">
+      <div class="card-body d-flex flex-column">
+        <h2 class="h4">{{ ds.title }}</h2>
+        <p class="text-body-secondary small flex-grow-1">{{ ds.description }}{% if ds.uses_period %} <b>{{ period.label }}</b>.{% else %} Toutes les fiches.{% endif %}</p>
+        <div class="d-flex gap-2">
+          <a href="{% url 'exports:download' ds.key 'csv' %}?periode={{ period.key }}" class="btn btn-outline-primary">{% icon "file-text" %}CSV</a>
+          <a href="{% url 'exports:download' ds.key 'xlsx' %}?periode={{ period.key }}" class="btn btn-primary">{% icon "download" %}Excel</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  {% endfor %}
+</div>
+<p class="small text-body-secondary">CSV : UTF-8, séparateur virgule. Excel : fichier .xlsx. Montants en F CFA, heures d'Abidjan.</p>
+
+<section class="card" aria-labelledby="h-t">
+  <h2 id="h-t" class="h4 card-body pb-0">Derniers exports</h2>
+  <ul class="list-group list-group-flush">
+    {% for entry in history %}
+    <li class="list-group-item d-flex flex-wrap gap-2"><span class="tabular text-body-secondary">{{ entry.at|date:"d/m/Y H:i" }}</span><b>{{ entry.target_repr }}</b><span class="text-body-secondary">par {{ entry.actor.get_full_name|default:"—" }}</span></li>
+    {% empty %}
+    <li class="list-group-item text-body-secondary">Aucun export pour l'instant.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

@@ -68,6 +68,15 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 - Démo : `apps/core/demo_data.py` (généré depuis la maquette) + `manage.py seed_demo`.
 - Tests : factories dans `tests/factories.py`, fixtures `operator` et `manager` dans `conftest.py` (racine). mypy est souple sur les tests (factory_boy non typé).
 
+## Accès et administration (phase 2)
+- **Matrice des droits** : `apps/accounts/permissions.py` (PERMISSIONS, codes `zone.*`, `orders.*`…). Vues HTML : `@permission_required("code")`. API : `permission_classes = [HasRolePermission]` + `required_permission = "code"`. Le gérant doit avoir validé sa 2FA (`needs_otp`).
+- **Connexion** : équipe = `/connexion/` → nom → PIN (`backends.PinBackend`) ; gérant = `/connexion/gerant/` mot de passe puis TOTP (django-otp, enrôlement par QR code). Verrouillage après 5 échecs par compte (django-axes, `AXES_LOCKOUT_PARAMETERS=["username"]`, déverrouillage par le gérant). PIN provisoire 24 h à changer (`must_change_pin`). Admin Django protégé par la 2FA (`OTPAdminSite`).
+- **Middlewares** : `SessionIdleTimeoutMiddleware` (inactivité réglée dans Paramètres, par rôle) et `WorkstationMiddleware` (`request.workstation` depuis un cookie signé posé sur `/connexion/poste/`).
+- **Audit** : `apps.audit.services.record(actor, action, obj, before=, after=, reason=, request=)` ; `snapshot()` et `changes()` pour l'avant/après. Les secrets (PIN, mots de passe) ne sont jamais journalisés.
+- **Écrans gérant** : layout `templates/layouts/gerant.html` (barre latérale / tiroir), `nav_active` dans le contexte. Paramètres = un seul formulaire (`settings_app.services.save_settings`). Exports : `apps.exports.services.DATASETS` (commandes, lignes, clients, catalogue ; CSV ou xlsx).
+- **UI** : balises `{% load ui %}` → `{% icon "nom" %}`, `|fcfa`, `|kv`. CSS propre à l'app : `static/css/app.css` (écrit à la main). Le seul script maison est `static/js/pinpad.js` (pavé PIN + clavier physique).
+- **Démo** : `make seed` puis `manage.py demo_totp akissi` donne le code 2FA du gérant de démo (refusé en prod). Tests : fixtures `login_as(user, otp=True)`, `operator`, `manager`, `manager_device` dans `conftest.py`.
+
 ## Règles métier critiques (testées)
 - Rôles : GERANT, OPERATEUR, CUISINE, LIVREUR ; matrice centralisée dans `accounts/permissions.py`, appliquée aux vues HTML et à l'API.
 - Canaux : TELEPHONE, WHATSAPP, YANGO_FOOD, GLOVO, COMPTOIR, en données paramétrables (RG-01). Prix par canal (RG-04, EF-15).
@@ -84,8 +93,8 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 | Phase | Contenu | Cible | État |
 |---|---|---|---|
 | 0 Socle | T-02 | 24/11 | ✅ validée le 30/11 |
-| 1 Modèle de données | T-03 | 26/11 | ✅ livrée le 01/12 (en attente de validation) |
-| 2 Accès et administration | T-04 à T-08 | 28/11 | — |
+| 1 Modèle de données | T-03 | 26/11 | ✅ validée le 01/12 |
+| 2 Accès et administration | T-04 à T-08 | 28/11 | ✅ livrée le 01/12 (en attente de validation) |
 | 3 Catalogue et clients | T-09 à T-11, T-13 à T-15 | 02/12 | — |
 | 4 Commande et cuisine | T-16 à T-24, T-26 à T-31 | 08/12 | — |
 | 5 Livraison, paiement, reçus | T-32 à T-39, T-43 à T-45 | 10/12 | — |

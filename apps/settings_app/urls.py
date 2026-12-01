@@ -1,6 +1,10 @@
-"""Routes des écrans HTML de l'app settings_app (incluses dans config/urls.py)."""
+"""Routes de l'écran Paramètres (préfixe /gerant/parametres/)."""
 
-from django.urls import URLPattern, URLResolver
+from django.urls import path
+
+from . import views
 
 app_name = "settings_app"
-urlpatterns: list[URLPattern | URLResolver] = []
+urlpatterns = [
+    path("", views.edit, name="edit"),
+]

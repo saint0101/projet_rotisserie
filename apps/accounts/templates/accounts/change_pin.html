@@ -1,0 +1,16 @@
+{% extends "layouts/auth.html" %}
+{% load static ui %}
+{% block title %}Nouveau code{% endblock %}
+{% block content %}
+<section class="card card-body w-100" style="max-width: 26rem" aria-labelledby="np-t">
+  <h1 id="np-t" class="h2">Choisissez votre code</h1>
+  <p class="text-body-secondary">{% if temporary %}Le code donné par le gérant est provisoire. {% endif %}Choisissez 4 chiffres que vous seul connaissez.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endfor %}
+    {% include "partials/field.html" with field=form.pin %}
+    {% include "partials/field.html" with field=form.pin_confirm %}
+    <button class="btn btn-primary btn-lg w-100">Enregistrer mon code</button>
+  </form>
+</section>
+{% endblock %}

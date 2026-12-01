@@ -1,0 +1,119 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}Paramètres{% endblock %}
+{% block page_title %}Paramètres{% endblock %}
+{% block content %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="mb-4">
+    <h1 class="d-none d-lg-block">Paramètres</h1>
+    <p class="text-body-secondary">Les changements s'appliquent aux <b class="text-body">nouvelles commandes</b>. Les commandes en cours gardent leurs montants.</p>
+    <nav class="d-flex flex-wrap gap-2" aria-label="Sections">
+      <a href="#zones" class="btn btn-outline-secondary">Zones et frais</a>
+      <a href="#seuils" class="btn btn-outline-secondary">Seuils et plafonds</a>
+      <a href="#horaires" class="btn btn-outline-secondary">Horaires</a>
+      <a href="#messages" class="btn btn-outline-secondary">Messages types</a>
+      <a href="#recu" class="btn btn-outline-secondary">Justificatif et sécurité</a>
+    </nav>
+  </div>
+
+  {# ------------------------------------------------------------ Zones #}
+  <section id="zones" class="card mb-4" aria-labelledby="z-t">
+    <div class="card-body pb-0"><h2 id="z-t" class="h4">Zones et frais de livraison</h2></div>
+    {{ zones.management_form }}
+    {% for error in zones.non_form_errors %}<p class="alert alert-danger mx-3">{{ error }}</p>{% endfor %}
+    <div class="table-responsive">
+      <table class="table align-top mb-0">
+        <thead><tr><th>Zone</th><th>Frais (F CFA)</th><th>Trajet</th><th>Délai annoncé</th><th>Quartiers</th><th class="text-center">Livreurs internes</th><th class="text-center">Active</th></tr></thead>
+        <tbody>
+        {% for form in zones %}
+          <tr>
+            <td style="min-width: 10rem">{{ form.id }}{{ form.name }}{% for e in form.name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}{% if not form.instance.pk %}<div class="form-text">Nouvelle zone</div>{% endif %}</td>
+            <td>{{ form.fee }}{% for e in form.fee.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+            <td><div class="input-group flex-nowrap" style="width: 7.5rem">{{ form.travel_minutes }}<span class="input-group-text">min</span></div></td>
+            <td class="tabular text-body-secondary text-nowrap">{% if form.instance.pk %}≈ {{ prep_minutes|add:form.instance.travel_minutes }} min{% endif %}</td>
+            <td style="min-width: 12rem">{{ form.neighborhoods }}</td>
+            <td class="text-center">{{ form.served_internally }}</td>
+            <td class="text-center">{{ form.is_active }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="card-body small text-body-secondary mb-0">Délai annoncé = attente en file + préparation standard ({{ prep_minutes }} min) + trajet de la zone (RG-05). Une zone ne se supprime pas : désactivez-la. Un quartier listé dans une autre zone y est déplacé.</p>
+  </section>
+
+  {# ---------------------------------------------------------- Seuils #}
+  <section id="seuils" class="card card-body mb-4" aria-labelledby="s-t">
+    <h2 id="s-t" class="h4 mb-3">Seuils et plafonds</h2>
+    {% for error in general.non_field_errors %}<p class="alert alert-danger">{{ error }}</p>{% endfor %}
+    <div class="row">
+      <div class="col-md-6 col-xl-4">{% include "partials/field.html" with field=general.free_delivery_threshold suffix="F CFA" %}</div>
+      <div class="col-md-6 col-xl-4">{% include "partials/field.html" with field=general.discount_approval_threshold suffix="F CFA" %}</div>
+      <div class="col-md-6 col-xl-4">{% include "partials/field.html" with field=general.kitchen_alert_minutes suffix="min" %}</div>
+      <div class="col-md-6 col-xl-4">{% include "partials/field.html" with field=general.standard_prep_minutes suffix="min" %}</div>
+      <div class="col-md-6 col-xl-4">{% include "partials/field.html" with field=general.minutes_per_queued_order suffix="min" %}</div>
+      <div class="col-md-6 col-xl-4">{% include "partials/field.html" with field=general.cash_cap_per_order suffix="F CFA" %}</div>
+      <div class="col-md-6 col-xl-4">{% include "partials/field.html" with field=general.courier_cash_cap suffix="F CFA" %}</div>
+      <div class="col-12">{% include "partials/field.html" with field=general.mobile_payment_required_for_new_customers %}</div>
+    </div>
+  </section>
+
+  {# --------------------------------------------------------- Horaires #}
+  <section id="horaires" class="card card-body mb-4" aria-labelledby="h-t">
+    <h2 id="h-t" class="h4 mb-1">Horaires d'ouverture</h2>
+    <p class="small text-body-secondary">Hors horaires, la saisie affiche un avertissement ; les commandes programmées arrivent au lot 2.</p>
+    {{ hours.management_form }}
+    <div class="vstack gap-2">
+    {% for form in hours %}
+      <div class="d-flex flex-wrap align-items-center gap-3 border-bottom pb-2">
+        {{ form.id }}
+        <b style="width: 7rem">{{ form.instance.get_weekday_display }}</b>
+        <div class="form-check form-switch mb-0">{{ form.is_open }}<label class="form-check-label" for="{{ form.is_open.id_for_label }}">Ouvert</label></div>
+        <div class="d-flex align-items-center gap-2"><label class="visually-hidden" for="{{ form.opens_at.id_for_label }}">Ouverture</label>{{ form.opens_at }}<span>à</span><label class="visually-hidden" for="{{ form.closes_at.id_for_label }}">Fermeture</label>{{ form.closes_at }}</div>
+        {% for e in form.non_field_errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    </div>
+  </section>
+
+  {# --------------------------------------------------------- Messages #}
+  <section id="messages" class="card card-body mb-4" aria-labelledby="m-t">
+    <h2 id="m-t" class="h4 mb-1">Messages types (WhatsApp)</h2>
+    <p class="small text-body-secondary">Variables : <code>{client} {numero} {total} {lien} {heure} {seuil} {ouverture}</code></p>
+    {{ message_templates.management_form }}
+    <div class="row g-3">
+    {% for form in message_templates %}
+      <div class="col-lg-6">
+        {{ form.id }}
+        <label class="visually-hidden" for="{{ form.title.id_for_label }}">Titre</label>{{ form.title }}
+        <label class="visually-hidden" for="{{ form.body.id_for_label }}">Texte</label><div class="mt-2">{{ form.body }}</div>
+        <div class="form-check mt-1">{{ form.is_active }}<label class="form-check-label" for="{{ form.is_active.id_for_label }}">Actif</label></div>
+      </div>
+    {% endfor %}
+    </div>
+  </section>
+
+  {# ------------------------------------------- Justificatif et sécurité #}
+  <section id="recu" class="card card-body mb-4" aria-labelledby="r-t">
+    <h2 id="r-t" class="h4 mb-3">Justificatif et sécurité</h2>
+    <div class="row">
+      <div class="col-md-6">{% include "partials/field.html" with field=general.company_name %}</div>
+      <div class="col-md-6">{% include "partials/field.html" with field=general.legal_name %}</div>
+      <div class="col-md-6">{% include "partials/field.html" with field=general.address %}</div>
+      <div class="col-md-6">{% include "partials/field.html" with field=general.phone %}</div>
+      <div class="col-md-6">{% include "partials/field.html" with field=general.rccm %}</div>
+      <div class="col-md-6">{% include "partials/field.html" with field=general.ncc %}</div>
+      <div class="col-12">{% include "partials/field.html" with field=general.receipt_footer %}</div>
+      <div class="col-md-4">{% include "partials/field.html" with field=general.receipt_link_days suffix="jours" %}</div>
+      <div class="col-md-4">{% include "partials/field.html" with field=general.session_idle_minutes_staff suffix="min" %}</div>
+      <div class="col-md-4">{% include "partials/field.html" with field=general.session_idle_minutes_manager suffix="min" %}</div>
+    </div>
+  </section>
+
+  <div class="sticky-bottom bg-body border-top py-3 d-flex gap-2 justify-content-end">
+    <a href="{% url 'settings_app:edit' %}" class="btn btn-outline-secondary btn-lg">Annuler</a>
+    <button class="btn btn-primary btn-lg">{% icon "check" %}Enregistrer</button>
+  </div>
+</form>
+{% endblock %}

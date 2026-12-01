@@ -4,16 +4,28 @@ et son API REST (api_urls.py, regroupées dans config/api_urls.py sous /api/v1/)
 from django.conf import settings
 from django.contrib import admin
 from django.urls import URLPattern, URLResolver, include, path
+from django_otp.admin import OTPAdminSite
+
+if settings.ADMIN_REQUIRES_OTP:
+    # L'admin technique exige aussi la double authentification (T-08).
+    admin.site.__class__ = OTPAdminSite
+
+admin.site.site_header = "Tasty Roasty · administration technique"
+admin.site.site_title = "Tasty Roasty"
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("", include("apps.core.urls")),
+    path("", include("apps.accounts.urls")),
+    # Espaces par rôle (matrice : apps/accounts/permissions.py)
+    path("operateur/", include("apps.orders.urls")),
+    path("cuisine/", include("apps.kitchen.urls")),
+    path("livreur/", include("apps.delivery.urls")),
+    path("gerant/", include("apps.dashboard.urls")),
+    path("gerant/parametres/", include("apps.settings_app.urls")),
+    path("gerant/journal/", include("apps.audit.urls")),
+    path("gerant/exports/", include("apps.exports.urls")),
     path("admin/", admin.site.urls),
     path("api/v1/", include("config.api_urls")),
-    # Écrans par rôle, branchés au fil des phases :
-    # path("operateur/", include("apps.orders.urls")),
-    # path("cuisine/", include("apps.kitchen.urls")),
-    # path("livreur/", include("apps.delivery.urls")),
-    # path("gerant/", include("apps.dashboard.urls")),
 ]
 
 if settings.API_DOCS_ENABLED:

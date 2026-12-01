@@ -17,6 +17,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from apps.accounts.models import Role, User, Workstation
 from apps.catalog.models import Category, Option, OptionGroup, Product, ProductPrice
@@ -123,6 +124,7 @@ class Command(BaseCommand):
         self.stdout.write(f"PIN démo : {D.DEMO_PIN} · PIN gérant : {D.DEMO_MANAGER_PIN}")
         if password:
             self.stdout.write(f"Mot de passe du gérant « akissi » : {password}")
+        self.stdout.write("Code 2FA du gérant : manage.py demo_totp akissi")
 
     # ------------------------------------------------------------ référence
     def seed_reference_data(self) -> None:
@@ -210,13 +212,17 @@ class Command(BaseCommand):
                 if role == Role.GERANT:
                     password = os.environ.get("DEMO_MANAGER_PASSWORD") or secrets.token_urlsafe(12)
                     user.set_password(password)
-                    # Provisoire (dev) : accès complet à l'admin en attendant la matrice de droits (phase 2).
-                    user.is_staff = user.is_superuser = True
                 else:
                     user.set_unusable_password()
                 user.save()
             if role == Role.LIVREUR:
                 CourierProfile.objects.get_or_create(user=user, defaults={"vehicle": workstation})
+            if (
+                role == Role.GERANT
+                and not TOTPDevice.objects.filter(user=user, confirmed=True).exists()
+            ):
+                # 2FA de démo déjà activée : `manage.py demo_totp akissi` affiche le code du moment.
+                TOTPDevice.objects.create(user=user, name="Démo", confirmed=True)
         return password
 
     def seed_catalog(self) -> None:

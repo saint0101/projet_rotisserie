@@ -1,6 +1,10 @@
-"""Routes des écrans HTML de l'app orders (incluses dans config/urls.py)."""
+"""Routes des écrans HTML de l'app orders (préfixe /operateur/ dans config/urls.py)."""
 
-from django.urls import URLPattern, URLResolver
+from django.urls import path
+
+from . import views
 
 app_name = "orders"
-urlpatterns: list[URLPattern | URLResolver] = []
+urlpatterns = [
+    path("", views.home, name="home"),
+]

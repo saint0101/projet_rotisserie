@@ -11,11 +11,18 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def admin_client_with_demo(client):
+def admin_client_with_demo(login_as):
     call_command("seed_demo", verbosity=0)
     superuser = UserFactory(username="root", role="GERANT", is_staff=True, is_superuser=True)
-    client.force_login(superuser)
-    return client
+    return login_as(superuser)
+
+
+def test_admin_requires_two_factor_authentication(login_as):
+    superuser = UserFactory(username="root", role="GERANT", is_staff=True, is_superuser=True)
+    client = login_as(superuser, otp=False)
+    response = client.get(reverse("admin:index"))
+    assert response.status_code == 302
+    assert "login" in response["Location"]
 
 
 def test_every_admin_changelist_and_change_page_renders(admin_client_with_demo):

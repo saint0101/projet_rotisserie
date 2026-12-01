@@ -1,7 +1,7 @@
-"""Vues HTML du socle : page d'accueil et sonde de santé."""
+"""Vues du socle : aiguillage de l'accueil et sonde de santé."""
 
 from django.http import HttpRequest, HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
@@ -10,7 +10,12 @@ from . import health as health_checks
 
 @require_safe
 def home(request: HttpRequest) -> HttpResponse:
-    return render(request, "core/home.html")
+    """« / » : écran de connexion, ou l'espace du rôle connecté."""
+    if not request.user.is_authenticated:
+        return redirect("accounts:login")
+    from apps.accounts.views import home_url
+
+    return redirect(home_url(request.user))
 
 
 @never_cache

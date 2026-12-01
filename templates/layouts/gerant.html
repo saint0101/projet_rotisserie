@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block body_class %}min-vh-100{% endblock %}
+{% block body %}
+{# Espace gérant : barre latérale (PC) / tiroir (smartphone), comme la maquette validée #}
+<header class="d-lg-none sticky-top text-bg-primary d-flex align-items-center gap-2 px-2" style="height: 4rem">
+  <button class="btn text-white" type="button" data-bs-toggle="offcanvas" data-bs-target="#nav-gerant" aria-controls="nav-gerant" aria-label="Ouvrir le menu">{% icon "menu" "fs-4" %}</button>
+  <img src="{% static 'img/emblem-dark.svg' %}" alt="" style="height: 2.25rem">
+  <p class="flex-grow-1 mb-0 font-display fw-bold fs-5 text-truncate">{% block page_title %}{% endblock %}</p>
+</header>
+<div class="d-lg-flex">
+  <aside class="offcanvas-lg offcanvas-start border-end bg-body sidebar-gerant" tabindex="-1" id="nav-gerant" aria-label="Menu gérant">
+    <div class="d-flex align-items-center gap-2 px-3 border-bottom" style="height: 4rem">
+      <a href="{% url 'dashboard:home' %}" class="d-flex align-items-center gap-2 flex-grow-1 text-decoration-none">
+        <img src="{% static 'img/emblem.svg' %}" alt="" style="height: 2.5rem">
+        <span class="lh-sm"><b class="font-display fs-5 text-primary d-block">Tasty Roasty</b><small class="text-body-secondary">Espace gérant</small></span>
+      </a>
+      <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#nav-gerant" aria-label="Fermer le menu"></button>
+    </div>
+    {% with active=nav_active %}
+    <nav class="flex-grow-1 overflow-auto p-2">
+      <p class="px-3 pt-2 pb-1 mb-0 small fw-bold text-body-secondary">Pilotage</p>
+      <ul class="nav nav-pills flex-column gap-1">
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'home' %} active{% endif %}" {% if active == 'home' %}aria-current="page"{% endif %} href="{% url 'dashboard:home' %}">{% icon "chart-column" %}Tableau de bord</a></li>
+      </ul>
+      <p class="px-3 pt-3 pb-1 mb-0 small fw-bold text-body-secondary">Gestion</p>
+      <ul class="nav nav-pills flex-column gap-1">
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'parametres' %} active{% endif %}" {% if active == 'parametres' %}aria-current="page"{% endif %} href="{% url 'settings_app:edit' %}">{% icon "settings" %}Paramètres</a></li>
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'utilisateurs' %} active{% endif %}" {% if active == 'utilisateurs' %}aria-current="page"{% endif %} href="{% url 'accounts:user_list' %}">{% icon "shield" %}Utilisateurs</a></li>
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'audit' %} active{% endif %}" {% if active == 'audit' %}aria-current="page"{% endif %} href="{% url 'audit:list' %}">{% icon "history" %}Journal d'audit</a></li>
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'exports' %} active{% endif %}" {% if active == 'exports' %}aria-current="page"{% endif %} href="{% url 'exports:index' %}">{% icon "file-down" %}Exports</a></li>
+      </ul>
+      <p class="px-3 pt-3 pb-1 mb-0 small fw-bold text-body-secondary">Postes</p>
+      <ul class="nav nav-pills flex-column gap-1">
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="{% url 'orders:home' %}">{% icon "store" %}Caisse</a></li>
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" href="{% url 'kitchen:home' %}">{% icon "chef-hat" %}Cuisine</a></li>
+      </ul>
+    </nav>
+    {% endwith %}
+    <div class="d-flex align-items-center gap-2 p-3 border-top">
+      <span class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold small flex-shrink-0" style="width: 2.5rem; height: 2.5rem; background: {{ request.user.color }}" aria-hidden="true">{{ request.user.initials }}</span>
+      <span class="flex-grow-1 lh-sm small"><b class="d-block">{{ request.user.get_full_name|default:request.user.username }}</b><span class="text-body-secondary">Gérant · 2FA active</span></span>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-link text-body p-2" aria-label="Se déconnecter">{% icon "log-out" %}</button></form>
+    </div>
+  </aside>
+  <main class="flex-grow-1 p-3 p-md-4 p-xl-5" style="min-width: 0">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% include "partials/messages.html" %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}{% if person %}Modifier un utilisateur{% else %}Nouvel utilisateur{% endif %}{% endblock %}
+{% block page_title %}Utilisateurs{% endblock %}
+{% block content %}
+<a href="{% url 'accounts:user_list' %}" class="btn btn-link px-0 mb-2">{% icon "arrow-left" %}Utilisateurs</a>
+<form method="post" class="card card-body" style="max-width: 40rem" novalidate>
+  {% csrf_token %}
+  <h1 class="h2">{% if person %}{{ person.get_full_name }}{% else %}Nouvel utilisateur{% endif %}</h1>
+  {% for error in form.non_field_errors %}<p class="alert alert-danger">{{ error }}</p>{% endfor %}
+  <div class="row">
+    <div class="col-sm-6">{% include "partials/field.html" with field=form.first_name %}</div>
+    <div class="col-sm-6">{% include "partials/field.html" with field=form.last_name %}</div>
+  </div>
+  <fieldset class="mb-3">
+    <legend class="form-label fw-bold fs-6">Rôle <span class="text-danger" aria-hidden="true">*</span></legend>
+    <div class="d-flex flex-wrap gap-2">
+      {% for radio in form.role %}{{ radio.tag }}<label class="btn btn-outline-primary btn-lg" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>{% endfor %}
+    </div>
+    {% for error in form.role.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  </fieldset>
+  <div class="row">
+    <div class="col-sm-8">{% include "partials/field.html" with field=form.phone %}</div>
+    <div class="col-sm-4">{% include "partials/field.html" with field=form.color %}</div>
+  </div>
+  {% if not person %}<p class="form-text">Un code provisoire est créé ; la personne le change à sa première connexion. Le gérant reçoit un mot de passe provisoire et active sa double authentification.</p>{% endif %}
+  <div class="d-flex gap-2">
+    <a href="{% url 'accounts:user_list' %}" class="btn btn-outline-secondary btn-lg">Annuler</a>
+    <button class="btn btn-primary btn-lg flex-grow-1">{% if person %}Enregistrer{% else %}Créer{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

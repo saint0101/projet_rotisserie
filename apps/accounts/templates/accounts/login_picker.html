@@ -1,0 +1,27 @@
+{% extends "layouts/auth.html" %}
+{% load ui %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+<section class="w-100" style="max-width: 48rem" aria-labelledby="who-t">
+  <h1 id="who-t" class="text-center text-body mb-4">Qui êtes-vous ?</h1>
+  <div class="row row-cols-2 row-cols-sm-3 g-3">
+    {% for person in users %}
+    <div class="col">
+      <a href="{% url 'accounts:pin_login' person.username %}" class="card user-tile p-3 h-100">
+        <span class="avatar avatar-xl position-relative" style="background: {{ person.color }}" aria-hidden="true">{{ person.initials }}
+          {% if person.username in locked %}<span class="position-absolute bottom-0 end-0 badge rounded-pill text-bg-danger">{% icon "lock" %}</span>{% endif %}
+        </span>
+        <span class="fw-bold text-center">{{ person.get_full_name }}</span>
+        <span class="small text-body-secondary">{{ person.get_role_display }}{% if person.username in locked %} · verrouillé{% endif %}</span>
+      </a>
+    </div>
+    {% empty %}
+    <p class="text-center text-body-secondary">Aucun compte d'équipe. Le gérant les crée dans l'espace gérant.</p>
+    {% endfor %}
+  </div>
+  <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
+    <a href="{% url 'accounts:manager_login' %}" class="btn btn-outline-primary btn-lg">{% icon "shield" %}Espace gérant</a>
+    <a href="{% url 'accounts:workstation' %}" class="btn btn-link">{% icon "settings" %}Poste : {{ request.workstation|default:"non défini" }}</a>
+  </div>
+</section>
+{% endblock %}

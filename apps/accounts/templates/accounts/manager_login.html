@@ -1,0 +1,15 @@
+{% extends "layouts/auth.html" %}
+{% load ui %}
+{% block title %}Espace gérant{% endblock %}
+{% block content %}
+<form method="post" class="card card-body w-100" style="max-width: 26rem" novalidate>
+  {% csrf_token %}
+  <h1 class="h2">Espace gérant</h1>
+  <p class="text-body-secondary">Mot de passe, puis code de l'application d'authentification.</p>
+  {% for error in form.non_field_errors %}<p class="alert alert-danger d-flex gap-2" role="alert">{% icon "circle-alert" %}{{ error }}</p>{% endfor %}
+  {% include "partials/field.html" with field=form.username %}
+  {% include "partials/field.html" with field=form.password %}
+  <button class="btn btn-primary btn-lg w-100 mb-2">Continuer</button>
+  <a href="{% url 'accounts:login' %}" class="btn btn-link">Connexion par code (équipe)</a>
+</form>
+{% endblock %}
