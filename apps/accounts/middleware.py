@@ -61,3 +61,8 @@ class SessionIdleTimeoutMiddleware:
             s.session_idle_minutes_manager if role == Role.GERANT else s.session_idle_minutes_staff
         )
         return minutes * 60
+
+
+def workstation_of(request: HttpRequest) -> Workstation | None:
+    """Poste du terminal posé par WorkstationMiddleware (None si non défini)."""
+    return getattr(request, "workstation", None)

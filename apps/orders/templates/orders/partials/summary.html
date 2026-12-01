@@ -1,0 +1,37 @@
+{% load ui %}
+{# Montants calculés par le serveur (seule source de vérité, T-18) #}
+{% if error %}
+<div class="alert alert-danger d-flex gap-2 align-items-start mb-2" role="alert" data-error-field="{{ field }}">{% icon "circle-alert" %}<span>{{ error }}</span></div>
+{% endif %}
+{% if pv %}
+  {% if recap %}
+  <div class="mb-3">
+    <p class="small text-body-secondary mb-1">{{ pv.channel.label }} · {% if pv.fulfillment == "RETRAIT" %}À emporter{% else %}Livraison{% endif %}</p>
+    <h3 class="h4 mb-1">{% if pv.customer %}{{ pv.customer.name }}{% elif data.customer_name %}{{ data.customer_name }}{% elif pv.channel.is_platform %}Client {{ pv.channel.label }}{% else %}Client comptoir{% endif %}</h3>
+    {% if pv.delivery.zone %}<p class="mb-0">{% icon "map-pin" %} {{ pv.delivery.neighborhood|default:pv.delivery.details }} · {{ pv.delivery.zone }}{% if pv.delivery.landmark %}<br><span class="small">{{ pv.delivery.landmark }}</span>{% endif %}</p>{% endif %}
+    {% if data.platform_reference %}<p class="mb-0">Réf. {{ pv.channel.label }} : <b>{{ data.platform_reference }}</b></p>{% endif %}
+  </div>
+  {% endif %}
+  <table class="table table-sm mb-2 summary-table">
+    <tbody>
+    {% for line in pv.lines %}
+      <tr><td><b class="tabular">{{ line.quantity }} ×</b> {{ line.product.kitchen_name }}{% if line.options %}<br><span class="small text-body-secondary">{% for o in line.options %}{{ o.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>{% endif %}{% if line.note %}<br><span class="small text-info-emphasis">{{ line.note }}</span>{% endif %}</td>
+        <td class="text-end tabular text-nowrap">{{ line.priced.total|fcfa }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td>Articles</td><td class="text-end tabular">{{ pv.totals.items_total|fcfa }}</td></tr>
+      {% if pv.delivery.zone %}<tr><td>Livraison · {{ pv.delivery.zone }}</td><td class="text-end tabular">{% if pv.totals.delivery_fee_waived %}<s class="text-body-secondary">{{ pv.delivery.zone.fee|fcfa }}</s> <b class="text-success-emphasis">offerte</b>{% else %}{{ pv.totals.delivery_fee|fcfa }}{% endif %}</td></tr>{% endif %}
+      {% if pv.totals.discount_amount %}<tr><td>Remise · {{ pv.discount_reason }}</td><td class="text-end tabular text-danger-emphasis">− {{ pv.totals.discount_amount|fcfa }}</td></tr>{% endif %}
+      <tr class="fs-4"><th>Total à payer</th><th class="text-end tabular font-display">{{ pv.totals.total|fcfa }}</th></tr>
+    </tfoot>
+  </table>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    {% if pv.estimated_minutes %}<span class="badge text-bg-light border fs-6">{% icon "clock" %} Délai annoncé ≈ {{ pv.estimated_minutes }} min</span>{% endif %}
+    {% if payment_label %}<span class="badge text-bg-light border fs-6">{% icon "wallet" %} {{ payment_label }}</span>{% endif %}
+    {% if pv.discount_needs_manager %}<span class="badge text-bg-warning fs-6">{% icon "lock" %} Remise : code du gérant requis</span>{% endif %}
+  </div>
+  {% for w in pv.warnings %}<p class="alert alert-warning py-1 px-2 mt-2 mb-0 small">{% icon "triangle-alert" %} {{ w }}</p>{% endfor %}
+{% elif not error %}
+  <p class="text-body-secondary mb-0">Ajoutez des articles : le total s'affiche ici.</p>
+{% endif %}

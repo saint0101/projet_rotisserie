@@ -1,0 +1,7 @@
+{% load ui %}
+<nav class="nav nav-pills gap-2 mb-3 flex-nowrap overflow-auto" aria-label="Poste de commande">
+  <a class="nav-link border text-nowrap{% if nav_active == 'saisie' %} active{% endif %}" href="{% url 'orders:entry' %}">{% icon "plus" %} Nouvelle commande</a>
+  <a class="nav-link border text-nowrap{% if nav_active == 'suivi' %} active{% endif %}" href="{% url 'orders:home' %}">{% icon "list-filter" %} Suivi</a>
+  <a class="nav-link border text-nowrap{% if nav_active == 'clients' %} active{% endif %}" href="{% url 'customers:list' %}">{% icon "users" %} Clients</a>
+  <a class="nav-link border text-nowrap" href="{% url 'catalog:sold_out' %}">{% icon "ban" %} Épuisés</a>
+</nav>

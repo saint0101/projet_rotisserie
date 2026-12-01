@@ -1,0 +1,28 @@
+{% load ui %}
+<div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filtrer par canal">
+  <a href="{% url 'orders:home' %}" class="btn btn-sm {% if not current_channel %}btn-primary{% else %}btn-outline-secondary{% endif %}">Tous</a>
+  {% for c in channels %}<a href="?canal={{ c.code }}" class="btn btn-sm {% if current_channel == c.code %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ c.label }}</a>{% endfor %}
+</div>
+<div class="row g-3">
+  {% for key, label, orders in columns %}
+  <section class="col-md-4" aria-labelledby="col-{{ key }}">
+    <h2 id="col-{{ key }}" class="h5 d-flex justify-content-between">{{ label }} <span class="badge text-bg-light border tabular">{{ orders|length }}</span></h2>
+    <div class="vstack gap-2 board-col">
+      {% for o in orders %}
+      <a href="{% url 'orders:detail' o.pk %}" class="card card-body py-2 order-tile border-ch-{{ o.channel.color_key }}">
+        <div class="d-flex align-items-center gap-2">
+          <b class="fs-4 tabular font-display">#{{ o.short_number }}</b>
+          <span class="badge badge-ch-{{ o.channel.color_key }}">{{ o.channel.label }}</span>
+          <span class="badge badge-st-{{ o.status|lower }} ms-auto">{{ o.get_status_display }}</span>
+        </div>
+        <div class="small text-truncate">{{ o.customer_name|default:"—" }} · {% for l in o.lines.all %}{{ l.quantity }} {{ l.product_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+        <div class="small text-body-secondary d-flex justify-content-between"><span>validée à {{ o.validated_at|date:"H:i" }}{% if o.estimated_minutes %} · annoncé {{ o.estimated_minutes }} min{% endif %}</span><b class="tabular text-body">{{ o.total|fcfa }}</b></div>
+      </a>
+      {% empty %}<p class="text-body-secondary small">Aucune.</p>{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+<details class="mt-4"><summary class="h5">Terminées aujourd'hui ({{ finished|length }})</summary>
+  <ul class="list-group mt-2">{% for o in finished %}<li class="list-group-item d-flex gap-2"><a href="{% url 'orders:detail' o.pk %}" class="fw-bold">#{{ o.short_number }}</a><span class="badge badge-ch-{{ o.channel.color_key }}">{{ o.channel.label }}</span><span class="badge badge-st-{{ o.status|lower }}-soft">{{ o.get_status_display }}</span><span class="ms-auto tabular">{{ o.total|fcfa }}</span></li>{% empty %}<li class="list-group-item text-body-secondary">Aucune.</li>{% endfor %}</ul>
+</details>

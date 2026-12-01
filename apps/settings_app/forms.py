@@ -20,6 +20,7 @@ class BusinessSettingsForm(forms.ModelForm):
             "cash_cap_per_order",
             "courier_cash_cap",
             "mobile_payment_required_for_new_customers",
+            "kitchen_ticket_enabled",
             "session_idle_minutes_staff",
             "session_idle_minutes_manager",
             "company_name",
@@ -47,6 +48,9 @@ class BusinessSettingsForm(forms.ModelForm):
                     "receipt_link_days",
                 )
             },
+            "kitchen_ticket_enabled": forms.CheckboxInput(
+                attrs={"class": "form-check-input", "role": "switch"}
+            ),
             "mobile_payment_required_for_new_customers": forms.CheckboxInput(
                 attrs={"class": "form-check-input", "role": "switch"}
             ),

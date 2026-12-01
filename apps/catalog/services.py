@@ -20,6 +20,7 @@ from PIL import Image, ImageOps
 
 from apps.audit.models import AuditAction
 from apps.audit.services import changes, record, snapshot
+from apps.core import realtime
 from apps.settings_app.models import Channel, PriceList
 
 from .models import Option, OptionGroup, Product, ProductPrice
@@ -135,6 +136,7 @@ def set_availability(
         after={"disponible": available},
         request=request,
     )
+    realtime.broadcast("catalog.availability", product_id=product.pk, available=available)
     return product
 
 

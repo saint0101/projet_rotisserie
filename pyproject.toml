@@ -40,6 +40,7 @@ dev = [
     "pytest-django==4.14.0",
     "factory-boy==3.3.3",
     "pytest-cov==7.1.0",
+    "pytest-asyncio==1.5.0",
     "pre-commit==4.7.0",
     "pip-audit==2.10.1",
 ]
@@ -96,6 +97,8 @@ pythonpath = ["."]
 testpaths = ["tests", "apps"]
 python_files = ["test_*.py"]
 addopts = "-ra --strict-markers --reuse-db"
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["ignore::DeprecationWarning:celery.*"]
 
 [tool.coverage.run]

@@ -1,0 +1,13 @@
+{% extends base_template %}
+{% load static ui %}
+{% block title %}Suivi des commandes{% endblock %}
+{% block page_title %}Suivi des commandes{% endblock %}
+{% block body_attrs %}data-live="operateur" data-sound="{% static 'sounds/prete.wav' %}"{% endblock %}
+{% block head %}<script defer src="{% static 'js/live.js' %}"></script>{% endblock %}
+{% block header_actions %}<button type="button" class="btn btn-outline-light" data-sound-toggle onclick="trToggleSound(this)" aria-label="Son « Prête »">{% icon "volume-2" %}</button>{% endblock %}
+{% block content %}
+{% include "orders/partials/operator_nav.html" %}
+<div id="board" hx-get="{% url 'orders:board' %}{% if current_channel %}?canal={{ current_channel }}{% endif %}" hx-trigger="live from:body, every 30s">
+  {% include "orders/partials/board.html" %}
+</div>
+{% endblock %}

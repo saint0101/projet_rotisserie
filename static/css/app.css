@@ -39,3 +39,37 @@
 .sold-out-tile.is-available svg { color: var(--bs-success); }
 .sold-out-tile.is-sold-out { background: var(--bs-danger); border-color: var(--bs-danger); color: #fff; }
 .sold-out-tile:active { transform: scale(.98); }
+
+/* ---- Écran cuisine (lisible à 2 m, TV 1920×1080) */
+.kitchen-card { border-color: var(--bs-border-color); }
+.kitchen-card.is-cooking { border-color: var(--bs-warning); }
+.kitchen-card.is-late { border-color: var(--bs-danger); box-shadow: 0 0 0 .25rem rgba(var(--bs-danger-rgb), .35); }
+.kitchen-number { font-family: var(--tr-font-display); font-size: 3.5rem; line-height: 1; font-weight: 800; color: var(--bs-body-color); }
+.kitchen-lines { font-size: 1.5rem; line-height: 1.3; }
+.kitchen-options { font-size: 1.15rem; color: var(--bs-warning); font-weight: 700; }
+.kitchen-note { font-size: 1.15rem; color: var(--bs-info); font-weight: 700; }
+
+/* ---- Saisie multicanal (gros boutons tactiles, ENF-01, ENF-19) */
+.channel-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
+.channel-btn { min-height: 56px; font-weight: 800; }
+.badge-dot { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; }
+.entry-timer { min-width: 6rem; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg); font-family: var(--tr-font-display); font-size: 1.875rem; font-weight: 800; }
+.entry-timer.is-slow { border-color: var(--bs-warning); color: var(--bs-warning-text-emphasis); background: var(--bs-warning-bg-subtle); }
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem; }
+.product-btn { min-height: 5.5rem; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: .25rem;
+  padding: .6rem .75rem; text-align: start; border: 2px solid var(--bs-border-color); border-radius: var(--bs-border-radius-lg);
+  background: var(--bs-body-bg); color: var(--bs-body-color); font-weight: 700; transition: border-color .12s, transform .08s; }
+.product-btn img { border-radius: var(--bs-border-radius); object-fit: cover; }
+.product-btn:hover:not(:disabled) { border-color: var(--bs-primary); }
+.product-btn:active:not(:disabled) { transform: scale(.97); }
+.product-btn:disabled { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
+.product-btn .product-price { color: var(--bs-primary); font-size: 1rem; }
+.cart-line { display: flex; align-items: center; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid var(--bs-border-color); }
+.summary-table td, .summary-table th { padding-inline: 0; }
+@media (min-width: 1200px) { .cart { position: sticky; top: 1rem; } }
+
+/* ---- Suivi opérateur */
+.board-col { min-height: 10rem; }
+.order-tile { display: block; text-decoration: none; color: inherit; border-left-width: 6px !important; }
+.order-tile:hover { box-shadow: var(--bs-box-shadow-sm); }

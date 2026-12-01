@@ -85,6 +85,14 @@ def role_has_perm(role: str, code: str) -> bool:
     return role in PERMISSIONS[code].roles
 
 
+def role_allows(user: Any, code: str) -> bool:
+    """Contrôle métier (services) : rôle et compte actif. La 2FA du gérant est vérifiée à l'entrée
+    des écrans et de l'API (has_perm), pas dans les règles métier."""
+    return bool(getattr(user, "is_active", False)) and role_has_perm(
+        getattr(user, "role", ""), code
+    )
+
+
 def has_perm(user: Any, code: str) -> bool:
     """Le gérant doit en plus avoir validé sa double authentification (T-08)."""
     if not getattr(user, "is_authenticated", False) or not user.is_active:

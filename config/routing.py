@@ -1,5 +1,9 @@
-"""Routes WebSocket agrégées (remplies à partir de la phase 4)."""
+"""Routes WebSocket (Channels)."""
 
-from django.urls import URLPattern
+from django.urls import URLPattern, path
 
-websocket_urlpatterns: list[URLPattern] = []
+from apps.orders.consumers import LiveConsumer
+
+websocket_urlpatterns: list[URLPattern] = [
+    path("ws/live/<str:screen>/", LiveConsumer.as_asgi()),
+]

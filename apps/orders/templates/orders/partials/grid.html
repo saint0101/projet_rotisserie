@@ -1,0 +1,23 @@
+{% load ui %}
+{# Grille d'articles au prix du canal (T-17, RG-04) : gros boutons, épuisés grisés (EF-14) #}
+{{ menu_json|json_script:"menu-data" }}
+<div data-channel="{{ current_channel.code }}">
+  {% regroup menu by category as categories %}
+  <nav class="d-flex flex-wrap gap-2 mb-2" aria-label="Catégories">
+    {% for c in categories %}<a href="#cat-{{ forloop.counter }}" class="btn btn-sm btn-outline-secondary">{{ c.grouper }}</a>{% endfor %}
+  </nav>
+  {% for c in categories %}
+  <section id="cat-{{ forloop.counter }}" class="mb-3" aria-label="{{ c.grouper }}">
+    <h3 class="h6 text-body-secondary mb-2">{{ c.grouper }}</h3>
+    <div class="product-grid">
+      {% for item in c.list %}
+      <button type="button" class="product-btn" data-product-id="{{ item.id }}"{% if not item.is_available %} disabled aria-disabled="true"{% endif %}>
+        {% if item.photo_url %}<img src="{{ item.photo_url }}" alt="" loading="lazy" width="56" height="56">{% endif %}
+        <span class="product-name">{{ item.short_name }}</span>
+        <span class="product-price tabular">{% if item.is_available %}{{ item.price|fcfa }}{% else %}Épuisé{% endif %}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </section>
+  {% empty %}<p class="text-body-secondary">Aucun produit en vente pour ce canal.</p>{% endfor %}
+</div>

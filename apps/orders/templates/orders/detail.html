@@ -1,0 +1,82 @@
+{% extends base_template %}
+{% load static ui %}
+{% block title %}Commande #{{ order.short_number }}{% endblock %}
+{% block page_title %}Commande #{{ order.short_number }}{% endblock %}
+{% block body_attrs %}data-live="operateur" data-sound="{% static 'sounds/prete.wav' %}"{% endblock %}
+{% block head %}<script defer src="{% static 'js/live.js' %}"></script>{% endblock %}
+{% block content %}
+{% include "orders/partials/operator_nav.html" %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <section class="card card-body mb-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h1 class="display-6 mb-0 tabular text-body">#{{ order.short_number }}</h1>
+        <span class="badge badge-ch-{{ order.channel.color_key }} fs-6">{{ order.channel.label }}</span>
+        <span class="badge badge-st-{{ order.status|lower }} fs-6">{{ order.get_status_display }}</span>
+        {% if order.is_reentered %}<span class="badge text-bg-warning">ressaisie</span>{% endif %}
+        <span class="ms-auto text-body-secondary">{{ order.service_date|date:"d/m/Y" }}</span>
+      </div>
+      <p class="mb-1"><b>{{ order.customer_name|default:"Client non nommé" }}</b>{% if order.customer_phone %} · <a href="tel:{{ order.customer_phone }}" class="tabular">{{ order.customer_phone|phone }}</a>{% endif %}{% if order.customer %} · <a href="{% url 'customers:detail' order.customer_id %}">fiche</a>{% endif %}</p>
+      {% if order.fulfillment == "RETRAIT" %}<p class="mb-1">{% icon "store" %} À emporter / sur place</p>
+      {% elif order.delivery_zone %}<p class="mb-1">{% icon "map-pin" %} {{ order.delivery_neighborhood|default:order.delivery_details }} · {{ order.delivery_zone }}{% if order.delivery_landmark %}<br><span class="small">{{ order.delivery_landmark }}</span>{% endif %}</p>{% endif %}
+      {% if order.platform_reference %}<p class="mb-1">Réf. {{ order.channel.label }} : <b>{{ order.platform_reference }}</b> · {{ order.platform_time|date:"H:i" }}</p>{% endif %}
+      {% if order.estimated_minutes %}<p class="mb-0 text-body-secondary">{% icon "clock" %} Délai annoncé : {{ order.estimated_minutes }} min</p>{% endif %}
+    </section>
+
+    <section class="card card-body mb-3" aria-label="Articles">
+      <table class="table mb-0">
+        <tbody>{% for line in order.lines.all %}<tr><td><b class="tabular">{{ line.quantity }} ×</b> {{ line.product_name }}{% if line.options.all %}<br><span class="small text-body-secondary">{% for o in line.options.all %}{{ o.option_name }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>{% endif %}{% if line.note %}<br><span class="small text-info-emphasis">{{ line.note }}</span>{% endif %}</td><td class="text-end tabular">{{ line.line_total|fcfa }}</td></tr>{% endfor %}</tbody>
+        <tfoot>
+          <tr><td>Articles</td><td class="text-end tabular">{{ order.items_total|fcfa }}</td></tr>
+          {% if order.delivery_zone %}<tr><td>Livraison</td><td class="text-end tabular">{% if order.delivery_fee_waived %}offerte{% else %}{{ order.delivery_fee|fcfa }}{% endif %}</td></tr>{% endif %}
+          {% if order.discount_amount %}<tr><td>Remise · {{ order.discount_reason }}{% if order.discount_approved_by %} (validée par {{ order.discount_approved_by.get_full_name }}){% endif %}</td><td class="text-end tabular">− {{ order.discount_amount|fcfa }}</td></tr>{% endif %}
+          <tr class="fs-4"><th>Total</th><th class="text-end tabular font-display">{{ order.total|fcfa }}</th></tr>
+        </tfoot>
+      </table>
+      {% if order.note %}<p class="mt-2 mb-0">{% icon "info" %} {{ order.note }}</p>{% endif %}
+      <p class="mt-2 mb-0 text-body-secondary">{% icon "wallet" %} {{ order.get_payment_method_display|default:"Paiement non précisé" }} · {{ order.get_payment_status_display }}</p>
+    </section>
+
+    <section class="d-flex flex-wrap gap-2" aria-label="Actions">
+      {% for t in actions %}{% if t.name == "handover" %}
+      <form method="post" action="{% url 'orders:change_status' order.pk %}">{% csrf_token %}<input type="hidden" name="to" value="{{ t.target }}"><button class="btn btn-success btn-lg">{% icon "package-check" %}Remettre au client</button></form>
+      {% endif %}{% endfor %}
+      {% if can_edit %}<a href="{% url 'orders:edit' order.pk %}" class="btn btn-outline-secondary btn-lg">{% icon "pencil" %}Modifier</a>{% endif %}
+      {% if can_cancel %}<button type="button" class="btn btn-outline-danger btn-lg" data-bs-toggle="modal" data-bs-target="#cancel-modal">{% icon "circle-x" %}Annuler</button>{% endif %}
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="card card-body" aria-labelledby="hist-t">
+      <h2 id="hist-t" class="h5">Historique</h2>
+      <ol class="list-unstyled mb-0">
+        {% for e in order.events.all %}
+        <li class="d-flex gap-2 py-1 border-bottom">
+          <span class="tabular text-body-secondary">{{ e.at|date:"H:i:s" }}</span>
+          <span><b>{{ e.get_to_status_display }}</b> · {{ e.actor.get_full_name|default:"—" }}{% if e.workstation %} · {{ e.workstation }}{% endif %}
+            {% if e.reason %}<br><span class="small">Motif : {{ e.reason }}</span>{% endif %}{% if e.note %}<br><span class="small text-body-secondary">{{ e.note }}</span>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      <p class="small text-body-secondary mt-2 mb-0">Heures du serveur (Abidjan), non modifiables (EF-39).</p>
+    </section>
+  </div>
+</div>
+
+{% if can_cancel %}
+<div class="modal fade" id="cancel-modal" tabindex="-1" aria-labelledby="an-t" aria-hidden="true">
+  <div class="modal-dialog"><form method="post" action="{% url 'orders:change_status' order.pk %}" class="modal-content">
+    {% csrf_token %}<input type="hidden" name="to" value="ANNULEE">
+    <div class="modal-header"><h2 id="an-t" class="modal-title h4">Annuler la commande #{{ order.short_number }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+    <div class="modal-body">
+      {% if cancel_needs_code %}<p class="alert alert-warning">La préparation a commencé : l'annulation demande le code du gérant, et la cuisine sera avertie (RG-08).</p>{% endif %}
+      <fieldset class="mb-3"><legend class="form-label fw-bold fs-6">Motif *</legend>
+        <div class="d-flex flex-wrap gap-2">{% for r in cancel_reasons %}<input type="radio" class="btn-check" name="reason" id="r-{{ r.pk }}" value="{{ r.pk }}" required><label class="btn btn-outline-secondary" for="r-{{ r.pk }}">{{ r.label }}</label>{% endfor %}</div></fieldset>
+      <label class="form-label fw-bold" for="an-note">Précision</label><input id="an-note" name="note" class="form-control mb-3" maxlength="200">
+      {% if cancel_needs_code %}<label class="form-label fw-bold" for="an-pin">Code du gérant</label><input id="an-pin" name="manager_pin" type="password" inputmode="numeric" maxlength="4" class="form-control tabular" required>{% endif %}
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary btn-lg" data-bs-dismiss="modal">Retour</button><button class="btn btn-danger btn-lg">Confirmer l'annulation</button></div>
+  </form></div>
+</div>
+{% endif %}
+{% endblock %}

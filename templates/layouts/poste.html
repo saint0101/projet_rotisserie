@@ -5,12 +5,15 @@
 <header class="text-bg-primary d-flex align-items-center gap-3 px-3" style="min-height: 4rem">
   <img src="{% static 'img/emblem-dark.svg' %}" alt="" style="height: 2.5rem">
   <p class="flex-grow-1 mb-0 font-display fw-bold fs-4 text-truncate">{% block page_title %}{% endblock %}</p>
+  {% block header_actions %}{% endblock %}
   {% if request.workstation %}<span class="badge text-bg-light d-none d-sm-inline">{{ request.workstation }}</span>{% endif %}
   <span class="d-none d-md-inline fw-bold">{{ request.user.get_full_name }}</span>
   <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-outline-light" aria-label="Se déconnecter">{% icon "log-out" %}<span class="d-none d-md-inline">Quitter</span></button></form>
 </header>
+<div id="live-status" class="d-none alert alert-warning rounded-0 mb-0 py-1 text-center fw-bold" role="status">{% icon "wifi-off" %} Connexion temps réel interrompue · reconnexion…</div>
 <main class="flex-grow-1 p-3 p-md-4">
   {% block content %}{% endblock %}
 </main>
+<div id="live-toasts" class="position-fixed top-0 end-0 p-3" style="z-index: 1090; max-width: 24rem" aria-live="polite"></div>
 {% include "partials/messages.html" %}
 {% endblock %}

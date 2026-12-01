@@ -219,7 +219,7 @@ def lookup(request: HttpRequest) -> HttpResponse:
     """Composant HTMX de la saisie : suggestions dès 4 chiffres, fiche à 10, création sinon."""
     raw = request.GET.get("tel", "")
     number = normalize_phone(raw)
-    context: dict = {"number": number, "raw": raw}
+    context: dict = {"number": number, "raw": raw, "entry": bool(request.GET.get("saisie"))}
     if len(number) == 10:
         customer = services.find_by_phone(number)
         if customer is not None:
@@ -267,6 +267,7 @@ def quick_create(request: HttpRequest) -> HttpResponse:
                     "stats": services.stats(customer),
                     "number": customer.primary_phone,
                     "created": True,
+                    "entry": bool(request.POST.get("saisie")),
                 },
             )
     return render(
@@ -274,6 +275,7 @@ def quick_create(request: HttpRequest) -> HttpResponse:
         template,
         {
             "create_form": form,
+            "entry": bool(request.POST.get("saisie")),
             "number": normalize_phone(request.POST.get("phone", "")),
             "neighborhoods": Neighborhood.objects.values_list("name", flat=True).order_by("name"),
             **layout_context(request, nav_active="clients"),

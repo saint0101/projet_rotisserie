@@ -205,6 +205,11 @@ class BusinessSettings(TimeStampedModel):
     kitchen_alert_minutes = models.PositiveSmallIntegerField(
         "alerte cuisine après (min)", default=10
     )
+    kitchen_ticket_enabled = models.BooleanField(
+        "ticket de production imprimable",
+        default=False,
+        help_text="EF-37 (Could) : bouton « Imprimer » en cuisine.",
+    )
 
     # Remises (RG-14, HYPOTHESE Q-24)
     discount_approval_threshold = models.PositiveIntegerField(

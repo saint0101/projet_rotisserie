@@ -1,0 +1,51 @@
+{% load ui %}
+{% include "partials/messages.html" %}
+{# Bandeau « Totaux à produire » (T-29) #}
+<section class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-labelledby="tot-t">
+  <h2 id="tot-t" class="h5 mb-0 me-2 text-body-secondary">À produire</h2>
+  {% for name, qty in product_totals %}<span class="badge text-bg-light fs-5 tabular">{{ qty }} × {{ name }}</span>{% empty %}<span class="text-body-secondary">rien en attente</span>{% endfor %}
+  {% for name, qty in option_totals %}<span class="badge border border-warning text-warning fs-6 tabular">{{ qty }} {{ name }}</span>{% endfor %}
+  <span class="ms-auto fs-5 fw-bold tabular">{{ cards|length }} en file{% if late_count %} · <span class="text-danger">{{ late_count }} en retard</span>{% endif %}</span>
+</section>
+
+{# Cartes par ordre d'arrivée (T-26), lisibles à 2 m #}
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 row-cols-xxl-4 g-3">
+  {% for card in cards %}{% with order=card.order %}
+  <div class="col">
+    <article class="card h-100 kitchen-card border-3 {% if card.is_late %}is-late{% elif order.status == 'EN_PREPARATION' %}is-cooking{% endif %}" aria-labelledby="o-{{ order.pk }}">
+      <div class="card-body d-flex flex-column gap-2">
+        <div class="d-flex align-items-start gap-2">
+          <h3 id="o-{{ order.pk }}" class="kitchen-number mb-0 tabular">#{{ order.short_number }}</h3>
+          <div class="ms-auto text-end">
+            <span class="badge badge-ch-{{ order.channel.color_key }} fs-6">{{ order.channel.label }}</span><br>
+            <span class="badge badge-st-{{ order.status|lower }} fs-6 mt-1">{{ order.get_status_display }}</span>
+          </div>
+        </div>
+        <p class="mb-0 fs-5 fw-bold tabular {% if card.is_late %}text-danger{% else %}text-body-secondary{% endif %}">
+          {% if card.is_late %}{% icon "triangle-alert" %} En retard · {% endif %}{{ card.waiting_minutes }} min{% if order.fulfillment == "RETRAIT" %} · à emporter{% endif %}</p>
+        <ul class="list-unstyled mb-0 kitchen-lines">
+          {% for line in order.lines.all %}
+          <li><b class="tabular">{{ line.quantity }} ×</b> {{ line.product_name }}
+            {% if line.options.all %}<span class="d-block kitchen-options">{% for o in line.options.all %}{{ o.option_name }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>{% endif %}
+            {% if line.note %}<span class="d-block kitchen-note">{% icon "pencil-line" %} {{ line.note }}</span>{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% if order.note %}<p class="kitchen-note mb-0">{% icon "info" %} {{ order.note }}</p>{% endif %}
+        <form class="mt-auto pt-2" method="post" action="{% url 'kitchen:advance' order.pk %}" hx-post="{% url 'kitchen:advance' order.pk %}" hx-target="#queue" hx-disabled-elt="find button">
+          {% csrf_token %}
+          {% if order.status == "VALIDEE" %}
+            <input type="hidden" name="to" value="EN_PREPARATION">
+            <button class="btn btn-xl btn-primary w-100">{% icon "flame" %}Commencer</button>
+          {% else %}
+            <input type="hidden" name="to" value="PRETE">
+            <button class="btn btn-xl btn-cta w-100">{% icon "bell-ring" %}Terminer</button>
+          {% endif %}
+        </form>
+        {% if ticket_enabled %}<a href="{% url 'kitchen:ticket' order.pk %}" target="_blank" class="btn btn-outline-secondary">{% icon "printer" %}Ticket</a>{% endif %}
+      </div>
+    </article>
+  </div>
+  {% endwith %}{% empty %}
+  <div class="col-12"><p class="text-center text-body-secondary fs-3 py-5">{% icon "chef-hat" %} Aucune commande en attente.</p></div>
+  {% endfor %}
+</div>

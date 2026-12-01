@@ -1,0 +1,135 @@
+{% extends base_template %}
+{% load static ui %}
+{% block title %}{% if order %}Modifier #{{ order.short_number }}{% else %}Nouvelle commande{% endif %}{% endblock %}
+{% block page_title %}{% if order %}Modifier la commande #{{ order.short_number }}{% else %}Nouvelle commande{% endif %}{% endblock %}
+{% block body_attrs %}data-live="operateur" data-sound="{% static 'sounds/prete.wav' %}"{% endblock %}
+{% block head %}<script defer src="{% static 'js/live.js' %}"></script><script defer src="{% static 'js/order-entry.js' %}"></script>{% endblock %}
+{% block content %}
+{% include "orders/partials/operator_nav.html" %}
+{{ initial_state|json_script:"initial-state" }}
+<form id="entry-form" class="entry" novalidate autocomplete="off"
+      data-preview-url="{% url 'orders:preview' %}"
+      data-submit-url="{% if order %}{% url 'orders:submit_update' order.pk %}{% else %}{% url 'orders:submit' %}{% endif %}"
+      data-grid-url="{% url 'orders:grid' %}" data-draft-key="{{ draft_key }}{% if order %}-{{ order.pk }}{% endif %}"
+      onsubmit="return false">
+  {% csrf_token %}
+  <div id="draft-banner" class="alert alert-info d-none d-flex align-items-center gap-2" role="status">{% icon "rotate-ccw" %}<span class="flex-grow-1">Brouillon repris : rien n'a été perdu.</span><button type="button" class="btn btn-sm btn-outline-secondary" data-action="reset">Tout effacer</button></div>
+  <div id="network-banner" class="alert alert-warning d-none" role="alert">{% icon "wifi-off" %} <span></span></div>
+
+  {# ------------------------------------------------ 1. Canal (obligatoire) + chrono #}
+  <section class="d-flex flex-wrap align-items-stretch gap-2 mb-3" aria-labelledby="canal-t">
+    <h2 id="canal-t" class="visually-hidden">Canal de la commande</h2>
+    <div class="channel-picker flex-grow-1" role="radiogroup" aria-label="Canal (obligatoire)">
+      {% for c in channels %}
+      <input type="radio" class="btn-check" name="channel" id="ch-{{ c.code }}" value="{{ c.code }}" data-platform="{{ c.is_platform|yesno:'1,' }}" data-counter="{{ c.is_counter|yesno:'1,' }}"{% if c == current_channel %} checked{% endif %}{% if order %} disabled{% endif %}>
+      <label class="btn btn-outline-primary btn-lg channel-btn" for="ch-{{ c.code }}"><span class="badge-dot badge-ch-{{ c.color_key }}"></span>{{ c.label }}</label>
+      {% endfor %}
+    </div>
+    {% if not order %}<div id="timer" class="entry-timer tabular" role="timer" aria-label="Durée de saisie">0:00</div>{% endif %}
+  </section>
+
+  <div class="row g-3">
+    {# ---------------------------------------------------------------- 2. Client #}
+    <div class="col-lg-4 col-xl-3">
+      <section class="card card-body h-100" aria-labelledby="client-t">
+        <h2 id="client-t" class="h5">Client</h2>
+        <div data-for="direct">
+          {% include "customers/partials/phone_search.html" with raw=initial_state.phone %}
+          <div class="btn-group w-100 mt-2" role="radiogroup" aria-label="Mode">
+            <input type="radio" class="btn-check" name="fulfillment" id="ff-liv" value="LIVRAISON" data-field="fulfillment" checked>
+            <label class="btn btn-outline-primary" for="ff-liv">{% icon "bike" %}Livraison</label>
+            <input type="radio" class="btn-check" name="fulfillment" id="ff-ret" value="RETRAIT" data-field="fulfillment">
+            <label class="btn btn-outline-primary" for="ff-ret">{% icon "store" %}À emporter</label>
+          </div>
+        </div>
+        <div data-for="platform" class="d-none">
+          <div class="mb-3"><label class="form-label fw-bold" for="platform_reference">Référence plateforme *</label>
+            <input id="platform_reference" class="form-control form-control-lg tabular" data-field="platform_reference" maxlength="60"{% if order %} readonly{% endif %}></div>
+          <div class="mb-3"><label class="form-label fw-bold" for="platform_time">Heure de la commande plateforme *</label>
+            <input id="platform_time" type="time" class="form-control form-control-lg tabular" data-field="platform_time"></div>
+          <p class="small text-body-secondary">Prix de la plateforme appliqués automatiquement. Livraison assurée par la plateforme.</p>
+        </div>
+        <div data-for="platform counter" class="d-none">
+          <label class="form-label fw-bold" for="customer_name">Prénom ou n° de bip (facultatif)</label>
+          <input id="customer_name" class="form-control" data-field="customer_name" maxlength="120">
+        </div>
+      </section>
+    </div>
+
+    {# -------------------------------------------------------------- 3. Articles #}
+    <div class="col-lg-8 col-xl-5">
+      <section class="card card-body h-100" aria-labelledby="articles-t">
+        <h2 id="articles-t" class="h5">Articles</h2>
+        <div id="grid" hx-get="{% url 'orders:grid' %}" hx-trigger="live[detail.event=='catalog.availability'] from:body" hx-vals='js:{channel: document.querySelector("input[name=channel]:checked")?.value || ""}'>
+          {% include "orders/partials/grid.html" %}
+        </div>
+      </section>
+    </div>
+
+    {# ---------------------------------------------------------------- 4. Panier #}
+    <div class="col-xl-4">
+      <section class="card card-body cart" aria-labelledby="panier-t">
+        <h2 id="panier-t" class="h5">Panier</h2>
+        <ul id="cart-lines" class="list-unstyled mb-2" aria-live="polite"></ul>
+        <label class="form-label small fw-bold" for="note">Note pour la cuisine / le livreur</label>
+        <textarea id="note" class="form-control mb-2" rows="2" data-field="note" maxlength="500"></textarea>
+
+        <details class="mb-2" id="discount-panel">
+          <summary class="fw-bold">{% icon "percent" %} Remise</summary>
+          <div class="row g-2 mt-1">
+            <div class="col-5"><label class="visually-hidden" for="discount_kind">Type</label>
+              <select id="discount_kind" class="form-select" data-discount="kind"><option value="AMOUNT">F CFA</option><option value="PERCENT">%</option></select></div>
+            <div class="col-7"><label class="visually-hidden" for="discount_value">Valeur</label>
+              <input id="discount_value" type="number" min="0" class="form-control tabular" data-discount="value" placeholder="Montant"></div>
+            <div class="col-12"><label class="visually-hidden" for="discount_reason">Motif</label>
+              <select id="discount_reason" class="form-select" data-discount="reason_id"><option value="">Motif de la remise…</option>{% for r in discount_reasons %}<option value="{{ r.pk }}">{{ r.label }}</option>{% endfor %}</select></div>
+            <div class="col-12"><input class="form-control" data-discount="note" placeholder="Précision (si « Autre »)" maxlength="200" aria-label="Précision du motif"></div>
+          </div>
+        </details>
+        <div class="mb-2{% if not initial_state.needs_manager %} d-none{% endif %}" id="manager-pin-box">
+          <label class="form-label small fw-bold" for="manager_pin">Code du gérant</label>
+          <input id="manager_pin" type="password" inputmode="numeric" maxlength="4" class="form-control tabular" autocomplete="off">
+        </div>
+
+        <fieldset class="mb-2" data-for="direct counter">
+          <legend class="form-label small fw-bold mb-1">Paiement prévu (mobile proposé en premier, RG-07)</legend>
+          <div class="d-flex flex-wrap gap-1">
+            {% for m in payment_methods %}<input type="radio" class="btn-check" name="payment_method" id="pm-{{ m.value }}" value="{{ m.value }}" data-field="payment_method"><label class="btn btn-sm btn-outline-secondary" for="pm-{{ m.value }}">{{ m.label }}</label>{% endfor %}
+          </div>
+        </fieldset>
+
+        <div id="summary" class="border-top pt-2 mb-2"><p class="text-body-secondary mb-0">Ajoutez des articles : le total s'affiche ici.</p></div>
+
+        {% if order %}
+        <label class="form-label fw-bold" for="edit_reason">Motif de la modification *</label>
+        <input id="edit_reason" class="form-control mb-2" maxlength="200" required>
+        {% endif %}
+        <button type="button" class="btn btn-cta btn-xl w-100" data-action="recap">{% icon "check" %}{% if order %}Enregistrer la modification{% else %}Valider{% endif %}</button>
+        <button type="button" class="btn btn-link w-100 mt-1" data-action="reset">{% if order %}Annuler la modification{% else %}Nouvelle commande{% endif %}</button>
+      </section>
+    </div>
+  </div>
+</form>
+
+{# Récapitulatif à lire au client (écran 5), puis envoi en cuisine #}
+<div class="modal fade" id="recap-modal" tabindex="-1" aria-labelledby="recap-t" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg"><div class="modal-content">
+    <div class="modal-header"><h2 id="recap-t" class="modal-title h4">À lire au client</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+    <div class="modal-body" id="recap-body"></div>
+    <div class="modal-footer">
+      <p id="send-status" class="me-auto mb-0 text-body-secondary" role="status"></p>
+      <button type="button" class="btn btn-outline-secondary btn-lg" data-bs-dismiss="modal">Modifier</button>
+      <button type="button" class="btn btn-cta btn-lg" data-action="confirm">{% icon "send" %}{% if order %}Enregistrer{% else %}Confirmer et envoyer en cuisine{% endif %}</button>
+    </div>
+  </div></div>
+</div>
+
+{# Choix des options d'un article #}
+<div class="modal fade" id="options-modal" tabindex="-1" aria-labelledby="opt-t" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h2 id="opt-t" class="modal-title h4"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+    <div class="modal-body" id="options-body"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-primary btn-lg w-100" data-action="add-with-options">{% icon "plus" %}Ajouter au panier</button></div>
+  </div></div>
+</div>
+{% endblock %}

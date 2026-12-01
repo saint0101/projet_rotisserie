@@ -1,7 +1,7 @@
 {% load ui %}
 {% if customer %}
   {# Fiche résumée (EF-03) #}
-  <section class="card border-primary-subtle" aria-label="Client trouvé">
+  <section class="card border-primary-subtle" aria-label="Client trouvé" data-customer-id="{{ customer.pk }}" data-customer-label="{{ customer.name }}">
     <div class="card-body">
       <div class="d-flex align-items-center gap-3 mb-2">
         <span class="avatar avatar-md bg-primary-subtle text-primary" aria-hidden="true">{{ customer.name|slice:":1" }}</span>
@@ -11,15 +11,26 @@
         </div>
         <a href="{% url 'customers:detail' customer.pk %}" class="btn btn-outline-secondary" aria-label="Ouvrir la fiche de {{ customer.name }}">{% icon "user" %}</a>
       </div>
+      {% if entry and customer.addresses.all|length > 1 %}
+      <fieldset class="mb-2"><legend class="small fw-bold mb-1">Adresse de livraison</legend>
+        {% for address in customer.addresses.all %}
+        <div class="form-check"><input class="form-check-input" type="radio" name="address_id" value="{{ address.pk }}" id="addr-{{ address.pk }}" data-field="address_id"{% if address.is_default %} checked{% endif %}>
+          <label class="form-check-label" for="addr-{{ address.pk }}"><b>{{ address.neighborhood|default:address.details }}</b>{% if address.zone %} · {{ address.zone }}{% endif %}{% if address.landmark %}<br><span class="small">{{ address.landmark }}</span>{% endif %}</label></div>
+        {% endfor %}
+      </fieldset>
+      {% else %}
       {% with address=customer.addresses.all|first %}{% if address %}
       <p class="mb-1 fw-bold d-flex align-items-center gap-1">{% icon "map-pin" %}{{ address.neighborhood|default:address.details }}{% if address.zone %} <span class="text-body-secondary fw-normal">· {{ address.zone }}</span>{% endif %}</p>
       {% if address.landmark %}<p class="small mb-2">{{ address.landmark }}</p>{% endif %}
+      {% if entry %}<input type="hidden" name="address_id" value="{{ address.pk }}" data-field="address_id">{% endif %}
       {% endif %}{% endwith %}
+      {% endif %}
       {% if last_order %}
       <div class="bg-body-tertiary rounded p-2 mb-2">
         <p class="small text-body-secondary mb-0">Dernière commande · {{ last_order.service_date|date:"d/m/Y" }}</p>
         <p class="fw-bold mb-0">{% for line in last_order.lines.all %}{{ line.quantity }} {{ line.product_name }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
         {% for line in reorder %}{% if not line.is_available %}<p class="small text-warning-emphasis mb-0">{% icon "triangle-alert" %} {{ line.product_name }} : {{ line.unavailable_reason }}</p>{% endif %}{% endfor %}
+        {% if entry %}<button type="button" class="btn btn-outline-primary w-100 mt-2" data-reorder-url="{% url 'api-customer-reorder' customer.pk %}">{% icon "repeat" %}Même commande</button>{% endif %}
       </div>
       {% endif %}
       <p class="small mb-0 {% if customer.marketing_consent %}text-success-emphasis{% else %}text-warning-emphasis{% endif %}">
@@ -28,8 +39,7 @@
   </section>
 {% elif create_form %}
   {# Nouveau client en 2 champs (EF-03) #}
-  <form method="post" action="{% url 'customers:quick_create' %}" hx-post="{% url 'customers:quick_create' %}" hx-target="#lookup-result" class="card card-body" novalidate>
-    {% csrf_token %}
+  <div class="card card-body quick-create">
     <h3 class="h5 d-flex align-items-center gap-2">{% icon "user-plus" %}Nouveau client · <span class="tabular">{{ number|phone }}</span></h3>
     {% for error in create_form.non_field_errors %}<p class="alert alert-danger py-2">{{ error }}</p>{% endfor %}
     <input type="hidden" name="phone" value="{{ number }}">
@@ -39,13 +49,14 @@
     <details class="mb-3"{% if create_form.zone.errors or create_form.non_field_errors %} open{% endif %}><summary class="text-body-secondary">Quartier absent de la liste, repère…</summary>
       <div class="mt-2">{% include "partials/field.html" with field=create_form.zone %}{% include "partials/field.html" with field=create_form.landmark %}</div>
     </details>
-    <button class="btn btn-primary btn-lg w-100">{% icon "check" %}Créer le client</button>
-  </form>
+    {% if entry %}<input type="hidden" name="saisie" value="1">{% endif %}
+    <button type="button" class="btn btn-primary btn-lg w-100" hx-post="{% url 'customers:quick_create' %}" hx-include="closest .quick-create" hx-target="#lookup-result">{% icon "check" %}Créer le client</button>
+  </div>
 {% elif suggestions %}
   <ul class="list-group" aria-label="Clients correspondants">
     {% for c in suggestions %}
     <li class="list-group-item list-group-item-action p-0">
-      <button type="button" class="btn w-100 text-start py-2" hx-get="{% url 'customers:lookup' %}?tel={{ c.primary_phone }}" hx-target="#lookup-result"
+      <button type="button" class="btn w-100 text-start py-2" hx-get="{% url 'customers:lookup' %}?tel={{ c.primary_phone }}{% if entry %}&amp;saisie=1{% endif %}" hx-target="#lookup-result"
               onclick="document.getElementById('tel').value='{{ c.primary_phone }}'">
         <b>{{ c.name }}</b> <span class="tabular text-body-secondary">{{ c.primary_phone|phone }}</span>
         {% with a=c.addresses.all|first %}{% if a %}<span class="d-block small text-body-secondary">{{ a.neighborhood|default:a.details }}</span>{% endif %}{% endwith %}

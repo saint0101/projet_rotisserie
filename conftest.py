@@ -45,3 +45,102 @@ def login_as(client):
         return client
 
     return _login
+
+
+@pytest.fixture
+def shop(db):
+    """Petit restaurant complet : canaux, zone, client avec adresse, produits et options, motifs."""
+    from types import SimpleNamespace
+
+    from apps.customers.models import Address
+    from apps.settings_app.models import BusinessSettings, Channel, DeliveryMode, PriceList, Reason
+    from tests.factories import (
+        CategoryFactory,
+        CustomerFactory,
+        CustomerPhoneFactory,
+        NeighborhoodFactory,
+        OptionFactory,
+        OptionGroupFactory,
+        ProductFactory,
+        ZoneFactory,
+    )
+
+    settings_ = BusinessSettings.load()
+    settings_.free_delivery_threshold = 15000
+    settings_.save()
+    phone = Channel.objects.create(
+        code="TELEPHONE",
+        label="Téléphone",
+        color_key="telephone",
+        default_delivery_mode=DeliveryMode.INTERNE,
+    )
+    glovo = Channel.objects.create(
+        code="GLOVO",
+        label="Glovo",
+        price_list=PriceList.GLOVO,
+        is_platform=True,
+        color_key="glovo",
+        default_delivery_mode=DeliveryMode.COURSIER_PLATEFORME,
+    )
+    counter = Channel.objects.create(
+        code="COMPTOIR", label="Comptoir", is_counter=True, color_key="comptoir"
+    )
+    zone = ZoneFactory(code="cocody", name="Cocody", fee=1000, travel_minutes=15)
+    customer = CustomerFactory(name="Aya Kouassi")
+    CustomerPhoneFactory(customer=customer, number="0707123456")
+    address = Address.objects.create(
+        customer=customer,
+        neighborhood=NeighborhoodFactory(name="Riviera 3", zone=zone),
+        landmark="Portail vert",
+        is_default=True,
+    )
+    poulets = CategoryFactory(name="Poulets")
+    accomp = OptionGroupFactory(name="Accompagnement", is_required=True)
+    sans = OptionFactory(group=accomp, name="Sans", price_delta=0, is_default=True)
+    attieke = OptionFactory(group=accomp, name="Attiéké", price_delta=500)
+    poulet = ProductFactory(
+        name="Poulet entier",
+        category=poulets,
+        prices={PriceList.DIRECT: 6500, PriceList.GLOVO: 7500},
+    )
+    poulet.option_groups.add(accomp)
+    demi = ProductFactory(
+        name="Demi-poulet", category=poulets, prices={PriceList.DIRECT: 3500, PriceList.GLOVO: 4000}
+    )
+    demi.option_groups.add(accomp)
+    bissap = ProductFactory(
+        name="Bissap",
+        category=CategoryFactory(name="Boissons"),
+        needs_preparation=False,
+        prices={PriceList.DIRECT: 500},
+    )
+    reasons = SimpleNamespace(
+        cancel=Reason.objects.create(
+            kind=Reason.Kind.CANCELLATION, code="client", label="Client a annulé"
+        ),
+        other=Reason.objects.create(
+            kind=Reason.Kind.CANCELLATION, code="autre", label="Autre", requires_note=True
+        ),
+        discount=Reason.objects.create(
+            kind=Reason.Kind.DISCOUNT, code="fidele", label="Client fidèle"
+        ),
+        failure=Reason.objects.create(
+            kind=Reason.Kind.DELIVERY_FAILURE, code="injoignable", label="Client injoignable"
+        ),
+    )
+    return SimpleNamespace(
+        settings=settings_,
+        phone=phone,
+        glovo=glovo,
+        counter=counter,
+        zone=zone,
+        customer=customer,
+        address=address,
+        poulet=poulet,
+        demi=demi,
+        bissap=bissap,
+        accomp=accomp,
+        sans=sans,
+        attieke=attieke,
+        reasons=reasons,
+    )

@@ -210,6 +210,10 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "API du back-office de La Rôtisserie (lot 1).",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "OrderStatusEnum": "apps.orders.models.OrderStatus",
+        "FulfillmentEnum": "apps.orders.models.Fulfillment",
+    },
 }
 # Swagger sur /api/docs/ : dev et test uniquement.
 API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=False)

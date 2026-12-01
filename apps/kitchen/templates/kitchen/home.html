@@ -1,11 +1,15 @@
 {% extends "layouts/poste.html" %}
-{% load ui %}
+{% load static ui %}
 {% block title %}Cuisine{% endblock %}
-{% block page_title %}Cuisine{% endblock %}
+{% block page_title %}Cuisine · file de production{% endblock %}
+{% block body_attrs %}data-live="cuisine" data-sound="{% static 'sounds/prete.wav' %}"{% endblock %}
+{% block head %}<script defer src="{% static 'js/live.js' %}"></script>{% endblock %}
+{% block header_actions %}
+  <a href="{% url 'catalog:sold_out' %}" class="btn btn-outline-light">{% icon "ban" %}<span class="d-none d-md-inline">Épuisés</span></a>
+  <button type="button" class="btn btn-outline-light" data-sound-toggle onclick="trToggleSound(this)" aria-label="Son des nouvelles commandes">{% icon "volume-2" %}</button>
+{% endblock %}
 {% block content %}
-<section class="card card-body text-center mx-auto my-4" style="max-width: 34rem">
-  <span class="fs-1 text-primary">{% icon "chef-hat" %}</span>
-  <h1 class="h2">Cuisine</h1>
-  <p class="text-body-secondary mb-0">Cet écran arrive en phase 4. Votre accès est bien configuré pour votre rôle.</p>
-</section>
+<div id="queue" hx-get="{% url 'kitchen:queue' %}" hx-trigger="live from:body, every 20s" hx-swap="innerHTML">
+  {% include "kitchen/partials/queue.html" %}
+</div>
 {% endblock %}
