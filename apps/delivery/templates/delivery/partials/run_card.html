@@ -1,0 +1,10 @@
+{% load ui %}
+<a href="{% url 'delivery:run' o.pk %}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+  <span class="font-display fs-3 fw-bold tabular">#{{ o.short_number }}</span>
+  <span class="flex-grow-1 min-w-0">
+    <b class="d-block text-truncate fs-5">{{ o.delivery_neighborhood|default:o.delivery_details|default:"Adresse à préciser" }}</b>
+    <span class="small text-body-secondary">{{ o.customer_name|default:o.channel.label }}{% if o.delivery_zone %} · {{ o.delivery_zone }}{% endif %}</span>
+  </span>
+  {% if o.payment_status == "PAYE" or o.payment_waiver_reason_id %}<span class="badge text-bg-success">payé</span>{% else %}<b class="tabular text-nowrap">{{ o.total|fcfa }}</b>{% endif %}
+  {% icon "chevron-right" %}
+</a>

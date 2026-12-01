@@ -1,0 +1,26 @@
+{% extends "layouts/poste.html" %}
+{% load ui %}
+{% block title %}Échec · course #{{ order.short_number }}{% endblock %}
+{% block page_title %}Échec · #{{ order.short_number }}{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width: 36rem">
+  <a href="{% url 'delivery:run' order.pk %}" class="btn btn-link ps-0 mb-2">{% icon "arrow-left" %}Course #{{ order.short_number }}</a>
+  <h1 class="h3">Pourquoi la livraison échoue ?</h1>
+  {% if order.customer_phone %}
+  <div class="card card-body mb-3 d-flex flex-row align-items-center gap-3">
+    <span class="flex-grow-1">Un dernier appel au client ?</span>
+    <a href="tel:+225{{ order.customer_phone }}" class="btn btn-primary btn-lg">{% icon "phone" %}Appeler</a>
+  </div>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <fieldset class="mb-3"><legend class="form-label fw-bold fs-5">Motif *</legend>
+      <div class="d-grid gap-2">{% for r in reasons %}<input type="radio" class="btn-check" name="reason" id="r-{{ r.pk }}" value="{{ r.pk }}" required><label class="btn btn-outline-secondary btn-lg text-start" for="r-{{ r.pk }}">{{ r.label }}</label>{% endfor %}</div>
+    </fieldset>
+    <label class="form-label fw-bold" for="note">Précision</label>
+    <input id="note" name="note" class="form-control form-control-lg mb-3" maxlength="200">
+    <p class="text-body-secondary">Rien à encaisser : la commande reste « à payer ». La caisse est prévenue et rappellera le client.</p>
+    <button class="btn btn-danger btn-xl w-100">Déclarer l'échec</button>
+  </form>
+</div>
+{% endblock %}

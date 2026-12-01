@@ -1,0 +1,47 @@
+{% load ui %}
+<section class="card card-body mb-3" aria-labelledby="pay-t">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <h2 id="pay-t" class="h5 mb-0 flex-grow-1">{% icon "wallet" %} Paiement</h2>
+    <span class="badge fs-6 {% if order.payment_status == 'PAYE' %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ order.get_payment_status_display }}</span>
+  </div>
+  {% if order.payment_status == "PAYE" %}
+    {% for p in order.payments.all %}
+    <p class="mb-1"><b>{{ p.get_method_display }}</b> · <span class="tabular">{{ p.amount|fcfa }}</span>{% if p.reference %} · réf. <b class="tabular">{{ p.reference }}</b>{% endif %}</p>
+    <p class="small text-body-secondary mb-0">Confirmé à {{ p.received_at|time:"H:i" }} par {{ p.received_by.get_full_name|default:p.received_by }}{% if p.note %} · {{ p.note }}{% endif %}</p>
+    {% endfor %}
+  {% else %}
+    <p class="mb-2">À encaisser : <b class="fs-4 tabular font-display">{{ order.total|fcfa }}</b>{% if order.payment_method %} · prévu : {{ order.get_payment_method_display }}{% endif %}</p>
+    {% if order.payment_waiver_reason %}
+      <p class="alert alert-info mb-2 py-2">{% icon "info" %} Livraison sans encaissement autorisée : {{ order.payment_waiver_reason }}</p>
+    {% elif cash_refused %}
+      <p class="alert alert-warning mb-2 py-2">{% icon "triangle-alert" %} {{ cash_refused }}</p>
+    {% elif order.fulfillment == "LIVRAISON" %}
+      <p class="small text-body-secondary mb-2">Espèces acceptées à la livraison : le livreur encaissera.</p>
+    {% endif %}
+    {% if not order.is_final and order.status != "BROUILLON" %}
+    <div class="d-flex flex-wrap gap-2">
+      {% can "payments.record" as can_pay %}{% if can_pay %}
+      <a href="{% url 'payments:collect' order.pk %}" class="btn btn-cta btn-lg">{% icon "hand-coins" %}Encaisser</a>
+      {% if can_waive %}
+      <button type="button" class="btn btn-outline-secondary btn-lg" data-bs-toggle="modal" data-bs-target="#waiver-modal">Livrer sans encaisser…</button>
+      {% endif %}{% endif %}
+    </div>
+    {% endif %}
+  {% endif %}
+</section>
+
+{% if can_waive %}
+<div class="modal fade" id="waiver-modal" tabindex="-1" aria-labelledby="wv-t" aria-hidden="true">
+  <div class="modal-dialog"><form method="post" action="{% url 'payments:waive' order.pk %}" class="modal-content">
+    {% csrf_token %}
+    <div class="modal-header"><h2 id="wv-t" class="modal-title h4">Livrer #{{ order.short_number }} sans encaissement</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+    <div class="modal-body">
+      <p>Exception tracée dans le journal d'audit (EF-27).</p>
+      <fieldset class="mb-3"><legend class="form-label fw-bold fs-6">Motif *</legend>
+        <div class="d-flex flex-wrap gap-2">{% for r in waiver_reasons %}<input type="radio" class="btn-check" name="reason" id="wv-{{ r.pk }}" value="{{ r.pk }}" required><label class="btn btn-outline-secondary" for="wv-{{ r.pk }}">{{ r.label }}</label>{% endfor %}</div></fieldset>
+      <label class="form-label fw-bold" for="wv-note">Précision</label><input id="wv-note" name="note" class="form-control" maxlength="200">
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary btn-lg" data-bs-dismiss="modal">Retour</button><button class="btn btn-primary btn-lg">Enregistrer l'exception</button></div>
+  </form></div>
+</div>
+{% endif %}

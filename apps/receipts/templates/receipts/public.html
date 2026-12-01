@@ -1,0 +1,10 @@
+{% extends "layouts/auth.html" %}
+{% load ui %}
+{% block title %}Justificatif {{ receipt.display_number }}{% endblock %}
+{% block content %}
+<div class="w-100" style="max-width: 26rem">
+  {% include "receipts/partials/receipt.html" %}
+  <a href="{% url 'receipts_public:pdf' receipt.token %}" class="btn btn-primary btn-lg w-100 mt-3">{% icon "download" %}Télécharger le PDF</a>
+  <p class="small text-body-secondary text-center mt-2">Lien valable jusqu'au {{ receipt.expires_at|date:"d/m/Y" }}.</p>
+</div>
+{% endblock %}

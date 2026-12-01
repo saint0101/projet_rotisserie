@@ -25,6 +25,18 @@ class ReceiptCounter(models.Model):
         return f"{self.year} : {self.last_number}"
 
 
+class ReceiptQuerySet(models.QuerySet["Receipt"]):
+    def with_order(self) -> "ReceiptQuerySet":
+        return self.select_related("order", "order__channel", "fiscal_recorded_by")
+
+    def pending_fiscal(self) -> "ReceiptQuerySet":
+        """« Reçus à émettre » : justificatif sans numéro RNE/FNE (EF-33), vide à la clôture du jour."""
+        return self.filter(fiscal_number="")
+
+    def with_fiscal(self) -> "ReceiptQuerySet":
+        return self.exclude(fiscal_number="")
+
+
 class Receipt(models.Model):
     """Justificatif d'une commande. Jamais supprimé : une erreur se corrige par un avoir (lot 2)."""
 
@@ -65,6 +77,8 @@ class Receipt(models.Model):
     )
     whatsapp_sent_at = models.DateTimeField("envoyé par WhatsApp le", null=True, blank=True)
 
+    objects = ReceiptQuerySet.as_manager()
+
     class Meta:
         verbose_name = "justificatif"
         verbose_name_plural = "justificatifs"
@@ -84,3 +98,9 @@ class Receipt(models.Model):
     @property
     def display_number(self) -> str:
         return f"{self.year}-{self.number:06d}"
+
+    @property
+    def is_expired(self) -> bool:
+        from django.utils import timezone
+
+        return self.expires_at < timezone.now()

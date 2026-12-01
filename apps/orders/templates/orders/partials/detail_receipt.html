@@ -1,0 +1,28 @@
+{% load ui %}
+{% can "receipts.send" as can_send %}
+<section class="card card-body mb-3" aria-labelledby="rc-t">
+  <h2 id="rc-t" class="h5">{% icon "receipt" %} Justificatif</h2>
+  {% if receipt %}
+    <p class="mb-2">N° <b class="tabular">{{ receipt.display_number }}</b> · émis le {{ receipt.issued_at|date:"d/m/Y H:i" }}{% if receipt.whatsapp_sent_at %} · envoyé par WhatsApp à {{ receipt.whatsapp_sent_at|time:"H:i" }}{% endif %}</p>
+    <div class="d-flex flex-wrap gap-2 mb-2">
+      {% if can_send and order.customer_phone %}<a href="{% url 'receipts:whatsapp' receipt.pk %}" target="_blank" rel="noopener" class="btn btn-success btn-lg">{% icon "message-circle" %}Envoyer par WhatsApp</a>{% endif %}
+      <a href="{% url 'receipts_public:show' receipt.token %}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-lg">{% icon "eye" %}Voir</a>
+      <a href="{% url 'receipts_public:pdf' receipt.token %}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-lg">{% icon "file-down" %}PDF</a>
+    </div>
+    {% if receipt.fiscal_number %}
+      <p class="mb-0 text-success fw-bold">{% icon "shield-check" %} {{ receipt.get_fiscal_type_display }} : {{ receipt.fiscal_number }}</p>
+    {% elif can_send %}
+      <form method="post" action="{% url 'receipts:fiscal' receipt.pk %}" class="d-flex flex-wrap align-items-end gap-2">
+        {% csrf_token %}<input type="hidden" name="next" value="order">
+        <div><label class="form-label small mb-0" for="ft">Type</label><select id="ft" name="fiscal_type" class="form-select"><option value="FNE" selected>FNE</option><option value="RNE">RNE</option></select></div>
+        <div class="flex-grow-1"><label class="form-label small mb-0" for="fn">Numéro RNE / FNE attribué par la DGI</label><input id="fn" name="fiscal_number" class="form-control text-uppercase tabular" required autocomplete="off"></div>
+        <button class="btn btn-primary">Rattacher</button>
+      </form>
+      <p class="small text-body-secondary mt-1 mb-0">Sans numéro, la commande reste dans « Reçus à émettre » (EF-33).</p>
+    {% endif %}
+  {% elif order.payment_status == "PAYE" and can_send %}
+    <form method="post" action="{% url 'receipts:issue' order.pk %}">{% csrf_token %}<button class="btn btn-outline-primary">{% icon "receipt" %}Émettre le justificatif</button></form>
+  {% else %}
+    <p class="mb-0 text-body-secondary">Émis automatiquement à l'encaissement.</p>
+  {% endif %}
+</section>

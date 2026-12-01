@@ -127,6 +127,9 @@ def shop(db):
         failure=Reason.objects.create(
             kind=Reason.Kind.DELIVERY_FAILURE, code="injoignable", label="Client injoignable"
         ),
+        waiver=Reason.objects.create(
+            kind=Reason.Kind.PAYMENT_WAIVER, code="offert", label="Offert par le gérant"
+        ),
     )
     return SimpleNamespace(
         settings=settings_,
@@ -144,3 +147,46 @@ def shop(db):
         attieke=attieke,
         reasons=reasons,
     )
+
+
+@pytest.fixture
+def courier(db):
+    """Livreur interne (PIN 1357)."""
+    from apps.delivery.models import CourierProfile
+
+    user = UserFactory(username="yacouba", first_name="Yacouba", last_name="Sylla", role="LIVREUR")
+    user.set_pin("1357")
+    user.save()
+    CourierProfile.objects.create(user=user, vehicle="Moto 1")
+    return user
+
+
+@pytest.fixture
+def kitchen_user(db):
+    return UserFactory(username="moussa", role="CUISINE")
+
+
+@pytest.fixture
+def ready_order(shop, operator, kitchen_user, courier):
+    """Fabrique : commande téléphone prête, confiée au livreur interne (à payer)."""
+    import uuid
+
+    from apps.delivery import services as delivery_services
+    from apps.orders import services, transitions
+
+    def _make(*, quantity: int = 1, assign: bool = True, **extra):
+        data = {
+            "client_uuid": uuid.uuid4(),
+            "channel": "TELEPHONE",
+            "customer_id": shop.customer.pk,
+            "lines": [{"product_id": shop.poulet.pk, "quantity": quantity}],
+        }
+        data.update(extra)
+        order = services.create_order(operator, data)[0]
+        transitions.apply(order.pk, "EN_PREPARATION", kitchen_user)
+        order = transitions.apply(order.pk, "PRETE", kitchen_user)
+        if assign:
+            delivery_services.assign(order.pk, operator, mode="INTERNE", courier_id=courier.pk)
+        return order
+
+    return _make

@@ -1,6 +1,9 @@
 """Routes de l'API REST de l'app payments (incluses dans config/api_urls.py)."""
 
-from rest_framework.routers import SimpleRouter
+from django.urls import path
 
-router = SimpleRouter()
-urlpatterns = router.urls
+from . import api_views
+
+urlpatterns = [
+    path("orders/<int:pk>/", api_views.RecordPaymentView.as_view(), name="api-payment-record"),
+]

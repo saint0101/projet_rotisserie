@@ -1,6 +1,11 @@
-"""Routes des écrans HTML de l'app payments (incluses dans config/urls.py)."""
+"""Encaissement au poste (préfixe /paiements/) : T-38, T-39."""
 
-from django.urls import URLPattern, URLResolver
+from django.urls import path
+
+from . import views
 
 app_name = "payments"
-urlpatterns: list[URLPattern | URLResolver] = []
+urlpatterns = [
+    path("commandes/<int:pk>/", views.collect, name="collect"),
+    path("commandes/<int:pk>/sans-encaissement/", views.waive, name="waive"),
+]

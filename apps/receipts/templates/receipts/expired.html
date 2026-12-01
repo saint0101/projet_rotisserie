@@ -1,0 +1,10 @@
+{% extends "layouts/auth.html" %}
+{% load ui %}
+{% block title %}Lien expiré{% endblock %}
+{% block content %}
+<section class="card card-body text-center" style="max-width: 26rem">
+  <p class="fs-1 mb-0">{% icon "clock" %}</p>
+  <h1 class="h3">Lien expiré</h1>
+  <p class="mb-0">Ce lien n'est plus valable. Contactez le restaurant pour recevoir une copie du justificatif {{ receipt.display_number }}.</p>
+</section>
+{% endblock %}

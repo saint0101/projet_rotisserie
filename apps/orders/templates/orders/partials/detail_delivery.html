@@ -1,0 +1,72 @@
+{% load ui %}
+<section class="card card-body mb-3" aria-labelledby="liv-t">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <h2 id="liv-t" class="h5 mb-0 flex-grow-1">{% icon "bike" %} Livraison</h2>
+    {% if delivery %}<span class="badge text-bg-light border fs-6">{% if delivery.courier %}{{ delivery.courier.get_full_name }}{% else %}{{ delivery.get_mode_display }}{% endif %}</span>{% endif %}
+  </div>
+
+  {% if can_assign %}
+  <form method="post" action="{% url 'delivery:assign' order.pk %}" class="mb-2">
+    {% csrf_token %}
+    <fieldset>
+      <legend class="form-label fw-bold fs-6">{% if delivery %}Changer le livreur{% else %}Mode de livraison * <span class="fw-normal text-body-secondary">(obligatoire avant le départ)</span>{% endif %}</legend>
+      <div class="d-grid gap-2" style="grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr))">
+        {% for c in couriers %}
+        <input type="radio" class="btn-check" name="mode" id="m-c{{ c.user.pk }}" value="INTERNE:{{ c.user.pk }}" required{% if delivery.courier_id == c.user.pk %} checked{% endif %}>
+        <label class="btn btn-outline-secondary text-start d-flex align-items-center gap-2{% if not c.is_available %} opacity-50{% endif %}" for="m-c{{ c.user.pk }}">
+          {% icon "bike" %}<span class="flex-grow-1"><b>{{ c.user.get_full_name|default:c.user.username }}</b><br><span class="small">{{ c.vehicle|default:"Livreur interne" }} · {{ c.active_runs }} course{{ c.active_runs|pluralize }}{% if not c.is_available %} · indisponible{% endif %}</span></span>
+          {% if c.suggested %}<span class="badge text-bg-success">suggéré</span>{% endif %}
+        </label>
+        {% endfor %}
+        <input type="radio" class="btn-check" name="mode" id="m-yango" value="COURSIER_YANGO" required{% if delivery.mode == "COURSIER_YANGO" %} checked{% endif %}>
+        <label class="btn btn-outline-secondary text-start d-flex align-items-center gap-2" for="m-yango">{% icon "truck" %}<span><b>Coursier Yango</b><br><span class="small">à commander dans l'appli Yango</span></span></label>
+        {% if order.channel.is_platform %}
+        <input type="radio" class="btn-check" name="mode" id="m-plat" value="COURSIER_PLATEFORME" required{% if delivery.mode == "COURSIER_PLATEFORME" %} checked{% endif %}>
+        <label class="btn btn-outline-secondary text-start d-flex align-items-center gap-2" for="m-plat">{% icon "package" %}<span><b>Coursier {{ order.channel.label }}</b><br><span class="small">remise au coursier de la plateforme</span></span></label>
+        {% endif %}
+      </div>
+    </fieldset>
+    <div class="d-flex flex-wrap align-items-end gap-2 mt-2">
+      <div><label class="form-label small mb-0" for="yango-cost">Coût de la course Yango (F CFA)</label>
+        <input id="yango-cost" name="yango_cost" class="form-control tabular" inputmode="numeric" style="max-width: 12rem" value="{{ delivery.yango_cost|default_if_none:'' }}"></div>
+      <button class="btn btn-primary btn-lg ms-auto">{% icon "check" %}Confier</button>
+    </div>
+  </form>
+  {% elif delivery and delivery.yango_cost %}
+  <p class="mb-2">Course Yango : <b class="tabular">{{ delivery.yango_cost|fcfa }}</b></p>
+  {% endif %}
+
+  {% if delivery and delivery.attempts.all %}
+  <ol class="list-unstyled small mb-2">
+    {% for a in delivery.attempts.all %}
+    <li class="border-top py-1">Tentative {{ a.number }} · {{ a.courier.get_full_name|default:delivery.get_mode_display }} · partie {{ a.departed_at|time:"H:i" }}
+      {% if a.outcome == "LIVREE" %}· <b class="text-success">livrée {{ a.ended_at|time:"H:i" }}</b>{% elif a.outcome == "ECHEC" %}· <b class="text-danger">échec {{ a.ended_at|time:"H:i" }}</b> : {{ a.failure_reason }}{% if a.note %} ({{ a.note }}){% endif %}{% else %}· en cours{% endif %}</li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+
+  {% if delivery_actions or can_fail %}
+  <div class="d-flex flex-wrap gap-2">
+    {% for t in delivery_actions %}
+    <form method="post" action="{% url 'orders:change_status' order.pk %}">{% csrf_token %}<input type="hidden" name="to" value="{{ t.target }}">
+      <button class="btn btn-lg {% if t.name == 'deliver' %}btn-success{% else %}btn-primary{% endif %}">{% if t.name == "deliver" %}{% icon "package-check" %}{% elif t.name == "retry" %}{% icon "repeat" %}{% else %}{% icon "bike" %}{% endif %}{{ t.label }}</button></form>
+    {% endfor %}
+    {% if can_fail %}<button type="button" class="btn btn-outline-danger btn-lg" data-bs-toggle="modal" data-bs-target="#fail-modal">{% icon "circle-x" %}Échec</button>{% endif %}
+  </div>
+  {% endif %}
+</section>
+
+{% if can_fail %}
+<div class="modal fade" id="fail-modal" tabindex="-1" aria-labelledby="fail-t" aria-hidden="true">
+  <div class="modal-dialog"><form method="post" action="{% url 'orders:change_status' order.pk %}" class="modal-content">
+    {% csrf_token %}<input type="hidden" name="to" value="ECHEC">
+    <div class="modal-header"><h2 id="fail-t" class="modal-title h4">Échec de livraison #{{ order.short_number }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+    <div class="modal-body">
+      <fieldset class="mb-3"><legend class="form-label fw-bold fs-6">Motif *</legend>
+        <div class="d-flex flex-wrap gap-2">{% for r in failure_reasons %}<input type="radio" class="btn-check" name="reason" id="fr-{{ r.pk }}" value="{{ r.pk }}" required><label class="btn btn-outline-secondary" for="fr-{{ r.pk }}">{{ r.label }}</label>{% endfor %}</div></fieldset>
+      <label class="form-label fw-bold" for="fr-note">Précision</label><input id="fr-note" name="note" class="form-control" maxlength="200">
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary btn-lg" data-bs-dismiss="modal">Retour</button><button class="btn btn-danger btn-lg">Déclarer l'échec</button></div>
+  </form></div>
+</div>
+{% endif %}

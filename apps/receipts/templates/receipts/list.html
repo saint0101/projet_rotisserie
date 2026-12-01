@@ -1,0 +1,62 @@
+{% extends base_template %}
+{% load ui %}
+{% block title %}Reçus à émettre{% endblock %}
+{% block page_title %}Reçus{% endblock %}
+{% block content %}
+{% if base_template == "layouts/poste.html" %}{% include "orders/partials/operator_nav.html" %}{% endif %}
+<div class="row g-3 align-items-start">
+  <section class="col-lg-4" aria-label="Liste des reçus"><div class="card">
+    <div class="p-3 border-bottom">
+      <div class="btn-group w-100" role="tablist">
+        <a href="?onglet=a-emettre" role="tab" class="btn {% if tab == 'a-emettre' %}btn-primary{% else %}btn-outline-primary{% endif %}" aria-selected="{% if tab == 'a-emettre' %}true{% else %}false{% endif %}">À émettre ({{ pending|length }})</a>
+        <a href="?onglet=emis" role="tab" class="btn {% if tab == 'emis' %}btn-primary{% else %}btn-outline-primary{% endif %}" aria-selected="{% if tab == 'emis' %}true{% else %}false{% endif %}">Émis aujourd'hui ({{ issued|length }})</a>
+      </div>
+      <p class="small text-body-secondary mt-2 mb-0">{% if tab == "a-emettre" %}Commandes payées sans numéro RNE / FNE : la liste doit être vide à la clôture du jour (EF-33).{% else %}Numéros RNE / FNE rattachés aujourd'hui.{% endif %}</p>
+    </div>
+    <div class="list-group list-group-flush">
+      {% for r in items %}
+      <a href="{% url 'receipts:detail' r.pk %}" class="list-group-item list-group-item-action d-flex align-items-center gap-3{% if selected.pk == r.pk %} active{% endif %}">
+        <span class="font-display fs-5 fw-bold tabular">#{{ r.order.short_number }}</span>
+        <span class="flex-grow-1 min-w-0"><b class="d-block text-truncate">{{ r.order.customer_name|default:r.order.channel.label }}</b><span class="small tabular">Reçu {{ r.display_number }}{% if r.fiscal_number %} · {{ r.fiscal_number }}{% endif %}</span></span>
+        <b class="tabular text-nowrap">{{ r.order.total|fcfa }}</b>
+      </a>
+      {% empty %}
+      <p class="p-4 text-center text-body-secondary mb-0">{% icon "circle-check" %}<br>Tout est à jour.</p>
+      {% endfor %}
+    </div>
+  </div></section>
+
+  <section class="col-lg-8" aria-label="Aperçu">
+    {% if selected %}
+    <div class="row g-3">
+      <div class="col-xl-7">{% include "receipts/partials/receipt.html" with receipt=selected c=selected.content %}</div>
+      <div class="col-xl-5">
+        <div class="card card-body mb-3">
+          <h2 class="h5">Envoyer au client</h2>
+          {% if selected.order.customer_phone %}
+          <a href="{% url 'receipts:whatsapp' selected.pk %}" target="_blank" rel="noopener" class="btn btn-success btn-lg w-100">{% icon "message-circle" %}Envoyer par WhatsApp</a>
+          <p class="small text-body-secondary mt-2 mb-0">Vers le {{ selected.order.customer_phone|phone }} avec le lien du justificatif.{% if selected.whatsapp_sent_at %} Déjà envoyé à {{ selected.whatsapp_sent_at|time:"H:i" }}.{% endif %}</p>
+          {% else %}<p class="text-body-secondary mb-0">Pas de numéro client pour cette commande.</p>{% endif %}
+          <a href="{{ public_link }}" target="_blank" rel="noopener" class="btn btn-outline-secondary w-100 mt-2">{% icon "eye" %}Page vue par le client</a>
+          <a href="{% url 'orders:detail' selected.order_id %}" class="btn btn-link w-100">Commande #{{ selected.order.short_number }}</a>
+        </div>
+        <form method="post" action="{% url 'receipts:fiscal' selected.pk %}" class="card card-body">
+          {% csrf_token %}
+          <h2 class="h5">Numéro RNE / FNE</h2>
+          {% if selected.fiscal_number %}<p class="text-success fw-bold">{% icon "shield-check" %} {{ selected.get_fiscal_type_display }} : {{ selected.fiscal_number }}{% if selected.fiscal_recorded_by %}<br><span class="small fw-normal">par {{ selected.fiscal_recorded_by.get_full_name }} à {{ selected.fiscal_recorded_at|time:"H:i" }}</span>{% endif %}</p>{% endif %}
+          {% if not selected.fiscal_number or request.user.role == "GERANT" %}
+          <div class="btn-group mb-2" role="radiogroup" aria-label="Type">{% for v, l in fiscal_types %}<input type="radio" class="btn-check" name="fiscal_type" id="ft-{{ v }}" value="{{ v }}"{% if selected.fiscal_type == v or not selected.fiscal_type and v == "FNE" %} checked{% endif %}><label class="btn btn-outline-secondary" for="ft-{{ v }}">{{ v }}</label>{% endfor %}</div>
+          <label class="form-label" for="fne">Numéro attribué par la DGI</label>
+          <input id="fne" name="fiscal_number" class="form-control form-control-lg text-uppercase tabular mb-1" placeholder="FNE-2026-000000" autocomplete="off" required>
+          <p class="small text-body-secondary">Saisie manuelle au lot 1 (l'API DGI arrive au lot 2).{% if selected.fiscal_number %} Correction réservée au gérant, tracée dans l'audit.{% endif %}</p>
+          <button class="btn btn-primary btn-lg w-100">{% icon "check" %}{% if selected.fiscal_number %}Corriger{% else %}Enregistrer{% endif %}</button>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="card card-body text-center text-body-secondary py-5">{% icon "receipt" %}<p class="mb-0 mt-2">Choisissez un reçu dans la liste.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,5 +1,5 @@
-/* Écrans en direct (cuisine, poste opérateur) : WebSocket Channels → rafraîchissement HTMX.
-   <body data-live="cuisine|operateur"> ; chaque élément hx-trigger="live from:body" se recharge.
+/* Écrans en direct (cuisine, poste opérateur, livreur) : WebSocket Channels → rafraîchissement HTMX.
+   <body data-live="cuisine|operateur|livreur"> ; chaque élément hx-trigger="live from:body" se recharge.
    Le son « Prête » (T-27) se joue côté opérateur ; une nouvelle commande sonne en cuisine.
    Reconnexion automatique ; en secours, les fragments se rechargent aussi seuls (hx-trigger every). */
 (() => {
@@ -36,8 +36,13 @@
       htmx.trigger(document.body, "live", data);
       const ready = screen === "operateur" && data.ready;
       const arrived = screen === "cuisine" && data.event === "order.validated";
-      if ((ready || arrived) && soundOn()) sound.play().catch(() => {});
-      if (ready) toast(`Commande #${data.number} prête`);
+      // Livreur : seulement ses courses (nouvelle course confiée, commande prête à emporter).
+      const mine = screen === "livreur" && String(data.courier_id) === document.body.dataset.user;
+      const assigned = mine && data.event === "order.assigned";
+      const readyForMe = mine && data.ready;
+      if ((ready || arrived || assigned || readyForMe) && soundOn()) sound.play().catch(() => {});
+      if (ready || readyForMe) toast(`Commande #${data.number} prête`);
+      if (assigned) toast(`Nouvelle course : #${data.number}`);
     };
     ws.onclose = () => {
       status?.classList.remove("d-none");

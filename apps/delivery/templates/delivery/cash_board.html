@@ -1,0 +1,77 @@
+{% extends base_template %}
+{% load ui %}
+{% block title %}Caisses livreurs{% endblock %}
+{% block page_title %}Caisses livreurs{% endblock %}
+{% block content %}
+{% if base_template == "layouts/poste.html" %}{% include "orders/partials/operator_nav.html" %}{% endif %}
+<h1 class="h2 d-none d-lg-block">Caisses livreurs</h1>
+<p class="text-body-secondary">Espèces encaissées à la livraison, dépôts en cours de service et clôtures à valider (EF-25, RG-07).</p>
+{% can "cash.deposit" as can_deposit %}{% can "cash.close" as can_close %}
+<div class="row g-3 align-items-start">
+  {% for c in board %}
+  <article class="col-lg-6" aria-label="Caisse de {{ c.courier.get_full_name }}"><div class="card">
+    <header class="d-flex align-items-center gap-3 p-3 border-bottom">
+      <span class="avatar avatar-md text-bg-primary" aria-hidden="true">{{ c.courier.first_name|first }}{{ c.courier.last_name|first }}</span>
+      <div class="flex-grow-1"><h2 class="h5 mb-0">{{ c.courier.get_full_name|default:c.courier.username }}</h2><p class="small text-body-secondary mb-0">{{ c.vehicle|default:"Livreur" }} · plafond {{ c.cap|fcfa }}</p></div>
+      {% if c.pending %}<span class="badge text-bg-warning">{% icon "lock" %} à valider</span>
+      {% elif c.over_cap %}<span class="badge text-bg-danger">{% icon "triangle-alert" %} plafond dépassé</span>
+      {% elif c.current %}<span class="badge text-bg-success">en service</span>
+      {% else %}<span class="badge text-bg-light border">pas d'espèces</span>{% endif %}
+    </header>
+    <dl class="row g-0 text-center border-bottom mb-0">
+      <div class="col-4 p-2 border-end"><dt class="small text-body-secondary fw-normal">Encaissées</dt><dd class="fw-bold tabular mb-0">{{ c.collected|fcfa }}</dd></div>
+      <div class="col-4 p-2 border-end"><dt class="small text-body-secondary fw-normal">Déposées</dt><dd class="fw-bold tabular mb-0">{{ c.deposited|fcfa }}</dd></div>
+      <div class="col-4 p-2 bg-body-tertiary"><dt class="small text-body-secondary fw-normal">En poche</dt><dd class="fs-5 fw-bold tabular mb-0{% if c.over_cap %} text-danger{% endif %}">{{ c.pocket|fcfa }}</dd></div>
+    </dl>
+
+    {% if can_deposit and c.pocket > 0 %}
+    <form method="post" action="{% url 'cash:deposit' %}" class="d-flex flex-wrap align-items-end gap-2 p-3 border-bottom">
+      {% csrf_token %}<input type="hidden" name="courier" value="{{ c.courier.pk }}">
+      <div class="flex-grow-1"><label class="form-label small mb-0" for="dep-{{ c.courier.pk }}">Dépôt reçu (F CFA)</label><input id="dep-{{ c.courier.pk }}" name="amount" class="form-control tabular" inputmode="numeric" required placeholder="{{ c.pocket }}"></div>
+      <button class="btn btn-outline-primary">{% icon "landmark" %}Enregistrer le dépôt</button>
+    </form>
+    {% endif %}
+
+    {% for s in c.pending %}
+    <div class="p-3 border-bottom">
+      <p class="fw-bold mb-2">{% icon "lock" %} Clôture de {{ s.closed_at|time:"H:i" }}</p>
+      <div class="row g-2 text-center mb-2">
+        <div class="col-4"><div class="rounded bg-body-tertiary p-2"><p class="small mb-0">Attendues</p><p class="fw-bold tabular mb-0">{{ s.expected_amount|fcfa }}</p></div></div>
+        <div class="col-4"><div class="rounded bg-body-tertiary p-2"><p class="small mb-0">Remises</p><p class="fw-bold tabular mb-0">{{ s.remitted_amount|fcfa }}</p></div></div>
+        <div class="col-4"><div class="rounded p-2 {% if s.difference %}bg-danger-subtle text-danger-emphasis{% else %}bg-success-subtle text-success-emphasis{% endif %}"><p class="small fw-bold mb-0">Écart</p><p class="fs-5 fw-bold tabular mb-0">{% if s.difference > 0 %}+ {% endif %}{{ s.difference|fcfa }}</p></div></div>
+      </div>
+      {% if can_close %}
+      <form method="post" action="{% url 'cash:validate' s.pk %}">
+        {% csrf_token %}
+        {% if s.difference %}
+        <fieldset class="mb-2"><legend class="form-label fw-bold fs-6">Décision sur l'écart *</legend>
+          <div class="d-flex flex-wrap gap-2">{% for d in decisions %}<input type="radio" class="btn-check" name="decision" id="dc-{{ s.pk }}-{{ forloop.counter }}" value="{{ d }}" required><label class="btn btn-sm btn-outline-secondary" for="dc-{{ s.pk }}-{{ forloop.counter }}">{{ d }}</label>{% endfor %}</div>
+        </fieldset>
+        <input name="comment" class="form-control mb-2" placeholder="Commentaire (facultatif)" aria-label="Commentaire" maxlength="200">
+        {% endif %}
+        <button class="btn btn-primary btn-lg w-100">{% icon "shield-check" %}Valider la clôture</button>
+      </form>
+      {% else %}<p class="small text-body-secondary mb-0">Le gérant valide la clôture.</p>{% endif %}
+    </div>
+    {% endfor %}
+
+    {% for s in c.closed %}
+    <p class="px-3 py-2 mb-0 border-bottom text-success-emphasis small">{% icon "shield-check" %} Clôture de {{ s.closed_at|time:"H:i" }} validée par {{ s.validated_by.get_full_name }}{% if s.difference %} · écart {{ s.difference|fcfa }}{% endif %}{% if s.note %} · {{ s.note }}{% endif %}</p>
+    {% endfor %}
+
+    {% if not c.pending %}<p class="px-3 py-2 mb-0 text-body-secondary">{% if c.out %}En service · {{ c.out }} course{{ c.out|pluralize }} en cours{% else %}Pas de clôture en attente{% endif %}</p>{% endif %}
+
+    {% if c.current and c.current.payments.all %}
+    <details class="border-top">
+      <summary class="px-3 py-2 fw-bold">{{ c.current.payments.all|length }} encaissement{{ c.current.payments.all|length|pluralize }} en espèces</summary>
+      <ul class="list-group list-group-flush small">
+        {% for p in c.current.payments.all %}<li class="list-group-item d-flex gap-2"><b class="tabular">#{{ p.order.short_number }}</b><span class="flex-grow-1">{{ p.order.delivery_neighborhood }} · {{ p.received_at|time:"H:i" }}</span><b class="tabular">{{ p.amount|fcfa }}</b></li>{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </div></article>
+  {% empty %}
+  <p class="text-body-secondary">Aucun livreur actif.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,4 +1,4 @@
-"""WebSocket des écrans en direct : /ws/live/cuisine/ et /ws/live/operateur/.
+"""WebSocket des écrans en direct : /ws/live/cuisine/, /ws/live/operateur/ et /ws/live/livreur/.
 
 Le serveur n'envoie que de petits événements ({event, order_id, number, status…}) ;
 l'écran recharge alors le fragment HTML concerné (HTMX). Accès selon la matrice des droits.
@@ -17,6 +17,7 @@ from apps.core import realtime
 SCREENS = {
     "cuisine": (realtime.KITCHEN, "zone.cuisine"),
     "operateur": (realtime.OPERATORS, "zone.operateur"),
+    "livreur": (realtime.COURIERS, "zone.livreur"),
 }
 
 

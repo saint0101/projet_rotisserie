@@ -1,0 +1,31 @@
+{% load ui %}<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Justificatif {{ receipt.display_number }}</title>
+<style>
+  @page { size: 80mm auto; margin: 5mm; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: #1b1b1b; }
+  h1 { font-size: 14pt; margin: 0; text-align: center; }
+  .center { text-align: center; } .small { font-size: 7.5pt; color: #555; }
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0; }
+  td, th { padding: 1mm 0; vertical-align: top; } .r { text-align: right; white-space: nowrap; }
+  tfoot td, tfoot th { border-top: 0.3mm solid #999; } .total th { font-size: 11pt; }
+  hr { border: 0; border-top: 0.3mm dashed #999; margin: 2mm 0; }
+</style></head>
+<body>
+  <h1>{{ c.enseigne }}</h1>
+  <p class="center small">{{ c.raison_sociale }}{% if c.adresse %}<br>{{ c.adresse }}{% endif %}{% if c.telephone %}<br>Tél. {{ c.telephone }}{% endif %}{% if c.rccm %}<br>RCCM {{ c.rccm }}{% endif %}{% if c.ncc %} · NCC {{ c.ncc }}{% endif %}</p>
+  <hr>
+  <p>Justificatif n° <b>{{ receipt.display_number }}</b><br>Date : {{ receipt.issued_at|date:"d/m/Y H:i" }}<br>Commande #{{ c.commande }} · {{ c.canal }}{% if c.client %}<br>Client : {{ c.client }}{% endif %}</p>
+  <table>
+    <tbody>{% for l in c.lignes %}<tr><td>{{ l.quantite }} × {{ l.produit }}{% if l.options %}<br><span class="small">{{ l.options|join:" · " }}</span>{% endif %}</td><td class="r">{{ l.total|fcfa }}</td></tr>{% endfor %}</tbody>
+    <tfoot>
+      <tr><td>Articles</td><td class="r">{{ c.total_articles|fcfa }}</td></tr>
+      {% if c.a_livrer %}<tr><td>Livraison</td><td class="r">{% if c.livraison_offerte %}offerte{% else %}{{ c.frais_livraison|fcfa }}{% endif %}</td></tr>{% endif %}
+      {% if c.remise %}<tr><td>Remise</td><td class="r">− {{ c.remise|fcfa }}</td></tr>{% endif %}
+      <tr class="total"><th style="text-align:left">Total</th><th class="r">{{ c.total|fcfa }}</th></tr>
+    </tfoot>
+  </table>
+  {% for p in c.paiements %}<p>Payé : {{ p.moyen }} · {{ p.montant|fcfa }}{% if p.reference %}<br>Réf. {{ p.reference }}{% endif %}</p>{% endfor %}
+  {% if receipt.fiscal_number %}<p>{{ receipt.get_fiscal_type_display }} : {{ receipt.fiscal_number }}</p>{% endif %}
+  <hr>
+  <p class="small">{{ c.mentions|linebreaksbr }}</p>
+</body></html>

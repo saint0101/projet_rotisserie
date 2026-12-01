@@ -37,6 +37,7 @@ from apps.orders.models import (
 )
 from apps.payments.models import Payment, PaymentMethod, PaymentStatus
 from apps.receipts.models import Receipt, ReceiptCounter
+from apps.receipts.services import build_content as build_receipt_content
 from apps.settings_app.models import (
     BusinessSettings,
     Channel,
@@ -545,7 +546,7 @@ class Command(BaseCommand):
                     number=receipt_count,
                     issued_at=issued,
                     expires_at=issued + dt.timedelta(days=bs.receipt_link_days),
-                    content={"total": order.total, "lignes": [str(x) for x in order.lines.all()]},
+                    content=build_receipt_content(order),
                     fiscal_type=Receipt.FiscalType.FNE if o["fiscal"] else "",
                     fiscal_number=o["fiscal"] or "",
                     fiscal_recorded_at=issued if o["fiscal"] else None,

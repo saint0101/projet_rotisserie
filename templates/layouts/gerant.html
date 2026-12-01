@@ -22,6 +22,8 @@
       <p class="px-3 pt-2 pb-1 mb-0 small fw-bold text-body-secondary">Pilotage</p>
       <ul class="nav nav-pills flex-column gap-1">
         <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'home' %} active{% endif %}" {% if active == 'home' %}aria-current="page"{% endif %} href="{% url 'dashboard:home' %}">{% icon "chart-column" %}Tableau de bord</a></li>
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'caisses' %} active{% endif %}" {% if active == 'caisses' %}aria-current="page"{% endif %} href="{% url 'cash:board' %}">{% icon "coins" %}Caisses livreurs</a></li>
+        <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2{% if active == 'recus' %} active{% endif %}" {% if active == 'recus' %}aria-current="page"{% endif %} href="{% url 'receipts:list' %}">{% icon "receipt" %}Reçus à émettre</a></li>
       </ul>
       <p class="px-3 pt-3 pb-1 mb-0 small fw-bold text-body-secondary">Gestion</p>
       <ul class="nav nav-pills flex-column gap-1">

@@ -60,6 +60,7 @@ PERMISSIONS: dict[str, Perm] = {
     "delivery.run": _p("Partir, livrer, signaler un échec", "Livraison", {LIV, OPE}),
     "payments.record": _p("Confirmer un paiement (référence)", "Paiements", {GER, OPE}),
     "payments.collect_cash": _p("Encaisser des espèces à la livraison", "Paiements", {LIV}),
+    "cash.deposit": _p("Recevoir un dépôt d'espèces d'un livreur", "Paiements", {GER, OPE}),
     "cash.close": _p("Valider la clôture d'une caisse livreur", "Paiements", {GER}),
     "receipts.send": _p("Envoyer le justificatif, rattacher le RNE/FNE", "Paiements", {GER, OPE}),
     # Gestion

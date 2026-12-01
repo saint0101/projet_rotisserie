@@ -1,4 +1,5 @@
-"""Poste de commande : saisie multicanal, suivi en direct, détail, annulation (T-16 à T-24, T-31)."""
+"""Poste de commande : saisie multicanal, suivi en direct, détail, annulation (T-16 à T-24, T-31),
+livraison, encaissement et justificatif depuis le détail (T-32 à T-45)."""
 
 import dataclasses
 import json
@@ -12,12 +13,16 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import workstation_of
-from apps.accounts.permissions import permission_required
+from apps.accounts.permissions import has_perm, permission_required
 from apps.accounts.services import check_manager_pin
 from apps.catalog.services import menu_for_channel
 from apps.core.layout import layout_context
+from apps.delivery import services as delivery_services
+from apps.delivery.models import Delivery
 from apps.payments.models import PaymentMethod
-from apps.settings_app.models import BusinessSettings, Channel, Reason
+from apps.payments.services import cash_refusal
+from apps.receipts.models import Receipt
+from apps.settings_app.models import BusinessSettings, Channel, DeliveryMode, Reason
 
 from . import services, transitions
 from .models import Order, OrderStatus
@@ -264,13 +269,29 @@ def submit_update(request: HttpRequest, pk: int) -> JsonResponse:
 def detail(request: HttpRequest, pk: int) -> HttpResponse:
     order = get_object_or_404(
         Order.objects.select_related(
-            "channel", "customer", "delivery_zone", "discount_reason", "cancellation_reason"
+            "channel",
+            "customer",
+            "delivery_zone",
+            "discount_reason",
+            "cancellation_reason",
+            "payment_waiver_reason",
         ).prefetch_related(
-            "lines__options", "events__actor", "events__workstation", "events__reason"
+            "lines__options",
+            "events__actor",
+            "events__workstation",
+            "events__reason",
+            "payments__received_by",
         ),
         pk=pk,
     )
     actions = transitions.available(order, request.user)
+    delivery = (
+        Delivery.objects.select_related("courier")
+        .prefetch_related("attempts__courier", "attempts__failure_reason")
+        .filter(order=order)
+        .first()
+    )
+    receipt = Receipt.objects.filter(order=order).first()
     return render(
         request,
         "orders/detail.html",
@@ -283,6 +304,29 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
             "can_edit": order.status
             in services.EDITABLE_BEFORE_PREP | services.EDITABLE_AFTER_PREP,
             "cancel_reasons": Reason.objects.filter(kind=Reason.Kind.CANCELLATION, is_active=True),
+            # Phase 5 : livraison, encaissement, justificatif
+            "delivery": delivery,
+            "delivery_actions": [t for t in actions if t.name in ("depart", "deliver", "retry")],
+            "can_fail": any(t.name == "fail" for t in actions),
+            "can_assign": order.fulfillment == "LIVRAISON"
+            and order.status in delivery_services.ASSIGNABLE
+            and has_perm(request.user, "delivery.assign"),
+            "couriers": delivery_services.courier_choices()
+            if order.status in delivery_services.ASSIGNABLE
+            else [],
+            "delivery_modes": DeliveryMode,
+            "cash_refused": cash_refusal(order) if order.payment_status != "PAYE" else None,
+            "failure_reasons": delivery_services.failure_reasons(),
+            "waiver_reasons": Reason.objects.filter(
+                kind=Reason.Kind.PAYMENT_WAIVER, is_active=True
+            ),
+            "receipt": receipt,
+            # « Remettre » : retrait au comptoir ou remise au coursier de la plateforme seulement
+            "can_handover": order.fulfillment == "RETRAIT"
+            or (delivery is not None and delivery.mode == DeliveryMode.COURSIER_PLATEFORME),
+            "can_waive": order.payment_status != "PAYE"
+            and not order.payment_waiver_reason_id
+            and order.status in (S.PRETE, S.EN_LIVRAISON, S.ECHEC),
             **layout_context(request, nav_active="suivi"),
         },
     )
@@ -291,7 +335,8 @@ def detail(request: HttpRequest, pk: int) -> HttpResponse:
 @require_POST
 @permission_required("zone.operateur")
 def change_status(request: HttpRequest, pk: int) -> HttpResponse:
-    """Annuler (motif, code du gérant si la préparation a commencé) ou remettre une commande prête."""
+    """Changer le statut depuis le détail : annuler (motif, code du gérant après préparation),
+    remettre, partir, livrer, échec (motif), nouvelle tentative."""
     target = request.POST.get("to", "")
     reason = Reason.objects.filter(pk=request.POST.get("reason") or 0).first()
     pin = request.POST.get("manager_pin", "")

@@ -1,0 +1,57 @@
+{% extends base_template %}
+{% load static ui %}
+{% block title %}Encaissement #{{ order.short_number }}{% endblock %}
+{% block page_title %}Encaissement #{{ order.short_number }}{% endblock %}
+{% block head %}<script defer src="{% static 'js/payment.js' %}"></script>{% endblock %}
+{% block content %}
+<a href="{% url 'orders:detail' order.pk %}" class="btn btn-link ps-0 mb-2">{% icon "arrow-left" %}Commande #{{ order.short_number }}</a>
+<form method="post" data-payment data-total="{{ order.total }}" class="row g-3 align-items-start">
+  {% csrf_token %}
+  <section class="col-lg-8"><div class="card card-body">
+    <h1 class="h3 mb-3">Encaissement</h1>
+    {% if order.payment_status == "PAYE" %}
+      <p class="alert alert-success fs-5 mb-0">{% icon "circle-check" %} Déjà payée.</p>
+    {% elif order.channel.is_platform %}
+      <p class="alert alert-info mb-0">Commande {{ order.channel.label }} : payée sur la plateforme.</p>
+    {% else %}
+    <fieldset class="mb-3">
+      <legend class="form-label fw-bold fs-6">Moyen de paiement * <span class="fw-normal text-body-secondary">· mobile money d'abord (RG-07)</span></legend>
+      <div class="d-grid gap-2" style="grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr))">
+        {% for m, ic in methods %}
+        <input type="radio" class="btn-check" name="method" id="pm-{{ m.value }}" value="{{ m.value }}" data-ref="{% if m.value in needs_reference %}1{% endif %}" required{% if selected == m.value %} checked{% endif %}{% if m.value == "ESPECES" and cash_refused %} disabled{% endif %}>
+        <label class="btn btn-outline-secondary btn-lg d-flex flex-column align-items-center gap-1 py-3" for="pm-{{ m.value }}">{% icon ic %}{{ m.label }}</label>
+        {% endfor %}
+      </div>
+      {% if cash_refused %}<p class="text-warning-emphasis small mt-2 mb-0">{% icon "triangle-alert" %} Espèces refusées : {{ cash_refused }}</p>{% endif %}
+    </fieldset>
+
+    <div class="mb-3" data-ref-field>
+      <label class="form-label fw-bold" for="ref">Référence de la transaction *</label>
+      <input id="ref" name="reference" class="form-control form-control-lg text-uppercase tabular" autocomplete="off" value="{{ request.POST.reference }}" aria-describedby="ref-hint">
+      <p id="ref-hint" class="form-text">Recopiez la référence du SMS de confirmation reçu par le client. Une référence ne sert qu'une fois (RG-15).</p>
+    </div>
+
+    <div class="mb-3" data-cash-field>
+      <label class="form-label fw-bold" for="recu">Montant reçu</label>
+      <input id="recu" name="cash_received" class="form-control form-control-lg tabular" inputmode="numeric" placeholder="0">
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <button type="button" class="btn btn-outline-secondary" data-amount="{{ order.total }}">Montant exact</button>
+        {% for b in banknotes %}<button type="button" class="btn btn-outline-secondary" data-amount="{{ b }}">{{ b|fcfa }}</button>{% endfor %}
+      </div>
+      <p class="fs-5 fw-bold mt-2 mb-0" data-change aria-live="polite"></p>
+      {% if courier %}<p class="small text-body-secondary mt-1 mb-0">{% icon "bike" %} En livraison : ces espèces entrent dans la caisse de {{ courier.get_full_name }}.</p>{% endif %}
+    </div>
+    {% endif %}
+  </div></section>
+
+  <aside class="col-lg-4"><div class="card card-body">
+    <p class="text-body-secondary mb-1">Commande #{{ order.short_number }} · {{ order.customer_name|default:order.channel.label }}</p>
+    <p class="display-6 font-display fw-bold tabular mb-1">{{ order.total|fcfa }}</p>
+    <p class="small text-body-secondary">{% for l in order.lines.all %}{{ l.quantity }} {{ l.product_name }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+    {% if order.payment_status != "PAYE" and not order.channel.is_platform %}
+    <button class="btn btn-cta btn-lg w-100" style="min-height: 4rem">{% icon "check" %}Confirmer · payé</button>
+    {% if order.fulfillment == "LIVRAISON" and not cash_refused %}<a href="{% url 'orders:detail' order.pk %}" class="btn btn-link w-100 mt-2">Laisser « à payer » : le livreur encaissera</a>{% endif %}
+    {% endif %}
+  </div></aside>
+</form>
+{% endblock %}

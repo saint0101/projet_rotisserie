@@ -1,4 +1,4 @@
-"""Diffusion temps réel (Channels) : cuisine et postes opérateurs (EF-09, EF-18, T-22, T-27).
+"""Diffusion temps réel (Channels) : cuisine, postes opérateurs et livreurs (EF-09, EF-18, T-22, T-27).
 
 Toujours APRÈS le commit de la transaction (`transaction.on_commit`) : un écran n'affiche
 jamais une commande qui n'existe pas encore en base. Une coupure du serveur Redis ne doit
@@ -16,7 +16,8 @@ logger = logging.getLogger(__name__)
 
 KITCHEN = "kitchen"
 OPERATORS = "operators"
-ALL_GROUPS = (KITCHEN, OPERATORS)
+COURIERS = "couriers"
+ALL_GROUPS = (KITCHEN, OPERATORS, COURIERS)
 
 
 def _send(groups: tuple[str, ...], payload: dict[str, Any]) -> None:

@@ -1,0 +1,83 @@
+{% extends "layouts/poste.html" %}
+{% load static ui %}
+{% block title %}Course #{{ order.short_number }}{% endblock %}
+{% block page_title %}Course #{{ order.short_number }}{% endblock %}
+{% block head %}<script defer src="{% static 'js/payment.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width: 36rem">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <a href="{% url 'delivery:home' %}" class="btn btn-link ps-0">{% icon "arrow-left" %}Mes courses</a>
+    <span class="badge badge-st-{{ order.status|lower }} fs-6 ms-auto">{{ order.get_status_display }}</span>
+  </div>
+
+  <section class="card card-body mb-3" aria-label="Adresse de livraison">
+    <p class="small text-body-secondary mb-1">{% icon "map-pin" %} Livrer à{% if order.delivery_zone %} · zone {{ order.delivery_zone }} · ~{{ order.delivery_zone.travel_minutes }} min{% endif %}</p>
+    <h1 class="display-6 fw-bold mb-1">{{ order.delivery_neighborhood|default:"Adresse" }}</h1>
+    {% if order.delivery_details %}<p class="fs-5 mb-1">{{ order.delivery_details }}</p>{% endif %}
+    {% if order.delivery_landmark %}<p class="fs-5 mb-1">{{ order.delivery_landmark }}</p>{% endif %}
+    {% if order.note %}<p class="alert alert-warning fw-bold mb-0 mt-2">{% icon "info" %} « {{ order.note }} »</p>{% endif %}
+  </section>
+
+  <div class="row g-2 mb-2">
+    <div class="col-6"><a href="tel:+225{{ order.customer_phone }}" class="btn btn-primary btn-xl w-100 d-flex flex-column align-items-center{% if not order.customer_phone %} disabled{% endif %}">{% icon "phone" %}Appeler</a></div>
+    <div class="col-6"><a href="{{ maps_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-xl w-100 d-flex flex-column align-items-center">{% icon "navigation" %}Itinéraire</a></div>
+  </div>
+  <p class="text-center fs-5 mb-3"><b>{{ order.customer_name|default:"Client" }}</b>{% if order.customer_phone %} · <span class="tabular">{{ order.customer_phone|phone }}</span>{% endif %}</p>
+
+  <section class="rounded-3 p-3 mb-3 d-flex align-items-center gap-3 {% if due %}bg-warning-subtle{% else %}bg-success-subtle{% endif %}" aria-label="Paiement">
+    <span class="fs-2">{% if due %}{% icon "hand-coins" %}{% else %}{% icon "circle-check" %}{% endif %}</span>
+    <div class="flex-grow-1"><p class="fw-bold fs-5 mb-0">{% if due %}À encaisser{% else %}Déjà payé{% endif %}</p>
+      <p class="mb-0">{% if due %}{% if cash_refused %}Mobile money uniquement{% else %}Espèces ou mobile money{% endif %}{% else %}{{ order.get_payment_method_display|default:"Exception autorisée" }} · rien à encaisser{% endif %}</p></div>
+    {% if due %}<p class="font-display fs-2 fw-bold tabular mb-0">{{ due|fcfa }}</p>{% endif %}
+  </section>
+  {% if due and cash_refused and order.status == "PRETE" %}<p class="alert alert-danger">{{ cash_refused }}</p>{% endif %}
+
+  <section class="card mb-3" aria-labelledby="sac-t">
+    <h2 id="sac-t" class="h5 px-3 pt-3">{% icon "package" %} Dans le sac</h2>
+    <ul class="list-group list-group-flush">
+      {% for l in order.lines.all %}<li class="list-group-item d-flex gap-3 fs-5"><b class="tabular">{{ l.quantity }}×</b><span>{{ l.product_name }}{% if l.options.all %}<br><span class="small text-body-secondary">{% for op in l.options.all %}{{ op.option_name }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>{% endif %}</span></li>{% endfor %}
+    </ul>
+  </section>
+
+  {% if order.status == "PRETE" %}
+  <form method="post" action="{% url 'delivery:depart' order.pk %}">{% csrf_token %}<button class="btn btn-cta btn-xl w-100">{% icon "bike" %}Partie</button></form>
+  {% elif order.status == "EN_LIVRAISON" %}
+  <form method="post" action="{% url 'delivery:deliver' order.pk %}" data-payment data-total="{{ due }}" class="card card-body mb-3">
+    {% csrf_token %}
+    {% if due %}
+    <fieldset class="mb-2"><legend class="fw-bold fs-5">Encaisser {{ due|fcfa }}</legend>
+      <div class="d-grid gap-2" style="grid-template-columns: repeat(3, 1fr)">
+        {% for value, label in methods %}
+        <input type="radio" class="btn-check" name="method" id="cm-{{ value }}" value="{{ value }}" data-ref="{% if value != 'ESPECES' %}1{% endif %}" required{% if value == "ESPECES" and cash_refused %} disabled{% endif %}{% if forloop.first and not cash_refused %} checked{% endif %}>
+        <label class="btn btn-outline-secondary py-3" for="cm-{{ value }}">{{ label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="mb-2" data-cash-field>
+      <label class="form-label fw-bold" for="cr">Billets reçus</label>
+      <input id="cr" name="cash_received" class="form-control form-control-lg tabular" inputmode="numeric" placeholder="0">
+      <button type="button" class="btn btn-outline-secondary mt-2" data-amount="{{ due }}">Compte juste</button>
+      <p class="fs-4 fw-bold mt-2 mb-0" data-change aria-live="polite"></p>
+    </div>
+    <div class="mb-2" data-ref-field>
+      <label class="form-label fw-bold" for="rf">Référence du SMS *</label>
+      <input id="rf" name="reference" class="form-control form-control-lg text-uppercase tabular" autocomplete="off">
+      <p class="form-text">Demandez au client de montrer le SMS de confirmation.</p>
+    </div>
+    {% endif %}
+    <button class="btn btn-success btn-xl w-100">{% icon "package-check" %}Livrée{% if due %} · payée{% endif %}</button>
+  </form>
+  <a href="{% url 'delivery:fail' order.pk %}" class="btn btn-outline-danger btn-lg w-100">{% icon "circle-x" %}Échec de livraison</a>
+  {% elif order.status == "VALIDEE" or order.status == "EN_PREPARATION" %}
+  <p class="alert alert-info">{% icon "chef-hat" %} En cuisine : vous serez prévenu quand elle sera prête.</p>
+  {% elif order.status == "ECHEC" %}
+  <p class="alert alert-danger">Échec{% if attempt.failure_reason %} : {{ attempt.failure_reason }}{% endif %}. Rapportez la commande au restaurant.</p>
+  {% endif %}
+
+  <section class="card card-body mt-3" aria-label="Horaires">
+    <ol class="list-inline mb-0 text-body-secondary">
+      {% for e in order.events.all %}{% if e.to_status == "PRETE" or e.to_status == "EN_LIVRAISON" or e.to_status == "LIVREE" or e.to_status == "ECHEC" %}<li class="list-inline-item">{{ e.get_to_status_display }} <b class="tabular text-body">{{ e.at|time:"H:i" }}</b></li>{% endif %}{% endfor %}
+    </ol>
+  </section>
+</div>
+{% endblock %}

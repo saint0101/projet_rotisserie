@@ -34,11 +34,14 @@
         </tfoot>
       </table>
       {% if order.note %}<p class="mt-2 mb-0">{% icon "info" %} {{ order.note }}</p>{% endif %}
-      <p class="mt-2 mb-0 text-body-secondary">{% icon "wallet" %} {{ order.get_payment_method_display|default:"Paiement non précisé" }} · {{ order.get_payment_status_display }}</p>
     </section>
 
+    {% include "orders/partials/detail_payment.html" %}
+    {% if order.fulfillment == "LIVRAISON" %}{% include "orders/partials/detail_delivery.html" %}{% endif %}
+    {% include "orders/partials/detail_receipt.html" %}
+
     <section class="d-flex flex-wrap gap-2" aria-label="Actions">
-      {% for t in actions %}{% if t.name == "handover" %}
+      {% for t in actions %}{% if t.name == "handover" and can_handover %}
       <form method="post" action="{% url 'orders:change_status' order.pk %}">{% csrf_token %}<input type="hidden" name="to" value="{{ t.target }}"><button class="btn btn-success btn-lg">{% icon "package-check" %}Remettre au client</button></form>
       {% endif %}{% endfor %}
       {% if can_edit %}<a href="{% url 'orders:edit' order.pk %}" class="btn btn-outline-secondary btn-lg">{% icon "pencil" %}Modifier</a>{% endif %}

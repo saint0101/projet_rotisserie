@@ -158,10 +158,11 @@ class CashSession(TimeStampedModel):
         verbose_name_plural = "caisses livreurs"
         ordering = ["-opened_at"]
         constraints = [
-            # Une seule caisse non clôturée par livreur.
+            # Une seule caisse ouverte par livreur ; une caisse « à valider » n'empêche pas
+            # d'en ouvrir une nouvelle (le service continue pendant que le gérant vérifie).
             models.UniqueConstraint(
                 fields=["courier"],
-                condition=~Q(status="CLOTUREE"),
+                condition=Q(status="OUVERTE"),
                 name="uniq_open_cash_session_per_courier",
             ),
         ]

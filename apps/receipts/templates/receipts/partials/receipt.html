@@ -1,0 +1,29 @@
+{% load ui %}
+{# Justificatif rendu depuis le contenu figé à l'émission (EF-32, RG-09). Variables : receipt, c. #}
+<article class="card card-body mx-auto receipt-paper" style="max-width: 26rem" aria-label="Justificatif {{ receipt.display_number }}">
+  <header class="text-center border-bottom pb-2 mb-2">
+    <p class="font-display fs-3 fw-bold mb-0">{{ c.enseigne }}</p>
+    <p class="small mb-0">{{ c.raison_sociale }}{% if c.adresse %}<br>{{ c.adresse }}{% endif %}{% if c.telephone %}<br>Tél. {{ c.telephone }}{% endif %}</p>
+    {% if c.rccm or c.ncc %}<p class="small mb-0">{% if c.rccm %}RCCM {{ c.rccm }}{% endif %}{% if c.rccm and c.ncc %} · {% endif %}{% if c.ncc %}NCC {{ c.ncc }}{% endif %}</p>{% endif %}
+  </header>
+  <dl class="row small mb-2">
+    <dt class="col-6 fw-normal text-body-secondary">Justificatif n°</dt><dd class="col-6 text-end fw-bold tabular mb-0">{{ receipt.display_number }}</dd>
+    <dt class="col-6 fw-normal text-body-secondary">Date</dt><dd class="col-6 text-end tabular mb-0">{{ receipt.issued_at|date:"d/m/Y H:i" }}</dd>
+    <dt class="col-6 fw-normal text-body-secondary">Commande</dt><dd class="col-6 text-end tabular mb-0">#{{ c.commande }} · {{ c.canal }}</dd>
+    {% if c.client %}<dt class="col-6 fw-normal text-body-secondary">Client</dt><dd class="col-6 text-end mb-0">{{ c.client }}</dd>{% endif %}
+  </dl>
+  <table class="table table-sm mb-2">
+    <tbody>
+      {% for l in c.lignes %}<tr><td><span class="tabular">{{ l.quantite }} ×</span> {{ l.produit }}{% if l.options %}<br><span class="small text-body-secondary">{{ l.options|join:" · " }}</span>{% endif %}</td><td class="text-end tabular text-nowrap">{{ l.total|fcfa }}</td></tr>{% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td>Articles</td><td class="text-end tabular">{{ c.total_articles|fcfa }}</td></tr>
+      {% if c.a_livrer %}<tr><td>Livraison</td><td class="text-end tabular">{% if c.livraison_offerte %}offerte{% else %}{{ c.frais_livraison|fcfa }}{% endif %}</td></tr>{% endif %}
+      {% if c.remise %}<tr><td>Remise</td><td class="text-end tabular">− {{ c.remise|fcfa }}</td></tr>{% endif %}
+      <tr class="fs-5"><th>Total</th><th class="text-end tabular">{{ c.total|fcfa }}</th></tr>
+    </tfoot>
+  </table>
+  {% for p in c.paiements %}<p class="small mb-1">Payé : <b>{{ p.moyen }}</b> · {{ p.montant|fcfa }}{% if p.reference %} · réf. {{ p.reference }}{% endif %}</p>{% endfor %}
+  {% if receipt.fiscal_number %}<p class="small mb-1">{{ receipt.get_fiscal_type_display }} : <b>{{ receipt.fiscal_number }}</b></p>{% endif %}
+  <p class="small text-body-secondary border-top pt-2 mb-0">{{ c.mentions|linebreaksbr }}</p>
+</article>

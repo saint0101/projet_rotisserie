@@ -3,7 +3,7 @@
 Tout changement de statut passe par `apply()` : table de transitions explicite, droits de la
 matrice, motif obligatoire, conditions métier, horodatage écrit une seule fois (le trigger
 PostgreSQL refuse toute réécriture), historique (OrderStatusEvent), audit des annulations,
-diffusion temps réel après le commit.
+tentatives de livraison et justificatif (phase 5), diffusion temps réel après le commit.
 
     Brouillon → Validée → En préparation → Prête → En livraison → Livrée
                   └──────────────(boisson)──↗   │         ├→ Échec → En livraison (nouvelle tentative)
@@ -59,10 +59,24 @@ def _delivery_mode_set(order: Order) -> str | None:
 
 
 def _payment_settled(order: Order) -> str | None:
-    """EF-27 : pas de « Livrée » sans encaissement ou motif. Le détail (espèces, plafonds) arrive en phase 5."""
+    """EF-27 : pas de « Livrée » sans encaissement ou motif (payments.services)."""
     if order.payment_status == PaymentStatus.PAYE or order.payment_waiver_reason_id:
         return None
     return "Encaissez la commande (ou indiquez le motif) avant de la marquer livrée (EF-27)."
+
+
+def _payment_allows_departure(order: Order) -> str | None:
+    """RG-07 : ni payée ni éligible aux espèces → pas de départ."""
+    from apps.payments.services import departure_payment_refusal
+
+    return departure_payment_refusal(order)
+
+
+def _courier_under_cash_cap(order: Order) -> str | None:
+    """RG-07 : livreur au-delà du plafond d'espèces en poche → dépôt avant de repartir."""
+    from apps.delivery.services import departure_refusal
+
+    return departure_refusal(order)
 
 
 def _handover_allowed(order: Order) -> str | None:
@@ -118,7 +132,7 @@ TRANSITIONS: tuple[Transition, ...] = (
         S.EN_LIVRAISON,
         "delivery.run",
         "departed_at",
-        guards=(_departure_allowed,),
+        guards=(_departure_allowed, _payment_allows_departure, _courier_under_cash_cap),
     ),
     Transition(
         "handover",
@@ -147,7 +161,12 @@ TRANSITIONS: tuple[Transition, ...] = (
         reason_kind=Reason.Kind.DELIVERY_FAILURE,
     ),
     Transition(
-        "retry", "Nouvelle tentative", frozenset({S.ECHEC}), S.EN_LIVRAISON, "delivery.assign"
+        "retry",
+        "Nouvelle tentative",
+        frozenset({S.ECHEC}),
+        S.EN_LIVRAISON,
+        "delivery.assign",
+        guards=(_departure_allowed, _payment_allows_departure, _courier_under_cash_cap),
     ),
     Transition(
         "cancel",
@@ -229,6 +248,11 @@ def apply(
             if reason.requires_note and not note.strip():
                 raise TransitionError(f"Précisez le motif « {reason.label} ».")
 
+        if getattr(actor, "role", "") == Role.LIVREUR and transition.permission == "delivery.run":
+            delivery = getattr(order, "delivery", None)
+            if delivery is not None and delivery.courier_id != actor.pk:
+                raise TransitionError("Cette course ne vous est pas confiée.")
+
         for guard in transition.guards:
             if (message := guard(order)) is not None:
                 raise TransitionError(message)
@@ -263,6 +287,14 @@ def apply(
             reason=reason,
             note=event_note[:200],
         )
+        if transition.name in ("depart", "retry", "deliver", "fail"):
+            from apps.delivery.services import on_transition
+
+            on_transition(order, transition.name, actor, now, reason=reason, note=note)
+        if transition.target == S.LIVREE:
+            from apps.receipts.services import ensure_receipt
+
+            ensure_receipt(order.pk)  # commandes plateformes et retraits payés (EF-32)
         if transition.target == S.ANNULEE:
             record(
                 actor,
@@ -281,5 +313,6 @@ def apply(
             status=order.status,
             previous=previous,
             ready=order.status == S.PRETE,
+            courier_id=getattr(getattr(order, "delivery", None), "courier_id", None),
         )
     return order

@@ -1,6 +1,10 @@
 """Routes de l'API REST de l'app delivery (incluses dans config/api_urls.py)."""
 
-from rest_framework.routers import SimpleRouter
+from django.urls import path
 
-router = SimpleRouter()
-urlpatterns = router.urls
+from . import api_views
+
+urlpatterns = [
+    path("orders/<int:pk>/assign/", api_views.AssignView.as_view(), name="api-delivery-assign"),
+    path("runs/", api_views.MyRunsView.as_view(), name="api-delivery-runs"),
+]

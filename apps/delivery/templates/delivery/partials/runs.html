@@ -1,0 +1,47 @@
+{% load ui %}
+<section class="row g-2 mb-3 text-center" aria-label="Espèces">
+  <div class="col-6"><div class="card card-body py-2"><p class="small text-body-secondary mb-0">À encaisser</p><p class="fs-4 fw-bold tabular mb-0">{{ to_collect|fcfa }}</p></div></div>
+  <div class="col-6"><a href="{% url 'delivery:cash' %}" class="card card-body py-2 text-decoration-none{% if cash.over_cap %} border-danger text-danger{% endif %}"><p class="small text-body-secondary mb-0">En poche</p><p class="fs-4 fw-bold tabular mb-0">{{ cash.pocket|fcfa }}</p></a></div>
+</section>
+{% if cash.over_cap %}<p class="alert alert-danger fw-bold">{% icon "triangle-alert" %} Plafond d'espèces dépassé : déposez au moins {{ cash.excess|fcfa }} à la caisse avant la prochaine course.</p>{% endif %}
+
+<section class="mb-3" aria-labelledby="r-ready">
+  <h2 id="r-ready" class="h5">{% icon "package" %} À récupérer au comptoir <span class="badge text-bg-primary">{{ groups.ready|length }}</span></h2>
+  {% if groups.ready %}
+  <div class="list-group mb-2">{% for o in groups.ready %}{% include "delivery/partials/run_card.html" %}{% endfor %}</div>
+  {% if departable %}
+  <form method="post" action="{% url 'delivery:depart_all' %}">{% csrf_token %}
+    <button class="btn btn-cta btn-xl w-100">{% icon "bike" %}{% if departable|length > 1 %}Je pars avec les {{ departable|length }}{% else %}Je pars{% endif %}</button>
+  </form>
+  <p class="small text-body-secondary text-center mt-1">Un appui = « Partie », heure enregistrée.</p>
+  {% endif %}
+  {% else %}<p class="text-body-secondary">Rien à récupérer pour le moment.</p>{% endif %}
+</section>
+
+{% if groups.out %}
+<section class="mb-3" aria-labelledby="r-out">
+  <h2 id="r-out" class="h5">{% icon "navigation" %} En livraison</h2>
+  <div class="list-group">{% for o in groups.out %}{% include "delivery/partials/run_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if groups.failed %}
+<section class="mb-3" aria-labelledby="r-fail">
+  <h2 id="r-fail" class="h5 text-danger">{% icon "circle-x" %} Échecs : à rapporter au restaurant</h2>
+  <div class="list-group">{% for o in groups.failed %}{% include "delivery/partials/run_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if groups.soon %}
+<section class="mb-3" aria-labelledby="r-soon">
+  <h2 id="r-soon" class="h5">{% icon "chef-hat" %} Bientôt prêtes</h2>
+  <div class="list-group">{% for o in groups.soon %}{% include "delivery/partials/run_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if groups.done %}
+<details class="mb-3">
+  <summary class="h6 py-2">{% icon "circle-check" %} Terminées aujourd'hui ({{ groups.done|length }})</summary>
+  <div class="list-group">{% for o in groups.done %}{% include "delivery/partials/run_card.html" %}{% endfor %}</div>
+</details>
+{% endif %}

@@ -12,6 +12,7 @@
 - 2026-11-30 · **Architecture Django standard** (demande de l'utilisateur) : `manage.py`, `config/`, `apps/`, `templates/` et `static/` à la racine (pas de `src/`). Chaque app contient models, views, urls, forms, `templates/<app>/`, serializers, api_views, api_urls, services, admin, migrations et tests. **Pas de Node ni de build front** : `static/css/bootstrap.min.css` (Bootstrap 5.3.9 non modifié) et `static/css/theme.css` (généré en Python par `scripts/build_theme.py`). Pas de `selectors.py` : les lectures vont dans les managers et QuerySets de `models.py`.
 - 2026-11-30 · **Front en Bootstrap 5 et non en Tailwind** (décision de l'utilisateur) : templates Django (MVT) + Bootstrap 5.3 personnalisé par `theme.css` + HTMX pour les mises à jour partielles et le temps réel. **Pas d'Alpine ni de SPA.** Le JS se limite aux bibliothèques servies en local (bootstrap.bundle, htmx) et à de petits scripts par écran si besoin (son « Prête », brouillon hors ligne T-24).
 - Classes propres à l'application : `.btn-cta` (orange, action principale), `.btn-xl` (88 px en cuisine), `.badge-ch-<canal>`, `.badge-st-<statut>` (+ `-soft`), `.icon` (sprite Lucide `static/icons/sprite.svg`), thème cuisine sombre via `data-bs-theme="dark"`.
+- Démo du 11/12 : lancer `make reset-db` avant (les justificatifs créés avant la phase 5 ont un contenu incomplet, figé par le trigger).
 - `accounts.User` (AbstractUser) existe dès la phase 0 pour que AUTH_USER_MODEL soit en place avant la première migration.
 - Versions de l'outillage : mypy 1.19.1 et djangorestframework-stubs 3.16.9 (contraintes de compatibilité de django-stubs 5.2.9).
 - Ambiguïtés : `docs/QUESTIONS.md` (Q-xx). Dans le code, `# HYPOTHESE Q-xx`.
@@ -92,6 +93,17 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 - Saisie : `static/js/order-entry.js` (panier, brouillon localStorage, chrono, aperçu serveur avec numéro de séquence, envoi avec réessai). Écrans : `/operateur/` (suivi), `/operateur/nouvelle/`, `/operateur/commandes/<id>/`, `/cuisine/`. API : `/api/v1/orders/` (+ `preview/`, `<id>/transition/`).
 - Tests : fixture `shop` (conftest) ; tests WebSocket avec pytest-asyncio ; parcours navigateur e2e manuel (scratchpad) validé : brouillon, coupure réseau, cuisine < 3 s, « Prête » < 3 s, doublon Glovo.
 
+## Livraison, paiement, reçus (phase 5)
+- **Livraison** (`delivery.services`) : `assign()` (mode interne/Yango/plateforme, livreur, coût Yango ; modifiable jusqu'au départ), `courier_choices()` (suggestion EF-22), `complete_delivery()` (encaissement puis « Livrée »), `runs_for()`. Tentatives créées par `on_transition()`, appelé par `transitions.apply()` (départ, nouvelle tentative, livrée, échec).
+- **Garde-fous du départ** (`transitions`) : mode renseigné, paiement conforme à RG-07 (`payments.services.departure_payment_refusal`), plafond en poche du livreur (`delivery.services.departure_refusal`). Un livreur n'agit que sur ses courses.
+- **Paiements** (`payments.services`) : `record_payment()` (référence normalisée et unique, espèces : plafond par commande + monnaie rendue, espèces d'un livreur → sa caisse, audit PAYMENT, justificatif), `waive_payment()` (motif PAYMENT_WAIVER), `cash_refusal()`.
+- **Caisse livreur** : `open_cash_session`, `cash_position` (encaissé / déposé / en poche), `record_deposit` (droit `cash.deposit`, GER+OPE), `close_cash_session` (livreur), `validate_cash_session` (gérant, décision si écart). Une seule caisse OUVERTE par livreur ; une caisse À_VALIDER n'empêche pas le service.
+- **Justificatifs** (`receipts.services`) : `ensure_receipt()` (idempotent, compteur annuel verrouillé, contenu figé par `build_content()`), `record_fiscal()`, `whatsapp_url()` (message type `recu`), `render_pdf()` (WeasyPrint, 80 mm). `Receipt.objects.pending_fiscal()` = « reçus à émettre ».
+- **Écrans** : `/livreur/` (courses, course, échec, caisse ; temps réel groupe `couriers`, `/ws/live/livreur/`), détail commande (cartes Paiement, Livraison, Justificatif), `/paiements/commandes/<id>/`, `/caisses/` (opérateur : dépôts ; gérant : validation), `/recus/`, lien public `/r/<jeton>/` (+ `pdf/`, 410 si expiré). Script : `static/js/payment.js` (référence / monnaie à rendre).
+- **API** : `/api/v1/delivery/orders/<id>/assign/`, `/api/v1/delivery/runs/`, `/api/v1/payments/orders/<id>/`, `/api/v1/receipts/pending/`, `/api/v1/receipts/<id>/fiscal/`.
+- **PDF en local (macOS)** : WeasyPrint a besoin de Pango (Homebrew) ; `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/pytest` (sinon le test PDF est ignoré ; il passe dans Docker).
+- Tests : fixtures `courier`, `kitchen_user`, `ready_order(quantity=, assign=)` dans `conftest.py`.
+
 ## Règles métier critiques (testées)
 - Rôles : GERANT, OPERATEUR, CUISINE, LIVREUR ; matrice centralisée dans `accounts/permissions.py`, appliquée aux vues HTML et à l'API.
 - Canaux : TELEPHONE, WHATSAPP, YANGO_FOOD, GLOVO, COMPTOIR, en données paramétrables (RG-01). Prix par canal (RG-04, EF-15).
@@ -111,8 +123,8 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 | 1 Modèle de données | T-03 | 26/11 | ✅ validée le 01/12 |
 | 2 Accès et administration | T-04 à T-08 | 28/11 | ✅ validée le 01/12 |
 | 3 Catalogue et clients | T-09 à T-11, T-13 à T-15 | 02/12 | ✅ validée le 01/12 |
-| 4 Commande et cuisine | T-16 à T-24, T-26 à T-31 | 08/12 | ✅ livrée le 01/12 (en attente de validation) |
-| 5 Livraison, paiement, reçus | T-32 à T-39, T-43 à T-45 | 10/12 | — |
+| 4 Commande et cuisine | T-16 à T-24, T-26 à T-31 | 08/12 | ✅ validée le 01/12 |
+| 5 Livraison, paiement, reçus | T-32 à T-39, T-43 à T-45 | 10/12 | ✅ validée le 01/12 |
 | 6 Pilotage et continuité | T-48, T-49, T-60, T-61 | 14/12 | — |
 | 7 Durcissement et MEP | T-66, T-67, T-70, T-72 | 18/12 | — |
 

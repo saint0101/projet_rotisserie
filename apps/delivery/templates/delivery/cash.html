@@ -1,0 +1,54 @@
+{% extends "layouts/poste.html" %}
+{% load ui %}
+{% block title %}Ma caisse{% endblock %}
+{% block page_title %}Ma caisse{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width: 36rem">
+  {% include "delivery/partials/courier_nav.html" %}
+  <section class="card card-body mb-3" aria-labelledby="poche-t">
+    <h1 id="poche-t" class="h6 text-body-secondary mb-1">Espèces en poche</h1>
+    <p class="display-5 font-display fw-bold tabular mb-2{% if cash.over_cap %} text-danger{% endif %}">{{ cash.pocket|fcfa }}</p>
+    <div class="progress mb-1" role="progressbar" aria-label="Part du plafond" aria-valuenow="{{ cash.percent }}" aria-valuemin="0" aria-valuemax="100" style="height: .75rem">
+      <div class="progress-bar {% if cash.over_cap %}bg-danger{% elif cash.near_cap %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ cash.percent }}%"></div>
+    </div>
+    <p class="small text-body-secondary mb-0">Plafond {{ cash.cap|fcfa }}</p>
+    {% if cash.over_cap %}<p class="alert alert-danger fw-bold mt-2 mb-0">Plafond dépassé : déposez au moins {{ cash.excess|fcfa }} à la caisse avant la prochaine course.</p>
+    {% elif cash.near_cap %}<p class="alert alert-warning fw-bold mt-2 mb-0">Bientôt au plafond : pensez à déposer au retour.</p>{% endif %}
+  </section>
+
+  <dl class="row g-2 text-center mb-3">
+    <div class="col-4"><div class="card card-body py-2"><dt class="small text-body-secondary fw-normal">Encaissées</dt><dd class="fw-bold tabular mb-0">{{ cash.collected|fcfa }}</dd></div></div>
+    <div class="col-4"><div class="card card-body py-2"><dt class="small text-body-secondary fw-normal">Déposées</dt><dd class="fw-bold tabular mb-0">{{ cash.deposited|fcfa }}</dd></div></div>
+    <div class="col-4"><div class="card card-body py-2"><dt class="small text-body-secondary fw-normal">Encore à encaisser</dt><dd class="fw-bold tabular mb-0">{{ to_collect|fcfa }}</dd></div></div>
+  </dl>
+  <p class="small text-body-secondary">Pour déposer, remettez les espèces à l'opératrice : elle confirme la réception sur son poste.</p>
+
+  <section class="card mb-3" aria-labelledby="enc-t">
+    <h2 id="enc-t" class="h5 px-3 pt-3">Encaissements du service</h2>
+    <ul class="list-group list-group-flush">
+      {% for p in payments %}<li class="list-group-item d-flex gap-2"><b class="tabular">#{{ p.order.short_number }}</b><span class="flex-grow-1">{{ p.order.delivery_neighborhood }} · {{ p.received_at|time:"H:i" }}</span><b class="tabular">{{ p.amount|fcfa }}</b></li>{% endfor %}
+      {% for d in deposits %}<li class="list-group-item d-flex gap-2 text-info-emphasis">{% icon "landmark" %}<span class="flex-grow-1">Dépôt à la caisse · {{ d.received_at|time:"H:i" }}</span><b class="tabular">− {{ d.amount|fcfa }}</b></li>{% endfor %}
+      {% if not payments and not deposits %}<li class="list-group-item text-body-secondary">Aucune espèce encaissée sur ce service.</li>{% endif %}
+    </ul>
+  </section>
+
+  {% for s in pending %}
+  <p class="alert alert-info">{% icon "lock" %} Clôture de {{ s.closed_at|time:"H:i" }} en attente de validation : attendues {{ s.expected_amount|fcfa }}, remises {{ s.remitted_amount|fcfa }}.</p>
+  {% endfor %}
+
+  <section class="card card-body" aria-labelledby="fin-t">
+    <h2 id="fin-t" class="h5">Fin de service</h2>
+    {% if out %}
+    <p class="mb-0">Il vous reste {{ out }} course{{ out|pluralize }} en livraison. Terminez vos livraisons avant de clôturer.</p>
+    {% else %}
+    <form method="post" action="{% url 'delivery:close_cash' %}">
+      {% csrf_token %}
+      <label class="form-label fw-bold" for="remis">Espèces remises (comptées avec la caisse)</label>
+      <input id="remis" name="remitted" class="form-control form-control-lg tabular mb-1" inputmode="numeric" required value="{{ cash.pocket }}">
+      <p class="small text-body-secondary">Attendues : {{ cash.pocket|fcfa }}. Le gérant valide la clôture et l'écart éventuel.</p>
+      <button class="btn btn-primary btn-xl w-100">{% icon "lock" %}Clôturer ma caisse</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

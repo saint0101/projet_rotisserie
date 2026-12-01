@@ -1,0 +1,5 @@
+{% load ui %}
+<nav class="nav nav-pills nav-fill gap-2 mb-3" aria-label="Livreur">
+  <a class="nav-link border fw-bold{% if nav_active == 'courses' %} active{% endif %}" href="{% url 'delivery:home' %}">{% icon "bike" %} Mes courses</a>
+  <a class="nav-link border fw-bold{% if nav_active == 'caisse' %} active{% endif %}" href="{% url 'delivery:cash' %}">{% icon "coins" %} Ma caisse</a>
+</nav>
