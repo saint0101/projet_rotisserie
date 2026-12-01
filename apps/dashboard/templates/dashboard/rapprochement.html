@@ -1,0 +1,53 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}Rapprochement{% endblock %}
+{% block page_title %}Rapprochement{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+  <div class="flex-grow-1 min-w-0">
+    <h1 class="h2 d-none d-lg-block mb-0">Rapprochement</h1>
+    <p class="text-body-secondary mb-0">Semaine du <b class="text-body">{{ r.start|date:"d/m" }}</b> au <b class="text-body">{{ r.end|date:"d/m/Y" }}</b>. Recopiez les totaux des relevés Yango, Glovo et de la caisse : l'outil montre ce qui manque.</p>
+  </div>
+  <nav class="btn-group" aria-label="Semaine">
+    <a href="?semaine={{ previous_week.isoformat }}" class="btn btn-outline-secondary">{% icon "arrow-left" %}Semaine précédente</a>
+    {% if next_week %}<a href="?semaine={{ next_week.isoformat }}" class="btn btn-outline-secondary">Semaine suivante{% icon "arrow-right" %}</a>{% endif %}
+  </nav>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-sm-4"><div class="card card-body h-100"><p class="small fw-bold text-body-secondary mb-0">KPI-16</p><p class="fw-bold mb-0">Couverture de saisie</p><p class="fs-2 fw-bold font-display tabular mb-0">{% if r.coverage is not None %}{% widthratio r.coverage 1 100 %} %{% else %}—{% endif %}</p><p class="small text-body-secondary mb-0">commandes saisies ÷ commandes des relevés</p></div></div>
+  <div class="col-sm-4"><div class="card card-body h-100"><p class="fw-bold mb-0">Commandes manquantes</p><p class="fs-2 fw-bold font-display tabular mb-0{% if r.missing %} text-danger{% endif %}">{{ r.missing }}</p><p class="small text-body-secondary mb-0">sur un relevé, absentes de l'outil</p></div></div>
+  <div class="col-sm-4"><div class="card card-body h-100"><p class="fw-bold mb-0">Écart de montant</p><p class="fs-2 fw-bold font-display tabular mb-0{% if r.amount_gap %} text-danger{% endif %}">{{ r.amount_gap|fcfa }}</p><p class="small text-body-secondary mb-0">relevés − outil</p></div></div>
+</div>
+
+<form method="post" class="card card-body">
+  {% csrf_token %}
+  <h2 class="h5">Commandes par source</h2>
+  <p class="small text-body-secondary">Commandes validées de la semaine, annulées exclues. « Comptoir » = ventes sur place ; son relevé est le cahier ou le ticket Z de la caisse.</p>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th scope="col">Source</th><th scope="col" class="text-end">Outil · nb</th><th scope="col" class="text-end">Outil · montant</th><th scope="col">Relevé · nb</th><th scope="col">Relevé · montant (F CFA)</th><th scope="col" class="text-end">Écart</th><th scope="col">État</th></tr></thead>
+      <tbody>
+        {% for row in r.rows %}
+        <tr>
+          <th scope="row">{{ row.channel.label }}</th>
+          <td class="text-end tabular">{{ row.tool_orders }}</td>
+          <td class="text-end tabular">{{ row.tool_amount|fcfa }}</td>
+          <td><input name="orders_{{ row.channel.pk }}" class="form-control tabular" inputmode="numeric" style="max-width:7rem" value="{{ row.declared_orders|default_if_none:'' }}" aria-label="Commandes du relevé {{ row.channel.label }}"></td>
+          <td><input name="amount_{{ row.channel.pk }}" class="form-control tabular" inputmode="numeric" style="max-width:10rem" value="{{ row.declared_amount|default_if_none:'' }}" aria-label="Montant du relevé {{ row.channel.label }}"></td>
+          <td class="text-end tabular">{% if row.missing is not None %}{{ row.missing }} cde · {{ row.amount_gap|fcfa }}{% else %}—{% endif %}</td>
+          <td>{% if row.state == "ok" %}<span class="badge text-bg-success">{% icon "check" %}OK</span>{% elif row.state == "gap" %}<span class="badge text-bg-danger">Écart</span>{% else %}<span class="badge text-bg-light border">À saisir</span>{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="7" class="text-body-secondary">Aucun canal plateforme ou comptoir actif.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <label class="form-label" for="note">Note (facultatif)</label>
+  <input id="note" name="note" class="form-control mb-3" maxlength="500">
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-primary btn-lg">{% icon "check" %}Enregistrer le rapprochement</button>
+    <a href="{% url 'exports:index' %}" class="btn btn-outline-secondary btn-lg">{% icon "file-down" %}Exporter les commandes</a>
+  </div>
+  <p class="small text-body-secondary mt-2 mb-0">Une commande manquante se ressaisit depuis le poste (« Ressaisie », avec l'heure réelle). Le rapprochement des encaissements par moyen de paiement arrive au lot 2 (EF-31).</p>
+</form>
+{% endblock %}

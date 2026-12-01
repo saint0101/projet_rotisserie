@@ -238,3 +238,7 @@ LOGGING: dict[str, Any] = {
         "django.db.backends": {"level": "WARNING"},
     },
 }
+
+# Sauvegardes (T-61, ENF-14) : dossier partagé avec le service « backup » ; vide = non suivi.
+BACKUP_DIR = env("BACKUP_DIR", default="")
+BACKUP_MAX_AGE_HOURS = env.int("BACKUP_MAX_AGE_HOURS", default=2)  # RPO 1 h + marge

@@ -104,6 +104,13 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 - **PDF en local (macOS)** : WeasyPrint a besoin de Pango (Homebrew) ; `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/pytest` (sinon le test PDF est ignoré ; il passe dans Docker).
 - Tests : fixtures `courier`, `kitchen_user`, `ready_order(quantity=, assign=)` dans `conftest.py`.
 
+## Pilotage et continuité (phase 6)
+- **KPI** (`dashboard.services`) : `compute(start, end)` → `Kpis` (KPI-01 à KPI-15, une lecture par table, calcul Python), `journee(day, now)` (aujourd'hui jusqu'à maintenant vs hier à la même heure ; cartes `Card` avec écart et tonalité), `live()` (« En direct »). Période : `period_orders()` (heure de validation, ou heure déclarée d'une ressaisie). Règles : Q-51. Test EF-38 : `dashboard/tests/test_kpis.py` (50 commandes recalculées à la main).
+- **Rapprochement** : `reconciliation(monday)` / `save_statements()` sur `ChannelStatement` (semaine lun.-dim., canaux plateformes + comptoir, KPI-16).
+- **Écrans gérant** : `/gerant/` (En direct, HTMX `live` + 30 s), `/gerant/journee/?jour=`, `/gerant/rapprochement/?semaine=`. Graphiques en HTML/CSS (pas de bibliothèque JS).
+- **Mode papier** (`continuity.services`) : `start_outage` / `end_outage`, `reenter_order()` (crée via `create_order(..., reentered_at=)`, puis si « déjà servi » : `record_payment(enforce_cash_rules=False)` + transition `close_reentered` Validée → Livrée, réservée aux bons ressaisis). Écrans `/ressaisie/` (panne, liste du jour) et `/ressaisie/nouvelle/` (écran de saisie en mode ressaisie, `ReentryInputSerializer`).
+- **Sauvegardes** : `scripts/backup.sh`, `restore.sh`, `restore_test.sh` ; service `backup` (profil compose) ; `make backup`, `make restore-test` ; `BACKUP_DIR` active le contrôle `backup` de `/health/` (`apps/continuity/backups.py`). Procédure : `docs/SAUVEGARDES.md`.
+
 ## Règles métier critiques (testées)
 - Rôles : GERANT, OPERATEUR, CUISINE, LIVREUR ; matrice centralisée dans `accounts/permissions.py`, appliquée aux vues HTML et à l'API.
 - Canaux : TELEPHONE, WHATSAPP, YANGO_FOOD, GLOVO, COMPTOIR, en données paramétrables (RG-01). Prix par canal (RG-04, EF-15).
@@ -125,7 +132,7 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 | 3 Catalogue et clients | T-09 à T-11, T-13 à T-15 | 02/12 | ✅ validée le 01/12 |
 | 4 Commande et cuisine | T-16 à T-24, T-26 à T-31 | 08/12 | ✅ validée le 01/12 |
 | 5 Livraison, paiement, reçus | T-32 à T-39, T-43 à T-45 | 10/12 | ✅ validée le 01/12 |
-| 6 Pilotage et continuité | T-48, T-49, T-60, T-61 | 14/12 | — |
+| 6 Pilotage et continuité | T-48, T-49, T-60, T-61 | 14/12 | ✅ validée le 01/12 |
 | 7 Durcissement et MEP | T-66, T-67, T-70, T-72 | 18/12 | — |
 
 Méthode : une phase à la fois. En fin de phase : tests verts, `make lint` propre, ce fichier mis à jour, puis arrêt pour validation.

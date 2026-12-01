@@ -1,0 +1,44 @@
+{% extends base_template %}
+{% load ui %}
+{% block title %}Ressaisie des bons papier{% endblock %}
+{% block page_title %}Ressaisie des bons papier{% endblock %}
+{% block content %}
+{% if base_template == "layouts/poste.html" %}{% include "orders/partials/operator_nav.html" %}{% endif %}
+<h1 class="h2 d-none d-lg-block">Ressaisie des bons papier</h1>
+
+{% if outage %}
+<section class="alert alert-danger d-flex flex-wrap align-items-center gap-3" aria-label="Panne en cours">
+  <span class="fs-2">{% icon "wifi-off" %}</span>
+  <div class="flex-grow-1"><p class="fw-bold fs-5 mb-0">Panne en cours depuis {{ outage.started_at|time:"H:i" }}{% if outage.cause %} · {{ outage.cause }}{% endif %}</p>
+    <p class="mb-0">Notez chaque commande sur le carnet de bons : numéro, canal, client, articles, total, paiement et <b>l'heure</b>.</p></div>
+  <form method="post" action="{% url 'continuity:end' %}">{% csrf_token %}<button class="btn btn-success btn-lg">{% icon "wifi" %}La panne est terminée</button></form>
+</section>
+{% else %}
+<section class="card card-body mb-3">
+  <p class="mb-2">Pendant une coupure, les commandes sont notées sur le carnet de bons. Au retour, ressaisissez chaque bon avec <b>l'heure écrite dessus</b> : elles comptent dans les indicateurs du jour (EF-57).</p>
+  <ol class="mb-3"><li>Choisir le canal et l'heure réelle</li><li>Client et articles, comme d'habitude</li><li>Valider : la commande porte la mention « ressaisie »</li></ol>
+  <div class="d-flex flex-wrap gap-2 align-items-end">
+    <a href="{% url 'continuity:entry' %}" class="btn btn-cta btn-lg">{% icon "file-text" %}Ressaisir un bon</a>
+    <form method="post" action="{% url 'continuity:start' %}" class="d-flex flex-wrap gap-2 align-items-end ms-auto">
+      {% csrf_token %}
+      <div><label class="form-label small mb-0" for="cause">Cause</label><input id="cause" name="cause" class="form-control" placeholder="Internet, électricité…" maxlength="120"></div>
+      <button class="btn btn-outline-danger btn-lg">{% icon "wifi-off" %}Déclarer une panne</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="rs-t">
+  <h2 id="rs-t" class="h5 px-3 pt-3">Bons ressaisis aujourd'hui</h2>
+  <div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead><tr><th scope="col">N°</th><th scope="col">Canal</th><th scope="col">Client</th><th scope="col">Heure réelle</th><th scope="col">Ressaisie à</th><th scope="col">Statut</th><th scope="col" class="text-end">Total</th></tr></thead>
+    <tbody>{% for o in orders %}<tr>
+      <td><a href="{% url 'orders:detail' o.pk %}" class="fw-bold tabular">#{{ o.short_number }}</a></td>
+      <td>{{ o.channel.label }}</td><td>{{ o.customer_name|default:"—" }}</td>
+      <td class="tabular fw-bold">{{ o.declared_at|time:"H:i" }}</td><td class="tabular text-body-secondary">{{ o.validated_at|time:"H:i" }}</td>
+      <td><span class="badge badge-st-{{ o.status|lower }}">{{ o.get_status_display }}</span></td>
+      <td class="text-end tabular">{{ o.total|fcfa }}</td>
+    </tr>{% empty %}<tr><td colspan="7" class="text-body-secondary">Aucun bon ressaisi aujourd'hui.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

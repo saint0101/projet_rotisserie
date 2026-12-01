@@ -6,4 +6,5 @@
   <a class="nav-link border text-nowrap{% if nav_active == 'caisses' %} active{% endif %}" href="{% url 'cash:board' %}">{% icon "coins" %} Caisses livreurs</a>
   <a class="nav-link border text-nowrap{% if nav_active == 'clients' %} active{% endif %}" href="{% url 'customers:list' %}">{% icon "users" %} Clients</a>
   <a class="nav-link border text-nowrap" href="{% url 'catalog:sold_out' %}">{% icon "ban" %} Épuisés</a>
+  <a class="nav-link border text-nowrap{% if nav_active == 'ressaisie' %} active{% endif %}" href="{% url 'continuity:index' %}">{% icon "file-text" %} Ressaisie</a>
 </nav>

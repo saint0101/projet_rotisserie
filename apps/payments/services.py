@@ -89,10 +89,12 @@ def record_payment(
     reference: str = "",
     cash_received: int | None = None,
     request: Any = None,
+    enforce_cash_rules: bool = True,
 ) -> Payment:
     """Confirme l'encaissement complet d'une commande (EF-27, EF-28).
 
     Le livreur (rôle LIVREUR) encaisse à la porte ; l'opérateur et le gérant confirment au poste.
+    `enforce_cash_rules=False` : bon papier ressaisi (EF-57), les espèces sont déjà en caisse.
     """
     from apps.delivery import services as delivery_services
     from apps.receipts.services import ensure_receipt
@@ -130,7 +132,7 @@ def record_payment(
 
         note = ""
         if method == PaymentMethod.ESPECES:
-            if (refusal := cash_refusal(order)) is not None:
+            if enforce_cash_rules and (refusal := cash_refusal(order)) is not None:
                 raise PaymentError(refusal)
             if cash_received is not None:
                 if cash_received < order.total:

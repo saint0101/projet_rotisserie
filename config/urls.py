@@ -22,6 +22,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("livreur/", include("apps.delivery.urls")),
     path("caisses/", include("apps.delivery.cash_urls")),
     path("paiements/", include("apps.payments.urls")),
+    path("ressaisie/", include("apps.continuity.urls")),
     path("recus/", include("apps.receipts.urls")),
     path("r/", include("apps.receipts.public_urls")),  # lien du justificatif envoyé au client
     path("gerant/", include("apps.dashboard.urls")),

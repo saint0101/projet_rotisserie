@@ -81,6 +81,31 @@ services:
       timeout: 3s
       retries: 10
 
+  # Sauvegardes (T-61) : dump horaire + test de restauration mensuel. En dev, à la demande :
+  # make backup / make restore-test (profil « backup », non démarré par make up).
+  backup:
+    image: postgres:16-alpine
+    profiles: ["backup"]
+    environment:
+      PGHOST: db
+      PGUSER: rotisserie
+      PGPASSWORD: rotisserie
+      PGDATABASE: rotisserie
+      BACKUP_DIR: /backups
+      MEDIA_DIR: /media
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./media:/media:ro
+      - backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        printf '5 * * * * /scripts/backup.sh >> /backups/backup.log 2>&1\n30 4 1 * * /scripts/restore_test.sh >> /backups/backup.log 2>&1\n' > /etc/crontabs/root
+        exec crond -f -l 8
+    depends_on:
+      db:
+        condition: service_healthy
+
   mailpit:
     image: axllent/mailpit:latest
     ports:
@@ -89,3 +114,4 @@ services:
 
 volumes:
   pgdata:
+  backups:

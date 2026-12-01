@@ -1,0 +1,58 @@
+{% load ui %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3"><div class="card card-body h-100"><p class="small text-body-secondary mb-1">CA du jour (livrées)</p><p class="fs-3 fw-bold font-display tabular mb-0">{{ revenue|fcfa }}</p></div></div>
+  <div class="col-6 col-xl-3"><div class="card card-body h-100"><p class="small text-body-secondary mb-1">En cours</p><p class="fs-3 fw-bold font-display tabular mb-0">{{ in_progress }}</p><p class="small text-body-secondary mb-0">de la saisie à la livraison</p></div></div>
+  <div class="col-6 col-xl-3"><div class="card card-body h-100{% if late %} border-danger{% endif %}"><p class="small text-body-secondary mb-1">En retard en cuisine</p><p class="fs-3 fw-bold font-display tabular mb-0{% if late %} text-danger{% endif %}">{{ late|length }}</p><p class="small text-body-secondary mb-0">au-delà de {{ alert_minutes }} min</p></div></div>
+  <div class="col-6 col-xl-3"><div class="card card-body h-100"><p class="small text-body-secondary mb-1">Livreurs disponibles</p><p class="fs-3 fw-bold font-display tabular mb-0">{{ available_couriers }} / {{ couriers|length }}</p></div></div>
+</div>
+
+{% if pending_closings %}<p class="alert alert-warning">{% icon "lock" %} {{ pending_closings }} clôture{{ pending_closings|pluralize }} de caisse à valider. <a href="{% url 'cash:board' %}" class="alert-link">Caisses livreurs</a></p>{% endif %}
+{% if backup.configured and not backup.is_fresh %}<p class="alert alert-danger">{% icon "triangle-alert" %} Dernière sauvegarde {% if backup.last_success %}le {{ backup.last_success|date:"d/m H:i" }}{% else %}introuvable{% endif %} : prévenez le prestataire (ENF-14).</p>{% endif %}
+
+<div class="row g-3">
+  <section class="col-lg-6" aria-labelledby="st-t"><div class="card card-body h-100">
+    <h2 id="st-t" class="h5">Commandes par statut</h2>
+    <ul class="list-group list-group-flush">
+      {% for code, label, n in statuses %}<li class="list-group-item d-flex align-items-center gap-2 px-0"><span class="badge badge-st-{{ code|lower }}">{{ label }}</span><b class="ms-auto tabular fs-5">{{ n }}</b></li>{% endfor %}
+    </ul>
+  </div></section>
+
+  <section class="col-lg-6" aria-labelledby="rt-t"><div class="card card-body h-100">
+    <h2 id="rt-t" class="h5">Retards en cuisine</h2>
+    {% if late %}
+    <ul class="list-group list-group-flush">{% for o in late %}<li class="list-group-item d-flex gap-2 px-0"><a href="{% url 'orders:detail' o.pk %}" class="fw-bold tabular">#{{ o.short_number }}</a><span>{{ o.channel.label }} · {{ o.get_status_display }}</span><b class="ms-auto text-danger tabular">{{ o.waiting }} min</b></li>{% endfor %}</ul>
+    {% else %}<p class="text-body-secondary mb-0">{% icon "circle-check" %} Aucun retard en cuisine.</p>{% endif %}
+  </div></section>
+
+  <section class="col-lg-6" aria-labelledby="lv-t"><div class="card card-body h-100">
+    <h2 id="lv-t" class="h5">Livreurs</h2>
+    <ul class="list-group list-group-flush">
+      {% for c in couriers %}<li class="list-group-item d-flex align-items-center gap-2 px-0">
+        <b>{{ c.user.get_full_name|default:c.user.username }}</b>
+        <span class="small text-body-secondary">{% if c.runs %}{{ c.runs }} course{{ c.runs|pluralize }}{% elif c.available %}disponible{% else %}en pause{% endif %}</span>
+        <span class="ms-auto tabular{% if c.over_cap %} text-danger fw-bold{% endif %}" title="Espèces en poche">{{ c.pocket|fcfa }}</span>
+      </li>{% empty %}<li class="list-group-item px-0 text-body-secondary">Aucun livreur actif.</li>{% endfor %}
+    </ul>
+  </div></section>
+
+  <section class="col-lg-6" aria-labelledby="ch-t"><div class="card card-body h-100">
+    <h2 id="ch-t" class="h5">Commandes du jour par canal</h2>
+    <p class="small text-body-secondary">Toutes les commandes validées, hors annulées.</p>
+    <ul class="list-group list-group-flush">{% for row in by_channel %}<li class="list-group-item d-flex px-0"><span>{{ row.channel__label }}</span><b class="ms-auto tabular">{{ row.n }}</b></li>{% empty %}<li class="list-group-item px-0 text-body-secondary">Pas encore de commande.</li>{% endfor %}</ul>
+  </div></section>
+
+  <section class="col-lg-6" aria-labelledby="ep-t"><div class="card card-body h-100">
+    <h2 id="ep-t" class="h5">Produits épuisés</h2>
+    {% if sold_out %}<p class="mb-0">{% for p in sold_out %}<span class="badge text-bg-light border me-1 mb-1">{{ p.name }}</span>{% endfor %}</p>{% else %}<p class="text-body-secondary mb-0">Tout est disponible.</p>{% endif %}
+    <a href="{% url 'catalog:sold_out' %}" class="small mt-2">Gérer les épuisés</a>
+  </div></section>
+
+  <section class="col-lg-6" aria-labelledby="bk-t"><div class="card card-body h-100">
+    <h2 id="bk-t" class="h5">Sauvegardes</h2>
+    {% if backup.configured %}
+    <p class="mb-1">{% if backup.is_fresh %}{% icon "shield-check" %} À jour{% else %}{% icon "triangle-alert" %} En retard{% endif %} · dernière le {{ backup.last_success|date:"d/m/Y H:i"|default:"—" }}</p>
+    {% if backup.last_restore_test %}<p class="small text-body-secondary mb-0">Dernier test de restauration : {{ backup.last_restore_test }}</p>{% endif %}
+    {% else %}<p class="text-body-secondary mb-0">Suivi non configuré sur cet environnement.</p>{% endif %}
+  </div></section>
+</div>
+<p class="small text-body-secondary mt-3 mb-0">Mis à jour à {{ now|time:"H:i:s" }}.</p>

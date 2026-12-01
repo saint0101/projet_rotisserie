@@ -354,7 +354,7 @@
           break;
         }
         clearDraft();
-        if (editing) { location.href = data.url; return; }
+        if (editing || data.redirect) { location.href = data.redirect || data.url; return; }
         recapModal.hide();
         const channel = state.channel;
         state = { ...blank(), channel };

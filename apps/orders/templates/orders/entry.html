@@ -1,7 +1,7 @@
 {% extends base_template %}
 {% load static ui %}
-{% block title %}{% if order %}Modifier #{{ order.short_number }}{% else %}Nouvelle commande{% endif %}{% endblock %}
-{% block page_title %}{% if order %}Modifier la commande #{{ order.short_number }}{% else %}Nouvelle commande{% endif %}{% endblock %}
+{% block title %}{% if reentry %}Ressaisie d'un bon{% elif order %}Modifier #{{ order.short_number }}{% else %}Nouvelle commande{% endif %}{% endblock %}
+{% block page_title %}{% if reentry %}Ressaisie d'un bon papier{% elif order %}Modifier la commande #{{ order.short_number }}{% else %}Nouvelle commande{% endif %}{% endblock %}
 {% block body_attrs %}data-live="operateur" data-sound="{% static 'sounds/prete.wav' %}"{% endblock %}
 {% block head %}<script defer src="{% static 'js/live.js' %}"></script><script defer src="{% static 'js/order-entry.js' %}"></script>{% endblock %}
 {% block content %}
@@ -9,7 +9,7 @@
 {{ initial_state|json_script:"initial-state" }}
 <form id="entry-form" class="entry" novalidate autocomplete="off"
       data-preview-url="{% url 'orders:preview' %}"
-      data-submit-url="{% if order %}{% url 'orders:submit_update' order.pk %}{% else %}{% url 'orders:submit' %}{% endif %}"
+      data-submit-url="{% if submit_url %}{{ submit_url }}{% elif order %}{% url 'orders:submit_update' order.pk %}{% else %}{% url 'orders:submit' %}{% endif %}"
       data-grid-url="{% url 'orders:grid' %}" data-draft-key="{{ draft_key }}{% if order %}-{{ order.pk }}{% endif %}"
       onsubmit="return false">
   {% csrf_token %}
@@ -27,6 +27,25 @@
     </div>
     {% if not order %}<div id="timer" class="entry-timer tabular" role="timer" aria-label="Durée de saisie">0:00</div>{% endif %}
   </section>
+
+  {% if reentry %}
+  {# --------------------------------------------- Ressaisie d'un bon papier (EF-57) #}
+  <section class="card card-body border-warning mb-3" aria-labelledby="bon-t">
+    <h2 id="bon-t" class="h5">{% icon "file-text" %} Ressaisie d'un bon papier{% if outage %} · panne du {{ outage.started_at|date:"d/m H:i" }}{% endif %}</h2>
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-4 col-lg-3"><label class="form-label fw-bold" for="declared_time">Heure écrite sur le bon *</label>
+        <input id="declared_time" type="time" class="form-control form-control-lg tabular" data-field="declared_time" required></div>
+      <div class="col-sm-8 col-lg-5"><span class="form-label fw-bold d-block">Le bon a-t-il déjà été servi ?</span>
+        <div class="btn-group w-100" role="radiogroup" aria-label="Bon déjà servi">
+          <input type="radio" class="btn-check" name="served" id="sv-1" value="1" data-field="served"><label class="btn btn-outline-secondary" for="sv-1">Oui : livré ou remis, payé</label>
+          <input type="radio" class="btn-check" name="served" id="sv-0" value="0" data-field="served"><label class="btn btn-outline-secondary" for="sv-0">Non : à préparer</label>
+        </div></div>
+      <div class="col-lg-4"><label class="form-label fw-bold" for="payment_reference">Référence du paiement mobile</label>
+        <input id="payment_reference" class="form-control text-uppercase tabular" data-field="payment_reference" maxlength="60" autocomplete="off"></div>
+    </div>
+    <p class="small text-body-secondary mt-2 mb-0">La commande portera la mention « ressaisie » et comptera dans les indicateurs à l'heure du bon. Un bon servi est encaissé avec le paiement prévu ci-dessous, puis clos.</p>
+  </section>
+  {% endif %}
 
   <div class="row g-3">
     {# ---------------------------------------------------------------- 2. Client #}

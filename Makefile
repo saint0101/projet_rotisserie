@@ -4,6 +4,7 @@ COMPOSE := docker compose
 MANAGE  := uv run manage.py
 .PHONY: help install up down logs ps build migrate makemigrations shell superuser \
         test cov lint fmt ci theme deps-up check-deploy seed reset-db \
+        backup restore-test \
         maquette maquette-build maquette-tokens
 
 help: ## Liste des commandes
@@ -49,6 +50,12 @@ superuser: ## Crée un super-utilisateur
 
 seed: ## Charge les données de démo (maquette) : catalogue, clients, utilisateurs, commandes du jour
 	$(COMPOSE) exec web python manage.py seed_demo
+
+backup: ## Sauvegarde immédiate de la base (service backup, volume « backups »)
+	$(COMPOSE) --profile backup run --rm --entrypoint /scripts/backup.sh backup
+
+restore-test: ## Restaure la dernière sauvegarde dans une base temporaire, puis la supprime
+	$(COMPOSE) --profile backup run --rm --entrypoint /scripts/restore_test.sh backup
 
 reset-db: ## ⚠ Vide la base de DEV puis la recrée et la remplit (migrate + seed_demo)
 	$(COMPOSE) exec db psql -U rotisserie -d rotisserie -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"

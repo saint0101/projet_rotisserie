@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q as models_q
 from django.utils import timezone
 
 from apps.accounts.models import Role
@@ -214,8 +215,13 @@ def _customer(data: dict[str, Any]) -> Customer | None:
     return customer
 
 
-def preview(actor: Any, data: dict[str, Any], *, exclude_order: int | None = None) -> Preview:
-    """Tout le calcul, sans rien enregistrer : sert à l'écran (récapitulatif) et à create_order."""
+def preview(
+    actor: Any, data: dict[str, Any], *, exclude_order: int | None = None, reentry: bool = False
+) -> Preview:
+    """Tout le calcul, sans rien enregistrer : sert à l'écran (récapitulatif) et à create_order.
+
+    `reentry` : bon papier ressaisi (EF-57) ; le paiement a déjà eu lieu, RG-07 ne s'applique pas.
+    """
     settings_ = BusinessSettings.load()
     channel = Channel.objects.filter(code=data.get("channel"), is_active=True).first()
     if channel is None:
@@ -265,7 +271,7 @@ def preview(actor: Any, data: dict[str, Any], *, exclude_order: int | None = Non
     if delivery.zone and delivery.zone.is_out_of_zone:
         warnings.append("Adresse hors zone : livraison sur devis ou par coursier Yango (RG-02).")
     method = data.get("payment_method") or ""
-    if method == PaymentMethod.ESPECES and not channel.is_platform:
+    if method == PaymentMethod.ESPECES and not channel.is_platform and not reentry:
         if totals.total > settings_.cash_cap_per_order:
             raise OrderInputError(
                 f"Au-delà de {settings_.cash_cap_per_order} F CFA, le paiement mobile est exigé (RG-07).",
@@ -308,6 +314,7 @@ def next_daily_number(day: dt.date) -> int:
 
 
 def _platform_time(data: dict[str, Any], channel: Channel, now: dt.datetime) -> dt.datetime | None:
+    """Heure plateforme du jour de `now` (heure de validation, ou heure déclarée d'un bon ressaisi)."""
     if not channel.is_platform:
         return None
     value: dt.time | None = data.get("platform_time")
@@ -337,25 +344,34 @@ def _approve_discount(actor: Any, pv: Preview, data: dict[str, Any]) -> Any:
 
 
 def create_order(
-    actor: Any, data: dict[str, Any], *, workstation: Any = None, request: Any = None
+    actor: Any,
+    data: dict[str, Any],
+    *,
+    workstation: Any = None,
+    request: Any = None,
+    reentered_at: dt.datetime | None = None,
 ) -> tuple[Order, bool]:
     """Enregistre et valide la commande. Renvoie (commande, créée ?).
 
     Idempotent (T-24) : un même `client_uuid` renvoyé après une coupure rend la commande déjà
     créée au lieu d'en créer une seconde.
+    `reentered_at` : bon papier ressaisi après une panne (EF-57) ; la commande porte la mention
+    « ressaisie », l'heure déclarée et la panne, et compte dans les KPI à cette heure-là.
     """
     client_uuid = data.get("client_uuid")
     if client_uuid and (existing := Order.objects.filter(client_uuid=client_uuid).first()):
         return existing, False
-    pv = preview(actor, data)
+    pv = preview(actor, data, reentry=reentered_at is not None)
     now = timezone.now()
-    platform_time = _platform_time(data, pv.channel, now)
+    platform_time = _platform_time(data, pv.channel, reentered_at or now)
+    if reentered_at is not None and not role_allows(actor, "orders.reenter"):
+        raise OrderInputError("Votre rôle ne permet pas de ressaisir des bons papier.")
     approved_by = _approve_discount(actor, pv, data)
     entry_seconds = max(0, min(int(data.get("entry_seconds") or 0), 3600))
     customer = pv.customer
     try:
         with transaction.atomic():
-            day = service_date(now)
+            day = service_date(reentered_at or now)
             order = Order.objects.create(
                 client_uuid=client_uuid,
                 service_date=day,
@@ -396,6 +412,9 @@ def create_order(
                 workstation=workstation,
                 opened_at=now - dt.timedelta(seconds=entry_seconds),
                 validated_at=now,
+                is_reentered=reentered_at is not None,
+                declared_at=reentered_at,
+                outage=_outage_at(reentered_at) if reentered_at else None,
             )
             _save_lines(order, pv.lines)
             OrderStatusEvent.objects.bulk_create(
@@ -452,6 +471,7 @@ def create_order(
                 number=order.short_number,
                 status=order.status,
                 channel=pv.channel.label,
+                reentered=reentered_at is not None,
             )
     except IntegrityError as exc:
         if "uniq_order_platform_reference" in str(exc):
@@ -463,6 +483,18 @@ def create_order(
             return existing, False  # double envoi simultané
         raise
     return order, True
+
+
+def _outage_at(moment: dt.datetime) -> Any:
+    """Panne déclarée qui couvre l'heure du bon, sinon la dernière panne du jour (ou aucune)."""
+    from apps.continuity.models import Outage
+
+    covering = (
+        Outage.objects.filter(started_at__lte=moment)
+        .filter(models_q(ended_at__isnull=True) | models_q(ended_at__gte=moment))
+        .first()
+    )
+    return covering or Outage.objects.filter(started_at__date=moment.date()).first()
 
 
 def _save_lines(order: Order, lines: list[BuiltLine]) -> None:

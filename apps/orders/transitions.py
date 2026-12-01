@@ -8,6 +8,7 @@ tentatives de livraison et justificatif (phase 5), diffusion temps réel après 
     Brouillon → Validée → En préparation → Prête → En livraison → Livrée
                   └──────────────(boisson)──↗   │         ├→ Échec → En livraison (nouvelle tentative)
                                              └→ Livrée (retrait, coursier plateforme)
+    Bon papier ressaisi déjà servi (EF-57) : Validée → Livrée, heures d'étape inconnues.
     Annulée : avant préparation (opérateur, motif) ; après (gérant, ou opérateur + code du gérant).
 """
 
@@ -153,6 +154,15 @@ TRANSITIONS: tuple[Transition, ...] = (
         guards=(_payment_settled,),
     ),
     Transition(
+        "close_reentered",
+        "Bon déjà servi",
+        frozenset({S.VALIDEE}),
+        S.LIVREE,
+        "orders.reenter",
+        "delivered_at",
+        guards=(_payment_settled,),
+    ),
+    Transition(
         "fail",
         "Échec",
         frozenset({S.EN_LIVRAISON}),
@@ -189,8 +199,20 @@ TRANSITIONS: tuple[Transition, ...] = (
 )
 
 
-def find(source: str, target: str) -> Transition | None:
-    return next((t for t in TRANSITIONS if source in t.sources and t.target == target), None)
+def _applies(t: Transition, order: Order | None) -> bool:
+    """« Bon déjà servi » n'existe que pour un bon papier ressaisi (EF-57)."""
+    return t.name != "close_reentered" or (order is not None and order.is_reentered)
+
+
+def find(source: str, target: str, order: Order | None = None) -> Transition | None:
+    return next(
+        (
+            t
+            for t in TRANSITIONS
+            if source in t.sources and t.target == target and _applies(t, order)
+        ),
+        None,
+    )
 
 
 def available(order: Order, user: Any) -> list[Transition]:
@@ -198,7 +220,9 @@ def available(order: Order, user: Any) -> list[Transition]:
     return [
         t
         for t in TRANSITIONS
-        if order.status in t.sources and (role_allows(user, t.permission) or _code_allowed(user, t))
+        if order.status in t.sources
+        and _applies(t, order)
+        and (role_allows(user, t.permission) or _code_allowed(user, t))
     ]
 
 
@@ -225,7 +249,7 @@ def apply(
     """
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order_id)
-        transition = find(order.status, target)
+        transition = find(order.status, target, order)
         if transition is None:
             raise TransitionError(
                 f"Impossible de passer la commande #{order.short_number} de « {order.get_status_display()} » "

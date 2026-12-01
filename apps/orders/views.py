@@ -155,7 +155,12 @@ def preview(request: HttpRequest) -> HttpResponse:
             data = serializer.validated_data
             if exclude:
                 data = {**data, "channel": get_object_or_404(Order, pk=exclude).channel.code}
-            context["pv"] = services.preview(request.user, data, exclude_order=exclude)
+            context["pv"] = services.preview(
+                request.user,
+                data,
+                exclude_order=exclude,
+                reentry="declared_time" in body,  # écran de ressaisie (EF-57)
+            )
             context["payment_label"] = (
                 PaymentMethod(data["payment_method"]).label if data.get("payment_method") else ""
             )

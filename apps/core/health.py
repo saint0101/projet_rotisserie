@@ -1,4 +1,7 @@
-"""Vérification des dépendances (base de données, Redis) pour /health/."""
+"""Vérification des dépendances (base de données, Redis, fraîcheur des sauvegardes) pour /health/.
+
+La sonde est surveillée de l'extérieur (UptimeRobot, toutes les minutes) : une erreur alerte le
+gérant et le prestataire en 5 min ou moins (ENF-05)."""
 
 from typing import Literal
 
@@ -30,5 +33,14 @@ def check_redis() -> CheckStatus:
     return "ok"
 
 
+def check_backup() -> CheckStatus:
+    from apps.continuity.backups import status
+
+    return "ok" if status().is_fresh else "error"
+
+
 def health_report() -> dict[str, CheckStatus]:
-    return {"database": check_database(), "redis": check_redis()}
+    report = {"database": check_database(), "redis": check_redis()}
+    if settings.BACKUP_DIR:  # suivi seulement là où le service de sauvegarde tourne
+        report["backup"] = check_backup()
+    return report

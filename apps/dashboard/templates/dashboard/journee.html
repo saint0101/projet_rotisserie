@@ -1,0 +1,98 @@
+{% extends "layouts/gerant.html" %}
+{% load ui %}
+{% block title %}Journée{% endblock %}
+{% block page_title %}Journée{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+  <div class="flex-grow-1 min-w-0">
+    <h1 class="h2 d-none d-lg-block mb-0">Journée</h1>
+    <p class="text-body-secondary mb-0">{% if is_today %}Aujourd'hui jusqu'à <b class="tabular text-body">{{ d.until|time:"H:i" }}</b>, comparé à <b class="text-body">hier à la même heure</b>.{% else %}Journée du <b class="text-body">{{ day|date:"l d/m/Y" }}</b>, comparée à la veille.{% endif %}</p>
+  </div>
+  <nav class="btn-group" aria-label="Jour">
+    <a href="?jour={{ previous_day.isoformat }}" class="btn btn-outline-secondary" aria-label="Jour précédent">{% icon "arrow-left" %}</a>
+    <a href="{% url 'dashboard:journee' %}" class="btn btn-outline-secondary{% if is_today %} active{% endif %}">Aujourd'hui</a>
+    {% if next_day %}<a href="?jour={{ next_day.isoformat }}" class="btn btn-outline-secondary" aria-label="Jour suivant">{% icon "arrow-right" %}</a>{% endif %}
+  </nav>
+  <a href="{% url 'exports:index' %}" class="btn btn-outline-primary">{% icon "file-down" %}Exporter</a>
+</div>
+
+<p class="card card-body fs-5">
+  <span><b class="tabular">{{ d.today.revenue|fcfa }}</b> encaissés sur <b>{{ d.today.delivered }}</b> commande{{ d.today.delivered|pluralize }} livrée{{ d.today.delivered|pluralize }}.
+  {% if d.today.delivery_p90 is not None %}9 commandes sur 10 livrées en moins de <b class="tabular">{{ d.p90_text }}</b>.{% endif %}
+  {% if d.today.cash_share is not None %}{{ d.cash_text }} payés en espèces.{% endif %}</span>
+</p>
+
+{% for title, cards in d.groups %}
+<section class="mb-4" aria-label="{{ title }}">
+  <h2 class="h5">{{ title }}</h2>
+  <div class="row g-3">
+    {% for c in cards %}
+    <div class="col-6 col-md-4 col-xxl-3"><div class="card card-body h-100">
+      <span class="small fw-bold text-body-secondary tabular">{{ c.code }}</span>
+      <span class="fw-bold lh-sm">{{ c.label }}</span>
+      <span class="fs-3 fw-bold font-display tabular">{{ c.value }}</span>
+      <span class="d-flex flex-wrap align-items-center gap-2 small">
+        {% if c.delta %}<span class="badge {% if c.tone == 'good' %}text-bg-success{% elif c.tone == 'bad' %}text-bg-danger{% else %}text-bg-light border{% endif %}">{% if c.delta != "=" %}{% icon c.arrow %}{% endif %}{{ c.delta }}</span>{% endif %}
+        <span class="text-body-secondary">{{ c.yesterday }}</span>
+      </span>
+      {% if c.help %}<span class="small text-body-secondary mt-1">{{ c.help }}</span>{% endif %}
+    </div></div>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+<div class="row g-3 align-items-start">
+  <section class="col-xl-6" aria-labelledby="hp-t"><div class="card card-body">
+    <h2 id="hp-t" class="h5">Heures de pointe <span class="small text-body-secondary fw-normal">KPI-05</span></h2>
+    <p class="small text-body-secondary">Commandes validées par tranche de 15 min · <span class="d-inline-block rounded-1 bg-primary align-middle" style="width:.75rem;height:.75rem"></span> aujourd'hui · <span class="d-inline-block rounded-1 bg-secondary-subtle border align-middle" style="width:.75rem;height:.75rem"></span> hier</p>
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th scope="col">Tranche</th><th scope="col" class="w-100"><span class="visually-hidden">Graphique</span></th><th scope="col" class="text-end">Auj.</th><th scope="col" class="text-end">Hier</th></tr></thead>
+      <tbody>{% for s in d.slots %}<tr>
+        <td class="tabular text-nowrap">{{ s.time|time:"H:i" }}</td>
+        <td aria-hidden="true"><div class="position-relative" style="height:1.1rem"><div class="position-absolute top-0 start-0 h-50 rounded-end bg-primary" style="width:{{ s.pct }}%"></div><div class="position-absolute bottom-0 start-0 h-50 rounded-end bg-secondary-subtle border" style="width:{{ s.pct_yesterday }}%"></div></div></td>
+        <td class="text-end tabular fw-bold">{{ s.n }}</td><td class="text-end tabular text-body-secondary">{{ s.yesterday }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div></section>
+
+  <div class="col-xl-6">
+    <section class="card card-body mb-3" aria-labelledby="cn-t">
+      <h2 id="cn-t" class="h5">Commandes livrées par canal <span class="small text-body-secondary fw-normal">KPI-02</span></h2>
+      <p class="small text-body-secondary">Barre : aujourd'hui · repère gris : hier.</p>
+      {% for c in d.channels %}
+      <div class="d-grid align-items-center gap-2 mb-2" style="grid-template-columns: 7rem minmax(0,1fr) 6.5rem">
+        <span class="fw-bold text-truncate">{{ c.label }}</span>
+        <span class="position-relative bg-body-tertiary" style="height:1.4rem" title="{{ c.n }} aujourd'hui, {{ c.yesterday }} hier"><span class="d-block h-100 bg-primary rounded-end" style="width:{{ c.pct }}%"></span><span class="position-absolute top-0 bottom-0 bg-secondary rounded" style="width:.25rem;left:calc({{ c.pct_yesterday }}% - .125rem)"></span></span>
+        <span class="text-end lh-sm"><b class="tabular">{{ c.n }}</b><span class="d-block small text-body-secondary tabular">{{ c.ca|fcfa }}</span></span>
+      </div>
+      {% empty %}<p class="text-body-secondary mb-0">Aucune commande livrée.</p>{% endfor %}
+    </section>
+
+    <section class="card card-body mb-3" aria-labelledby="pr-t">
+      <h2 id="pr-t" class="h5">Produits <span class="small text-body-secondary fw-normal">KPI-04</span></h2>
+      <div class="row">
+        <div class="col-6"><h3 class="h6">Top 5</h3><ol class="ps-3 mb-0">{% for name, q in d.today.top %}<li>{{ name }} <b class="tabular">{{ q }}</b></li>{% empty %}<li class="text-body-secondary">—</li>{% endfor %}</ol></div>
+        <div class="col-6"><h3 class="h6">Flop 5</h3><ol class="ps-3 mb-0">{% for name, q in d.today.flop %}<li>{{ name }} <b class="tabular">{{ q }}</b></li>{% empty %}<li class="text-body-secondary">—</li>{% endfor %}</ol></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="col-xl-6" aria-labelledby="lv-t"><div class="card card-body">
+    <h2 id="lv-t" class="h5">Activité par livreur <span class="small text-body-secondary fw-normal">KPI-15</span></h2>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <thead><tr><th scope="col">Livreur</th><th scope="col" class="text-end">Courses</th><th scope="col" class="text-end">Échecs</th><th scope="col" class="text-end">Trajet médian</th><th scope="col" class="text-end">Espèces</th></tr></thead>
+      <tbody>{% for c in d.today.couriers %}<tr><td>{{ c.name }}</td><td class="text-end tabular">{{ c.runs }}</td><td class="text-end tabular">{{ c.failures }}</td><td class="text-end tabular">{% if c.trip_median is not None %}{{ c.trip_median|floatformat:0 }} min{% else %}—{% endif %}</td><td class="text-end tabular">{{ c.cash|fcfa }}</td></tr>{% empty %}<tr><td colspan="5" class="text-body-secondary">Aucune course.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div></section>
+
+  <section class="col-xl-6" aria-labelledby="dl-t"><div class="card card-body">
+    <h2 id="dl-t" class="h5">Commande → livrée par canal et mode <span class="small text-body-secondary fw-normal">KPI-08</span></h2>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <thead><tr><th scope="col">Canal</th><th scope="col">Mode</th><th scope="col" class="text-end">Médiane</th><th scope="col" class="text-end">9 sur 10</th><th scope="col" class="text-end">Nb</th></tr></thead>
+      <tbody>{% for ch, mode, med, p, n in d.today.delivery_by_group %}<tr><td>{{ ch }}</td><td>{{ mode }}</td><td class="text-end tabular">{{ med|floatformat:0 }} min</td><td class="text-end tabular">{{ p|floatformat:0 }} min</td><td class="text-end tabular">{{ n }}</td></tr>{% empty %}<tr><td colspan="5" class="text-body-secondary">Aucune livraison.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div></section>
+</div>
+<p class="small text-body-secondary mt-3">Indicateurs calculés sur l'heure de validation à Abidjan ; les bons ressaisis comptent à leur heure déclarée. Médiane et « 9 sur 10 » (9e décile) sur les commandes de la période.</p>
+{% endblock %}

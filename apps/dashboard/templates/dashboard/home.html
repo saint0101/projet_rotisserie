@@ -1,11 +1,15 @@
 {% extends "layouts/gerant.html" %}
-{% load ui %}
-{% block title %}Tableau de bord{% endblock %}
-{% block page_title %}Tableau de bord{% endblock %}
+{% load static ui %}
+{% block title %}En direct{% endblock %}
+{% block page_title %}En direct{% endblock %}
+{% block body_attrs %}data-live="operateur" data-sound="{% static 'sounds/prete.wav' %}"{% endblock %}
+{% block head %}<script defer src="{% static 'js/live.js' %}"></script>{% endblock %}
 {% block content %}
-<section class="card card-body text-center mx-auto my-4" style="max-width: 34rem">
-  <span class="fs-1 text-primary">{% icon "chart-column" %}</span>
-  <h1 class="h2">Tableau de bord</h1>
-  <p class="text-body-secondary mb-0">Cet écran arrive en phase 6. Votre accès est bien configuré pour votre rôle.</p>
-</section>
+<div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+  <div class="flex-grow-1"><h1 class="h2 d-none d-lg-block mb-0">En direct</h1><p class="text-body-secondary mb-0">Opérations du jour en temps réel. Le détail des indicateurs est dans <a href="{% url 'dashboard:journee' %}">Journée</a>.</p></div>
+  <a href="{% url 'dashboard:journee' %}" class="btn btn-outline-primary">{% icon "chart-column" %}Journée</a>
+</div>
+<div id="live" hx-get="{% url 'dashboard:live' %}" hx-trigger="live from:body, every 30s" hx-swap="innerHTML">
+  {% include "dashboard/partials/live.html" %}
+</div>
 {% endblock %}

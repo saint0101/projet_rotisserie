@@ -64,6 +64,21 @@ class OrderInputSerializer(serializers.Serializer):
     )
 
 
+class ReentryInputSerializer(OrderInputSerializer):
+    """Bon papier ressaisi après une panne (EF-57)."""
+
+    declared_time = serializers.TimeField(
+        input_formats=["%H:%M", "%H:%M:%S"], help_text="Heure écrite sur le bon."
+    )
+    served = serializers.ChoiceField(
+        choices=[("1", "Déjà servi"), ("0", "À préparer")],
+        error_messages={"required": "Indiquez si le bon a déjà été servi."},
+    )
+    payment_reference = serializers.CharField(
+        max_length=60, required=False, allow_blank=True, default=""
+    )
+
+
 class OrderUpdateSerializer(OrderInputSerializer):
     channel = serializers.CharField(max_length=30, required=False, default="")
     reason = serializers.CharField(max_length=200)
