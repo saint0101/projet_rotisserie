@@ -1,3 +1,4 @@
+from django.core.validators import RegexValidator
 from django.db import models
 
 
@@ -9,3 +10,18 @@ class TimeStampedModel(models.Model):
 
     class Meta:
         abstract = True
+
+
+class MoneyField(models.PositiveIntegerField):
+    """Montant en francs CFA, entier positif (jamais de float, ENF-18)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("default", 0)
+        super().__init__(*args, **kwargs)
+
+
+# Numéro ivoirien : 10 chiffres (ENF-18), ex. 0707123456
+ivorian_phone_validator = RegexValidator(
+    regex=r"^\d{10}$",
+    message="Le numéro doit comporter exactement 10 chiffres.",
+)

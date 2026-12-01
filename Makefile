@@ -3,7 +3,7 @@
 COMPOSE := docker compose
 MANAGE  := uv run manage.py
 .PHONY: help install up down logs ps build migrate makemigrations shell superuser \
-        test cov lint fmt ci theme deps-up check-deploy \
+        test cov lint fmt ci theme deps-up check-deploy seed reset-db \
         maquette maquette-build maquette-tokens
 
 help: ## Liste des commandes
@@ -46,6 +46,14 @@ shell: ## Shell Django
 
 superuser: ## Crée un super-utilisateur
 	$(COMPOSE) exec web python manage.py createsuperuser
+
+seed: ## Charge les données de démo (maquette) : catalogue, clients, utilisateurs, commandes du jour
+	$(COMPOSE) exec web python manage.py seed_demo
+
+reset-db: ## ⚠ Vide la base de DEV puis la recrée et la remplit (migrate + seed_demo)
+	$(COMPOSE) exec db psql -U rotisserie -d rotisserie -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+	$(COMPOSE) exec web python manage.py migrate
+	$(COMPOSE) exec web python manage.py seed_demo
 
 # -------------------------------------------------------------------- Thème
 theme: ## Régénère static/css/theme.css (Bootstrap aux couleurs de la charte)

@@ -50,12 +50,23 @@ make up / down / logs     # stack dev docker compose (web, worker, beat, db, red
 make theme                # régénère static/css/theme.css depuis maquette/data/charte.json
 make build                # image runtime (prod/test)
 make migrate / shell / superuser
+make seed                 # données de démo de la maquette (idempotent, refusé en prod)
+make reset-db             # ⚠ dev : vide la base puis migrate + seed_demo
 make test                 # pytest + couverture
 make lint                 # ruff check + ruff format --check + mypy
 make fmt                  # ruff format + ruff check --fix
 make ci                   # lint + test + makemigrations --check
 make maquette             # maquette statique sur :8000 (inchangé)
 ```
+
+## Modèle de données (phase 1)
+Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
+- Commande = snapshot (prix du canal, nom, adresse) + lignes + options choisies ; `OrderStatusEvent` = historique append-only.
+- Horodatages : `opened_at` (t_saisie), `validated_at`, `prep_started_at`, `ready_at`, `departed_at` (1er départ), `delivered_at`, `cancelled_at`. Un trigger PostgreSQL les rend non modifiables, et une commande ne peut pas être supprimée.
+- Tentatives de livraison dans `delivery.DeliveryAttempt` (Q-23). Encaissements dans `payments.Payment`. Justificatifs dans `receipts.Receipt` (trigger : numéro et contenu figés).
+- Paramètres : `settings_app` (Channel, DeliveryZone, Neighborhood, Reason, OpeningHours, MessageTemplate, BusinessSettings.load()).
+- Démo : `apps/core/demo_data.py` (généré depuis la maquette) + `manage.py seed_demo`.
+- Tests : factories dans `tests/factories.py`, fixtures `operator` et `manager` dans `conftest.py` (racine). mypy est souple sur les tests (factory_boy non typé).
 
 ## Règles métier critiques (testées)
 - Rôles : GERANT, OPERATEUR, CUISINE, LIVREUR ; matrice centralisée dans `accounts/permissions.py`, appliquée aux vues HTML et à l'API.
@@ -72,8 +83,8 @@ make maquette             # maquette statique sur :8000 (inchangé)
 ## Plan des phases (état)
 | Phase | Contenu | Cible | État |
 |---|---|---|---|
-| 0 Socle | T-02 | 24/11 | ✅ livrée le 30/11 (en attente de validation) |
-| 1 Modèle de données | T-03 | 26/11 | — |
+| 0 Socle | T-02 | 24/11 | ✅ validée le 30/11 |
+| 1 Modèle de données | T-03 | 26/11 | ✅ livrée le 01/12 (en attente de validation) |
 | 2 Accès et administration | T-04 à T-08 | 28/11 | — |
 | 3 Catalogue et clients | T-09 à T-11, T-13 à T-15 | 02/12 | — |
 | 4 Commande et cuisine | T-16 à T-24, T-26 à T-31 | 08/12 | — |
