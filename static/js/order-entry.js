@@ -302,14 +302,18 @@
     clearTimeout(previewTimer);
     previewTimer = setTimeout(refreshPreview, wait);
   };
+  let previewSeq = 0;  // seule la réponse la plus récente s'affiche (les réseaux lents désordonnent les réponses)
   const refreshPreview = async () => {
+    const seq = ++previewSeq;
     if (!state.lines.length) {
       $("#summary").innerHTML = "<p class=\"text-body-secondary mb-0\">Ajoutez des articles : le total s'affiche ici.</p>";
       return;
     }
     try {
       const response = await post(form.dataset.previewUrl, payload());
-      $("#summary").innerHTML = await response.text();
+      const html = await response.text();
+      if (seq !== previewSeq) return;  // une saisie plus récente a déjà relancé l'aperçu
+      $("#summary").innerHTML = html;
       $("#manager-pin-box").classList.toggle("d-none", !$("#summary").textContent.includes("code du gérant") && !initial.needs_manager);
       network("");
     } catch {

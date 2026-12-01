@@ -41,7 +41,9 @@ def _queue_context() -> dict:
         for line in order.lines.all():
             product_totals[line.product_name] += line.quantity
             for option in line.options.all():
-                if option.price_delta or option.group_name.lower().startswith("accomp"):
+                if (
+                    option.price_delta
+                ):  # suppléments à préparer (attiéké, alloco…), pas « Sans » ni « Normale »
                     option_totals[option.option_name] += line.quantity
     return {
         "cards": cards,

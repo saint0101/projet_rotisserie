@@ -84,12 +84,20 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 - **API** : `/api/v1/catalog/menu/?channel=`, `/api/v1/catalog/products/<id>/availability/`, `/api/v1/customers/lookup/?phone=`, `POST /api/v1/customers/`, `/api/v1/customers/<id>/reorder/`.
 - Médias : servis par Django en dev (`DEBUG`), par Nginx en prod ; types WebP / manifest déclarés dans `CoreConfig.ready()`. En test, `MEDIA_ROOT` est un dossier temporaire.
 
+## Commandes et cuisine (phase 4)
+- `orders/pricing.py` : calcul du total, fonction pure (seule source des montants). `orders/transitions.py` : machine à états (`TRANSITIONS`, `apply()`, `available()`), droits, motifs, code du gérant, horodatages, audit, diffusion.
+- `orders/services.py` : `preview()` (sans écriture), `create_order()` (idempotent par `client_uuid`, numéro du jour verrouillé, plateformes : paiement + livraison « coursier plateforme »), `update_order()` (motif, code du gérant après préparation). Entrées validées par `serializers.OrderInputSerializer` (écran et API).
+- Contrôles métier dans les services : `permissions.role_allows()` (rôle) ; la 2FA reste vérifiée à l'entrée des vues/API (`has_perm`).
+- Temps réel : `apps.core.realtime.broadcast()` (après commit, groupes `kitchen` / `operators`), consumer `orders/consumers.py` (`/ws/live/cuisine|operateur/`, 2FA du gérant lue dans la session). Client : `static/js/live.js` → `htmx.trigger(body, "live")` ; fragments avec `hx-trigger="live from:body, every 20s"`.
+- Saisie : `static/js/order-entry.js` (panier, brouillon localStorage, chrono, aperçu serveur avec numéro de séquence, envoi avec réessai). Écrans : `/operateur/` (suivi), `/operateur/nouvelle/`, `/operateur/commandes/<id>/`, `/cuisine/`. API : `/api/v1/orders/` (+ `preview/`, `<id>/transition/`).
+- Tests : fixture `shop` (conftest) ; tests WebSocket avec pytest-asyncio ; parcours navigateur e2e manuel (scratchpad) validé : brouillon, coupure réseau, cuisine < 3 s, « Prête » < 3 s, doublon Glovo.
+
 ## Règles métier critiques (testées)
 - Rôles : GERANT, OPERATEUR, CUISINE, LIVREUR ; matrice centralisée dans `accounts/permissions.py`, appliquée aux vues HTML et à l'API.
 - Canaux : TELEPHONE, WHATSAPP, YANGO_FOOD, GLOVO, COMPTOIR, en données paramétrables (RG-01). Prix par canal (RG-04, EF-15).
 - Total = articles + frais de zone − remise ; livraison offerte au-delà d'un seuil (RG-03). Remise : motif obligatoire et validation du gérant (RG-14, Q-24).
 - Unicité en base de (canal, référence plateforme) et de la référence de transaction mobile money (RG-15).
-- Statuts (CDC §5) : BROUILLON → VALIDEE → EN_PREPARATION → PRETE → EN_LIVRAISON → LIVREE, plus ECHEC et ANNULEE. Une table de transitions explicite dans `orders/services.py`. Horodatages jamais modifiables.
+- Statuts (CDC §5) : BROUILLON → VALIDEE → EN_PREPARATION → PRETE → EN_LIVRAISON → LIVREE, plus ECHEC et ANNULEE. Une table de transitions explicite dans `orders/transitions.py` (`apply()` est le seul moyen de changer un statut). Horodatages jamais modifiables.
 - Annulation : motif obligatoire ; après EN_PREPARATION, réservée au gérant (RG-08).
 - Paiement : pas de LIVREE sans encaissement ou motif ; plafond d'espèces par commande et par livreur (RG-07).
 - Justificatifs numérotés sans trou, par année, avec un compteur verrouillé par `select_for_update` (RG-09). Numéro court du jour pour la cuisine.
@@ -102,8 +110,8 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 | 0 Socle | T-02 | 24/11 | ✅ validée le 30/11 |
 | 1 Modèle de données | T-03 | 26/11 | ✅ validée le 01/12 |
 | 2 Accès et administration | T-04 à T-08 | 28/11 | ✅ validée le 01/12 |
-| 3 Catalogue et clients | T-09 à T-11, T-13 à T-15 | 02/12 | ✅ livrée le 01/12 (en attente de validation) |
-| 4 Commande et cuisine | T-16 à T-24, T-26 à T-31 | 08/12 | — |
+| 3 Catalogue et clients | T-09 à T-11, T-13 à T-15 | 02/12 | ✅ validée le 01/12 |
+| 4 Commande et cuisine | T-16 à T-24, T-26 à T-31 | 08/12 | ✅ livrée le 01/12 (en attente de validation) |
 | 5 Livraison, paiement, reçus | T-32 à T-39, T-43 à T-45 | 10/12 | — |
 | 6 Pilotage et continuité | T-48, T-49, T-60, T-61 | 14/12 | — |
 | 7 Durcissement et MEP | T-66, T-67, T-70, T-72 | 18/12 | — |
