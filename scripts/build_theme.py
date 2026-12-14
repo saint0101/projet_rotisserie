@@ -289,12 +289,6 @@ def build(charte: dict) -> str:
             },
         )
     )
-    out.append(
-        block(
-            ".env-banner",
-            {"background": p["warning"]["100"], "color": p["warning"]["900"], "font-weight": "700"},
-        )
-    )
 
     # Canaux et statuts : .badge-ch-<canal>, .badge-st-<statut> (+ -soft), .border-ch/st-<clé>
     out.append(

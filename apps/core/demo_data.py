@@ -10,8 +10,8 @@ COMPANY: Any = {
     "raison_sociale": "LA RÔTISSERIE SARL",
     "adresse": "Riviera 2, Abidjan, Côte d'Ivoire",
     "telephone": "27 22 00 00 00",
-    "rccm": "CI-ABJ-2026-B-00000",
-    "ncc": "0000000 X",
+    "rccm": "",  # pas encore de RCCM : rien sur les justificatifs
+    "ncc": "",
 }
 
 SETTINGS: Any = {

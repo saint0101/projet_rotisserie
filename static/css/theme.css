@@ -367,12 +367,6 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .display-6, .font-display 
   stroke-linejoin: round;
 }
 
-.env-banner {
-  background: #FEEBB8;
-  color: #4D3200;
-  font-weight: 700;
-}
-
 .badge {
   font-size: .875rem;
   font-weight: 700;

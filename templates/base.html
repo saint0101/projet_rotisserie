@@ -17,11 +17,6 @@
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}min-vh-100 d-flex flex-column{% endblock %}" {% block body_attrs %}{% endblock %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-  {% if ENV_NAME != "prod" %}
-  <div class="env-banner text-center small py-1" role="note">
-    Environnement {{ ENV_NAME|upper }} · données non réelles
-  </div>
-  {% endif %}
   {% block body %}{% endblock %}
 </body>
 </html>

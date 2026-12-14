@@ -53,6 +53,21 @@ def test_public_link_works_without_login(client, receipt):
     assert receipt.display_number in content
     assert "Poulet entier" in content
     assert "pas un reçu fiscal" in content
+    assert "RCCM" not in content  # non renseigné : rien d'affiché
+    assert "NCC" not in content
+
+
+def test_legal_ids_appear_once_filled_in_settings(client, ready_order, operator):
+    from apps.settings_app.models import BusinessSettings
+
+    settings = BusinessSettings.load()
+    settings.rccm, settings.ncc = "CI-ABJ-2027-B-12345", "1234567 A"
+    settings.save()
+    order = ready_order()
+    record_payment(order.pk, operator, method=PaymentMethod.WAVE, reference="W-2")
+    token = Receipt.objects.get(order=order).token
+    content = client.get(reverse("receipts_public:show", args=[token])).content.decode()
+    assert "RCCM CI-ABJ-2027-B-12345 · NCC 1234567 A" in content
 
 
 def test_unknown_or_expired_link(client, receipt):
