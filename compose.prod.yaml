@@ -1,0 +1,121 @@
+# Production (et serveur de test) : docker compose -f compose.prod.yaml …
+# Procédure complète : docs/DEPLOIEMENT.md. Toutes les valeurs viennent de .env (jamais commité).
+# Nginx tourne sur l'hôte et joint l'application sur 127.0.0.1:8000 ; base et Redis n'ont aucun
+# port publié.
+name: rotisserie
+
+x-app: &app
+  image: rotisserie:${APP_VERSION:?APP_VERSION manquant dans .env}
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    MEDIA_ROOT: /app/media
+    BACKUP_DIR: /backups
+  volumes:
+    - ./media:/app/media
+    - backups:/backups:ro
+  networks: [app]
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  # HTTP + WebSocket (gunicorn + uvicorn). Seul port publié, sur la boucle locale.
+  web:
+    <<: *app
+    command: ["web"]
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    healthcheck:
+      disable: true
+
+  beat:
+    <<: *app
+    command: ["beat"]
+    healthcheck:
+      disable: true
+
+  # Migrations : docker compose -f compose.prod.yaml run --rm migrate
+  migrate:
+    <<: *app
+    command: ["migrate"]
+    restart: "no"
+    profiles: ["tools"]
+    healthcheck:
+      disable: true
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rotisserie
+      POSTGRES_USER: rotisserie
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [app]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rotisserie -d rotisserie"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    networks: [app]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Sauvegardes (docs/SAUVEGARDES.md) : dump horaire + test de restauration mensuel.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: rotisserie
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: rotisserie
+      BACKUP_DIR: /backups
+      MEDIA_DIR: /media
+      BACKUP_OFFSITE_CMD: ${BACKUP_OFFSITE_CMD:-}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./media:/media:ro
+      - backups:/backups
+    networks: [app]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        printf '5 * * * * /scripts/backup.sh >> /backups/backup.log 2>&1\n30 4 1 * * /scripts/restore_test.sh >> /backups/backup.log 2>&1\n' > /etc/crontabs/root
+        exec crond -f -l 8
+    depends_on:
+      db:
+        condition: service_healthy
+
+# Sous-réseau fixe : Nginx (hôte) arrive dans le conteneur par la passerelle 172.30.0.1,
+# seule adresse dont gunicorn accepte les en-têtes X-Forwarded-* (FORWARDED_ALLOW_IPS).
+networks:
+  app:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          gateway: 172.30.0.1
+
+volumes:
+  pgdata:
+  redisdata:
+  backups:

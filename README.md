@@ -88,4 +88,4 @@ Ce fichier est généré depuis `maquette/data/charte.json` par `make theme`.
 - `make ci` : reproduit la CI, avec en plus `makemigrations --check` et `check --deploy`.
 - Commits au format Conventional Commits, avec l'ID de tâche : `feat(orders): T-18 calcul du total`.
 
-Le contexte complet du projet et les règles métier se trouvent dans [`CLAUDE.md`](CLAUDE.md). Les questions ouvertes sont dans [`docs/QUESTIONS.md`](docs/QUESTIONS.md).
+Le contexte complet du projet et les règles métier se trouvent dans [`CLAUDE.md`](CLAUDE.md). Les questions ouvertes sont dans [`docs/QUESTIONS.md`](docs/QUESTIONS.md). Mise en production : [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md) ; sauvegardes : [`docs/SAUVEGARDES.md`](docs/SAUVEGARDES.md).

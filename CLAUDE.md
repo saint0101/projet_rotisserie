@@ -118,7 +118,8 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 - **Exports** : `exports.services.csv_safe()` / `xlsx_cells()` neutralisent les formules (exports et CSV du journal d'audit).
 - **IP de l'audit** : `TRUSTED_PROXY_COUNT` (0 par défaut, 2 en prod pour Cloudflare → Nginx) ; seule l'entrée de `X-Forwarded-For` posée par nos proxys est retenue, une valeur invalide donne None.
 - `.env.example` n'est plus versionné (`.gitignore`). Le mot de passe SMTP qui y figurait reste dans l'historique public : il doit être révoqué.
-- Restent à traiter en phase 7 : `FORWARDED_ALLOW_IPS` (défaut `*` dans `docker/entrypoint.sh`) à limiter à Nginx, CSP, configuration Nginx, chiffrement des sauvegardes hors site, changement forcé du mot de passe provisoire du gérant.
+- **Déploiement** : `docs/DEPLOIEMENT.md` (VPS + Cloudflare + Nginx hôte), `compose.prod.yaml` (image `rotisserie:${APP_VERSION}` construite sur le serveur, réseau 172.30.0.0/24 → `FORWARDED_ALLOW_IPS=172.30.0.1`), `docker/nginx/rotisserie.conf` (Cloudflare seulement, `/ws/`, `/media/`). Données réelles par `dumpdata`/`loaddata` (seed_demo refusé). Copie hors site chiffrée par `rclone crypt` sur l'hôte.
+- Restent à traiter en phase 7 : CSP, changement forcé du mot de passe provisoire du gérant, commande d'initialisation des données de référence, publication de l'image sur GHCR par la CI.
 
 ## Règles métier critiques (testées)
 - Rôles : GERANT, OPERATEUR, CUISINE, LIVREUR ; matrice centralisée dans `accounts/permissions.py`, appliquée aux vues HTML et à l'API.
