@@ -26,3 +26,15 @@ def test_json_formatter_outputs_one_json_line():
     assert payload["message"] == "Commande 042"
     assert payload["level"] == "INFO"
     assert "\n" not in line
+
+
+def test_channel_layer_read_timeout_outlasts_channels_wait():
+    """Le délai de lecture Redis doit dépasser l'attente bloquante de Channels, sinon chaque
+    WebSocket inactive plante au bout de 5 s (constaté en prod le 15/12/2026)."""
+    from channels_redis.core import RedisChannelLayer
+
+    from config.settings import base
+
+    host = base.CHANNEL_LAYERS["default"]["CONFIG"]["hosts"][0]
+    assert host["address"] == base.REDIS_URL
+    assert host["socket_timeout"] > RedisChannelLayer.brpop_timeout

@@ -1,7 +1,8 @@
 # Déploiement en production · Tasty Roasty (lot 1)
 
 Procédure pas à pas pour installer l'application sur le VPS de production (Hostinger), derrière
-Cloudflare et Nginx, puis la mettre à jour. Le serveur de test se monte de la même façon, sur un
+Cloudflare et Nginx, puis la mettre à jour. Elle a été appliquée le 15/12/2026 sur le VPS de
+production (Debian 13) : voir le journal au § 13 et les points « Vécu » dans le texte. Le serveur de test se monte de la même façon, sur un
 autre domaine, avec `ENV_NAME=test`.
 
 ```
@@ -31,7 +32,7 @@ alias dc='docker compose -f /opt/rotisserie/compose.prod.yaml --project-director
 
 | Élément | Valeur |
 |---|---|
-| VPS | Ubuntu 24.04 LTS, 2 vCPU, 4 Go de RAM, 40 Go de disque au minimum |
+| VPS | Debian 13 ou Ubuntu 24.04 LTS, 2 vCPU, 4 Go de RAM, 40 Go de disque au minimum (VPS de prod : Debian 13, 2 vCPU, 8 Go, 99 Go) |
 | Domaine | géré par Cloudflare (DNS chez Cloudflare) |
 | Accès | clé SSH de l'administrateur, compte Cloudflare, accès au dépôt GitHub |
 | Comptes externes | SMTP pour les e-mails, UptimeRobot (supervision), Sentry (facultatif), stockage hors région pour les sauvegardes (S3 ou équivalent) |
@@ -41,46 +42,73 @@ alias dc='docker compose -f /opt/rotisserie/compose.prod.yaml --project-director
 
 ## 2. Préparer le serveur (une seule fois)
 
-Connecté en `root` à la première connexion :
+Tout ce paragraphe se fait en `root` (première connexion). L'image Debian 13 de Hostinger est
+minimale : ni `sudo`, ni pare-feu, ni Docker, fuseau UTC.
 
 ```bash
-# Compte d'administration (jamais root au quotidien)
-adduser deploy
+export DEBIAN_FRONTEND=noninteractive
+timedatectl set-timezone Africa/Abidjan
+apt-get update && apt-get upgrade -y
+apt-get install -y sudo git curl ca-certificates ufw fail2ban python3-systemd \
+                   unattended-upgrades rclone nginx
+
+# Mises à jour de sécurité automatiques
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' \
+  > /etc/apt/apt.conf.d/20auto-upgrades
+
+# Compte d'exploitation « deploy » : clé SSH seulement, pas de mot de passe (donc sudo sans mot de passe)
+adduser --disabled-password --gecos "" deploy
 usermod -aG sudo deploy
-mkdir -p /home/deploy/.ssh && cp ~/.ssh/authorized_keys /home/deploy/.ssh/
-chown -R deploy:deploy /home/deploy/.ssh && chmod 700 /home/deploy/.ssh
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+echo "<clé publique de l'administrateur, ex. contenu de ~/.ssh/id_ed25519.pub>" >> /home/deploy/.ssh/authorized_keys
+chown deploy:deploy /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys
+echo 'deploy ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/deploy && chmod 440 /etc/sudoers.d/deploy
+visudo -cf /etc/sudoers.d/deploy
 
-# SSH par clé uniquement, pas de root
-sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/; s/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
-systemctl restart ssh
+# systemd-resolved écoute LLMNR (port 5355) sur toutes les interfaces : inutile, on le coupe
+mkdir -p /etc/systemd/resolved.conf.d
+printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' > /etc/systemd/resolved.conf.d/no-llmnr.conf
+systemctl restart systemd-resolved
+
+# fail2ban : Debian 13 n'a pas /var/log/auth.log, il lit le journal systemd
+printf '[DEFAULT]\nbackend = systemd\nbantime = 1h\nfindtime = 10m\nmaxretry = 5\n\n[sshd]\nenabled = true\n' \
+  > /etc/fail2ban/jail.local
+systemctl enable --now fail2ban && systemctl restart fail2ban
+
+# Nginx installé mais sans site tant que le domaine n'est pas prêt (§ 6)
+rm -f /etc/nginx/sites-enabled/default && systemctl reload nginx
+
+# Pare-feu : SSH seulement ; 80 et 443 s'ouvrent à l'étape du domaine (§ 6)
+ufw default deny incoming && ufw default allow outgoing
+ufw allow OpenSSH
+ufw --force enable
+
+# Docker (dépôt officiel, Debian 13 pris en charge) et rotation des journaux des conteneurs
+curl -fsSL https://get.docker.com | sh
+echo '{"log-driver":"json-file","log-opts":{"max-size":"10m","max-file":"5"}}' > /etc/docker/daemon.json
+systemctl restart docker
+usermod -aG docker deploy
 ```
 
-Vérifier dans un **second terminal** que `ssh deploy@IP` fonctionne avant de fermer la session root.
-Puis, en `deploy` :
+Vérifier depuis le poste de l'administrateur que `ssh deploy@IP_DU_VPS` fonctionne **et** que
+`sudo -n true` passe. Ensuite seulement, fermer l'accès root et les mots de passe :
 
 ```bash
-sudo timedatectl set-timezone Africa/Abidjan
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y nginx git ufw fail2ban unattended-upgrades rclone
-sudo dpkg-reconfigure -plow unattended-upgrades     # mises à jour de sécurité automatiques
-
-# Pare-feu : SSH, HTTP, HTTPS seulement
-sudo ufw default deny incoming
-sudo ufw allow OpenSSH
-sudo ufw allow 80,443/tcp
-sudo ufw enable
-
-# Docker (dépôt officiel) et rotation des journaux des conteneurs
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker deploy
-echo '{"log-driver":"json-file","log-opts":{"max-size":"10m","max-file":"5"}}' | sudo tee /etc/docker/daemon.json
-sudo systemctl restart docker
+sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/; s/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+sshd -t && systemctl restart ssh
 ```
 
-Se déconnecter puis se reconnecter pour que le groupe `docker` soit pris en compte.
+En cas d'erreur, la console web de Hostinger (VPS → Console) permet toujours de se reconnecter.
+
+Contrôle : `ss -tlnp` ne montre que `:22` sur l'extérieur (puis `:80` et `:443` avec Nginx) ;
+`127.0.0.1:8000` apparaîtra au § 7.
 
 > Docker contourne `ufw` pour les ports qu'il publie. Ici, seul le port 8000 est publié, et
 > uniquement sur `127.0.0.1` : la base et Redis ne sont joignables que par les conteneurs.
+
+> **Vécu (15/12)** : l'hébergeur avait déjà créé deux comptes, dont un avec l'UID 1000, celui de
+> l'utilisateur `app` des conteneurs. Ce compte peut donc écrire dans `media/`. Vérifier avec
+> `getent passwd 1000` ; si le compte est inutile, le supprimer (`deluser --remove-home <compte>`).
 
 ---
 
@@ -115,7 +143,7 @@ VERSION=$(git rev-parse --short HEAD)
 docker build -f docker/Dockerfile --target runtime --build-arg GIT_SHA=$VERSION -t rotisserie:$VERSION .
 
 # Photos du catalogue : écrites par le conteneur (utilisateur 1000), lues par Nginx
-mkdir -p media && sudo chown 1000:1000 media && chmod 755 media
+mkdir -p media && sudo chown 1000:1000 media && sudo chmod 755 media
 ```
 
 L'image est construite sur le serveur, à partir du commit choisi, et étiquetée avec ce commit. Les
@@ -130,13 +158,15 @@ git) et n'est lisible que par `deploy`.
 
 ```bash
 cd /opt/rotisserie
-python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # → DJANGO_SECRET_KEY
-python3 -c "import secrets; print(secrets.token_urlsafe(24))"   # → POSTGRES_PASSWORD
+umask 077                                                        # .env lisible par deploy seulement
+openssl rand -base64 48 | tr -d '\n/+=' | cut -c1-60            # → DJANGO_SECRET_KEY
+openssl rand -hex 24                                             # → POSTGRES_PASSWORD
 nano .env
 chmod 600 .env
 ```
 
-Contenu (remplacer chaque `<…>`) :
+Générer les secrets **sur le serveur** : ils ne doivent jamais passer par un e-mail, une
+messagerie ou un poste de travail. Contenu (remplacer chaque `<…>`) :
 
 ```ini
 # --- Version déployée (étiquette de l'image construite au § 4)
@@ -145,8 +175,8 @@ APP_VERSION=<commit>
 # --- Django
 ENV_NAME=prod                                   # test sur le serveur de test
 DJANGO_SECRET_KEY=<50 caractères aléatoires>
-DJANGO_ALLOWED_HOSTS=DOMAINE
-DJANGO_CSRF_TRUSTED_ORIGINS=https://DOMAINE
+DJANGO_ALLOWED_HOSTS=DOMAINE                    # vide tant que le domaine n'est pas prêt
+DJANGO_CSRF_TRUSTED_ORIGINS=https://DOMAINE     # idem
 SESSION_COOKIE_AGE=50400                        # 14 h ; l'inactivité se règle dans Paramètres
 
 # --- Base de données et Redis (noms des services du compose)
@@ -183,6 +213,32 @@ SENTRY_TRACES_SAMPLE_RATE=0.0
 BACKUP_MAX_AGE_HOURS=2
 ```
 
+**Le `.env` n'est pas dans les sauvegardes** (elles ne couvrent que la base et les médias). Sans
+lui, la base n'est plus accessible (mot de passe) et toutes les sessions tombent (clé). Juste après
+sa création, et après chaque modification :
+
+```bash
+sudo install -m 600 -o root -g root .env /root/rotisserie.env.secours   # copie sur le serveur
+```
+
+…et en garder une copie dans le gestionnaire de mots de passe du prestataire.
+
+Pour modifier une valeur : copie d'abord, modification, puis contrôle avant de redémarrer.
+
+```bash
+cp -p .env .env.avant && sed -i 's/^CLE=.*/CLE=valeur/' .env
+grep -c . .env && docker compose -f compose.prod.yaml config -q && rm .env.avant
+```
+
+> **Vécu (15/12) · `.env` vidé** : le fichier s'est retrouvé vide pendant une modification de
+> `SECURE_SSL_REDIRECT`. La commande utilisée, rejouée, ne vide rien ; d'autres sessions
+> (root, console) modifiaient le même fichier au même moment : **une seule personne modifie le
+> `.env` à la fois**. Les conteneurs encore démarrés
+> gardaient les valeurs : le fichier a été reconstruit sur le serveur, sans afficher les secrets,
+> depuis `docker inspect rotisserie-web-1 --format '{{range .Config.Env}}{{println .}}{{end}}'`.
+> **Ne redémarrer aucun conteneur** tant que le `.env` n'est pas rétabli : ce serait perdre cette
+> dernière copie.
+
 Valeurs fixées ailleurs, à ne pas mettre dans `.env` : `DJANGO_SETTINGS_MODULE`, `MEDIA_ROOT` et
 `BACKUP_DIR` (dans `compose.prod.yaml`), `DEBUG=False`, `DEMO_COMMANDS_ALLOWED=False` et
 `API_DOCS_ENABLED=False` par défaut (dans `config/settings/prod.py`).
@@ -201,6 +257,7 @@ sudo cp /opt/rotisserie/docker/nginx/rotisserie.conf /etc/nginx/sites-available/
 sudo sed -i 's/DOMAINE/<le vrai domaine>/g' /etc/nginx/sites-available/rotisserie
 sudo ln -s /etc/nginx/sites-available/rotisserie /etc/nginx/sites-enabled/rotisserie
 sudo rm -f /etc/nginx/sites-enabled/default
+sudo ufw allow 80,443/tcp
 
 # N'accepter que Cloudflare : liste officielle de ses adresses
 sudo tee /usr/local/bin/cloudflare-allow > /dev/null <<'EOF'
@@ -220,6 +277,10 @@ sudo /usr/local/bin/cloudflare-allow
 # Mise à jour mensuelle de la liste
 echo '0 5 1 * * root /usr/local/bin/cloudflare-allow' | sudo tee /etc/cron.d/cloudflare-allow
 ```
+
+Le site s'active seulement une fois le certificat d'origine en place (§ 3) : sans lui,
+`nginx -t` échoue. Renseigner aussi `DJANGO_ALLOWED_HOSTS` et `DJANGO_CSRF_TRUSTED_ORIGINS` dans
+`.env`, puis `dc up -d web`.
 
 Pourquoi refuser tout ce qui ne vient pas de Cloudflare : sinon, n'importe qui joint le serveur
 directement, contourne la protection de Cloudflare et peut fausser l'IP notée dans le journal d'audit.
@@ -246,6 +307,13 @@ curl -s https://DOMAINE/health/                                  # idem, à trav
 curl -sk -o /dev/null -w "%{http_code}\n" https://IP_DU_VPS/     # 403 : l'accès direct (sans Cloudflare) est refusé
 ```
 
+> **Vécu (15/12)** : dans un script envoyé par `ssh … 'bash -s' <<EOF`, `docker compose exec` et
+> `run` lisent l'entrée standard et « avalent » la suite du script, qui s'arrête sans erreur.
+> Ajouter `</dev/null` à ces commandes (ex. `dc() { docker compose -f compose.prod.yaml "$@" </dev/null; }`).
+> Sans domaine, l'application se vérifie sur le serveur en simulant Nginx :
+> `curl -s -o /dev/null -w "%{http_code}\n" -H "Host: localhost" -H "X-Forwarded-Proto: https" http://127.0.0.1:8000/connexion/`
+> → `403` (écran « Terminal non enregistré », comportement attendu).
+
 Tant que la première sauvegarde n'a pas eu lieu, `/health/` répond `"backup": "error"` (503) et le
 conteneur web apparaît « unhealthy » : c'est normal. La commande `backup.sh` ci-dessus règle cela.
 
@@ -264,7 +332,7 @@ Sur un poste de développement dont la base contient les données validées avec
 
 ```bash
 DJANGO_SETTINGS_MODULE=config.settings.dev uv run manage.py dumpdata \
-  settings_app.businesssettings settings_app.channel settings_app.deliveryzone \
+  settings_app.channel settings_app.deliveryzone \
   settings_app.neighborhood settings_app.reason settings_app.openinghours \
   settings_app.messagetemplate accounts.workstation \
   --indent 1 -o reference.json
@@ -275,13 +343,15 @@ Sur le serveur, **sur une base vide** :
 
 ```bash
 dc cp /tmp/reference.json web:/tmp/reference.json
-dc exec web python manage.py loaddata /tmp/reference.json        # « Installed 65 object(s) »
+dc exec web python manage.py loaddata /tmp/reference.json        # « Installed 64 object(s) »
+dc exec -u root web rm /tmp/reference.json                       # copié en root dans le conteneur
 rm /tmp/reference.json
 ```
 
-Le gérant vérifie ensuite **Paramètres** : raison sociale, RCCM, NCC, adresse, téléphone, seuils
-(livraison offerte, plafonds d'espèces), horaires et textes des messages. Les données de la maquette
-contiennent des valeurs de démonstration.
+Les informations de l'entreprise (`settings_app.businesssettings` : raison sociale, RCCM, NCC,
+adresse, seuils) ne sont **pas** copiées : celles de la maquette sont fictives, et elles sont figées
+dans chaque justificatif émis. Le gérant les saisit dans **Paramètres** avant la première commande,
+et vérifie aussi les zones, frais de livraison, horaires et textes des messages.
 
 Le catalogue se saisit dans `/catalogue/`. On peut aussi le transférer de la même façon :
 `catalog.category`, `catalog.optiongroup`, `catalog.option`, `catalog.product` et
@@ -421,3 +491,79 @@ Ménage des anciennes images (garder les 3 dernières) : `docker image ls rotiss
 
 Commandes utiles : `dc ps`, `dc logs -f --tail=100 web`, `dc restart web`,
 `dc exec web python manage.py shell`, `dc exec db psql -U rotisserie rotisserie`.
+
+---
+
+## 13. Journal des déploiements
+
+### 15/12/2026 · installation du VPS de production (version `dc1598f`)
+
+Fait :
+
+- Système (§ 2) : Debian 13 à jour, fuseau Africa/Abidjan, mises à jour automatiques, compte
+  `deploy` par clé SSH, fail2ban (SSH), LLMNR coupé, pare-feu `ufw` : SSH seulement.
+- Docker 29 et Compose 5 ; code `dev_rotisserie` dans `/opt/rotisserie`, image construite sur le
+  serveur (§ 4) ; `.env` généré sur le serveur, droits 600 (§ 5).
+- Pile démarrée (§ 7) : migrations, `check --deploy` sans avertissement, web « healthy »,
+  `/health/` = ok (base, Redis, sauvegarde), première sauvegarde et test de restauration réussis,
+  `seed_demo` refusé. Ports ouverts : 22 seulement ; l'application écoute sur `127.0.0.1:8000`.
+- Données de référence chargées (§ 8.1) : 5 canaux, zones et quartiers, motifs, horaires,
+  4 modèles de messages, 5 postes (64 objets).
+- Nginx : site copié dans `sites-available` (non activé), liste Cloudflare et tâche mensuelle
+  en place (§ 6).
+
+Accès de test sans domaine (**provisoire**) : `https://IP_DU_VPS/` par un site Nginx
+`rotisserie-ip` avec un certificat auto-signé (`/etc/ssl/rotisserie-test/`, 90 jours), réservé à
+l'IP du testeur (Nginx `allow` + règle `ufw` « tests avant domaine »). Dans `.env` :
+`DJANGO_ALLOWED_HOSTS` et `DJANGO_CSRF_TRUSTED_ORIGINS` sur l'IP, `TRUSTED_PROXY_COUNT=1`
+(Nginx seul). Si l'IP du testeur change : mettre à jour le site Nginx et la règle `ufw`.
+À l'étape du domaine : supprimer le site `rotisserie-ip` et la règle `ufw`, remettre
+`TRUSTED_PROXY_COUNT=2` et les valeurs du domaine.
+
+Incident : `.env` vidé puis reconstruit depuis le conteneur web (voir § 5) ; copie de secours
+root créée.
+
+Temps réel : « Connexion temps réel interrompue · reconnexion… » sur les écrans en direct.
+`redis-py` 8 coupe les lectures après 5 s, la durée exacte de l'attente de Channels : chaque
+WebSocket plantait au bout de 5 s. Corrigé (`socket_timeout` 30 s dans `CHANNEL_LAYERS`).
+
+Corrigé pendant le déploiement : `check --deploy` échouait sur un avertissement drf-spectacular
+(`MethodEnum`) ; corrigé dans `config/settings/base.py` (commit `dc1598f`).
+
+**Données de test chargées en prod (15/12, à la demande du client)** : `seed_demo` lancé une fois
+avec les réglages de dev (refusé par ceux de prod) :
+
+```bash
+dc run --rm -e DJANGO_SETTINGS_MODULE=config.settings.dev -e DJANGO_DEBUG=false web python manage.py seed_demo
+```
+
+Catalogue de la maquette, 8 clients, 18 commandes, comptes d'équipe au PIN `1234`, informations de
+l'entreprise fictives. Le gérant de démo `akissi` a été **désactivé** juste après (son code gérant
+`0000` validerait des remises depuis n'importe quel poste).
+
+Reste à faire, dans cet ordre :
+
+0. **Avant l'ouverture, vider la base** : commandes, justificatifs et audit de test ne se
+   suppriment pas un par un (triggers), et les numéros de justificatifs doivent repartir de 1.
+   ```bash
+   dc exec backup /scripts/backup.sh                      # trace de la période de test
+   dc stop web worker beat
+   dc exec db psql -U rotisserie -d rotisserie -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+   dc run --rm migrate
+   dc up -d web worker beat
+   ```
+   Puis refaire § 8 en entier : données de référence (§ 8.1), gérant et 2FA (§ 8.2), compte
+   technique (§ 8.3), équipe et **réenregistrement de tous les terminaux** (§ 8.4), Paramètres.
+   Les médias de test (`media/catalog/`) se suppriment à la main si le catalogue réel diffère.
+1. **Domaine** : DNS et certificat d'origine Cloudflare (§ 3), puis `DJANGO_ALLOWED_HOSTS`,
+   `DJANGO_CSRF_TRUSTED_ORIGINS`, `TRUSTED_PROXY_COUNT=2`, activation du site Nginx et
+   ouverture de 80/443 (§ 6) ; retrait de l'accès provisoire par l'IP (ci-dessus).
+2. **SMTP** : compte dédié à l'application dans `.env` (§ 5). Le mot de passe SMTP ajouté le
+   15/12 est celui exposé sur GitHub le 14/12 : le révoquer et en créer un nouveau.
+3. **Gérant** : compte, 2FA et code du gérant (§ 8.2), puis **Paramètres** (raison sociale, RCCM,
+   NCC, seuils) avant toute commande.
+4. **Équipe, catalogue, terminaux** (§ 8.4).
+5. **Supervision et sauvegardes hors région** chiffrées (§ 9).
+6. **Durcissement SSH** : fermer root et les mots de passe une fois `deploy` validé (§ 2) ;
+   traiter le compte UID 1000 laissé par l'hébergeur.
+7. Liste de vérifications du § 11, puis ouverture.

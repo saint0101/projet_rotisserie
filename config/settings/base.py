@@ -118,7 +118,12 @@ CACHES = {
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {"hosts": [REDIS_URL]},
+        # redis-py 8 coupe toute lecture après 5 s par défaut, la durée exacte de l'attente de
+        # Channels (bzpopmin, brpop_timeout = 5 s) : sans marge, chaque WebSocket plante dès 5 s
+        # sans message (« Connexion temps réel interrompue »). Délai de lecture : 30 s.
+        "CONFIG": {
+            "hosts": [{"address": REDIS_URL, "socket_timeout": 30, "socket_keepalive": True}]
+        },
     }
 }
 
