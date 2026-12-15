@@ -220,6 +220,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "OrderStatusEnum": "apps.orders.models.OrderStatus",
         "FulfillmentEnum": "apps.orders.models.Fulfillment",
+        # Même liste pour « method » (paiements) et « payment_method » (commandes)
+        "PaymentMethodEnum": "apps.payments.models.PaymentMethod",
     },
 }
 # Swagger sur /api/docs/ : dev et test uniquement.
