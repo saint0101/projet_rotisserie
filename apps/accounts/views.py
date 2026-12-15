@@ -23,12 +23,13 @@ from apps.audit.services import record
 
 from . import services
 from .forms import ManagerLoginForm, NewPinForm, OtpForm, PinLoginForm, UserForm, WorkstationForm
-from .middleware import WORKSTATION_COOKIE
+from .middleware import WORKSTATION_COOKIE, workstation_of
 from .models import Role, User
 from .permissions import ROLE_HOME, matrix_rows, needs_otp, permission_required
 
-OTP_MAX_FAILURES = 5
-OTP_FAILURES_KEY = "tr_otp_failures"
+OTP_BLOCKED_MESSAGE = "Trop de codes 2FA incorrects : réessayez dans 15 minutes."
+# Après la 2FA, le gérant revient sur l'enregistrement du terminal s'il l'avait demandé.
+AFTER_OTP_KEY = "tr_after_otp"
 
 
 def current_user(request: HttpRequest) -> User:
@@ -51,6 +52,9 @@ def login_picker(request: HttpRequest) -> HttpResponse:
     """Écran 1 de la maquette : « Qui êtes-vous ? » (comptes de l'équipe, hors gérant)."""
     if request.user.is_authenticated:
         return redirect(home_url(current_user(request)))
+    if workstation_of(request) is None:
+        # Terminal inconnu (navigateur quelconque sur Internet) : ni liste de l'équipe, ni PIN.
+        return render(request, "accounts/terminal_unregistered.html", status=403)
     users = (
         User.objects.filter(is_active=True)
         .exclude(role=Role.GERANT)
@@ -62,6 +66,8 @@ def login_picker(request: HttpRequest) -> HttpResponse:
 
 
 def pin_login(request: HttpRequest, username: str) -> HttpResponse:
+    if workstation_of(request) is None:
+        return redirect("accounts:login")
     user = get_object_or_404(User, username=username, is_active=True)
     if user.role == Role.GERANT:
         return redirect("accounts:manager_login")
@@ -127,30 +133,54 @@ def manager_login(request: HttpRequest) -> HttpResponse:
         user = authenticate(
             request, username=form.cleaned_data["username"], password=form.cleaned_data["password"]
         )
-        if user is not None and (user.role == Role.GERANT or user.is_superuser):
+        if user is not None and services.otp_blocked(user):
+            form.add_error(None, OTP_BLOCKED_MESSAGE)
+        elif user is not None and (user.role == Role.GERANT or user.is_superuser):
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-            request.session[OTP_FAILURES_KEY] = 0
             has_device = TOTPDevice.objects.filter(user=user, confirmed=True).exists()
             return redirect("accounts:otp_verify" if has_device else "accounts:otp_setup")
-        form.add_error(
-            None,
-            "Identifiant ou mot de passe incorrect."
-            if user is None
-            else "Ce compte se connecte avec son code, depuis l'écran de l'équipe.",
-        )
+        else:
+            form.add_error(
+                None,
+                "Identifiant ou mot de passe incorrect."
+                if user is None
+                else "Ce compte se connecte avec son code, depuis l'écran de l'équipe.",
+            )
     return render(request, "accounts/manager_login.html", {"form": form})
 
 
 def _otp_failed(request: HttpRequest) -> HttpResponse | None:
-    failures = request.session.get(OTP_FAILURES_KEY, 0) + 1
-    request.session[OTP_FAILURES_KEY] = failures
-    if failures >= OTP_MAX_FAILURES:
-        user = current_user(request)
+    """Code 2FA faux. Le compteur est tenu par compte (et non par session) : se reconnecter
+    avec le mot de passe ne donne pas de nouveaux essais."""
+    user = current_user(request)
+    if not services.otp_failed(user):
+        return None
+    logout(request)
+    record(
+        None,
+        AuditAction.LOGIN_LOCKOUT,
+        user,
+        reason=f"{services.MAX_SECRET_FAILURES} codes 2FA incorrects : connexion bloquée 15 min",
+        request=request,
+    )
+    messages.error(request, OTP_BLOCKED_MESSAGE)
+    return redirect("accounts:manager_login")
+
+
+def _otp_passed(request: HttpRequest, device: TOTPDevice) -> HttpResponse:
+    user = current_user(request)
+    otp_login(request, device)
+    services.otp_succeeded(user)
+    if request.session.pop(AFTER_OTP_KEY, None) == "workstation":
+        return redirect("accounts:workstation")
+    return redirect(home_url(user))
+
+
+def _otp_guard(request: HttpRequest) -> HttpResponse | None:
+    """Session ouverte avant un blocage (autre onglet) : elle ne sert pas à continuer d'essayer."""
+    if services.otp_blocked(request.user):
         logout(request)
-        record(
-            None, AuditAction.LOGIN_LOCKOUT, user, reason="5 codes 2FA incorrects", request=request
-        )
-        messages.error(request, "Trop de codes incorrects. Reconnectez-vous.")
+        messages.error(request, OTP_BLOCKED_MESSAGE)
         return redirect("accounts:manager_login")
     return None
 
@@ -162,12 +192,12 @@ def otp_verify(request: HttpRequest) -> HttpResponse:
     device = TOTPDevice.objects.filter(user=request.user, confirmed=True).first()
     if device is None:
         return redirect("accounts:otp_setup")
+    if (response := _otp_guard(request)) is not None:
+        return response
     form = OtpForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         if device.verify_token(form.cleaned_data["token"]):
-            otp_login(request, device)
-            request.session[OTP_FAILURES_KEY] = 0
-            return redirect(home_url(current_user(request)))
+            return _otp_passed(request, device)
         form.add_error("token", "Code invalide ou expiré.")
         if (response := _otp_failed(request)) is not None:
             return response
@@ -182,6 +212,8 @@ def otp_setup(request: HttpRequest) -> HttpResponse:
         return redirect(home_url(user))
     if TOTPDevice.objects.filter(user=user, confirmed=True).exists():
         return redirect("accounts:otp_verify")
+    if (response := _otp_guard(request)) is not None:
+        return response
     device, _ = TOTPDevice.objects.get_or_create(
         user=user, confirmed=False, defaults={"name": "Application d'authentification"}
     )
@@ -190,7 +222,6 @@ def otp_setup(request: HttpRequest) -> HttpResponse:
         if device.verify_token(form.cleaned_data["token"]):
             device.confirmed = True
             device.save(update_fields=["confirmed"])
-            otp_login(request, device)
             record(
                 user,
                 AuditAction.USER_CHANGE,
@@ -199,7 +230,7 @@ def otp_setup(request: HttpRequest) -> HttpResponse:
                 request=request,
             )
             messages.success(request, "Double authentification activée.")
-            return redirect(home_url(user))
+            return _otp_passed(request, device)
         form.add_error("token", "Code invalide. Vérifiez l'heure du téléphone puis réessayez.")
         if (response := _otp_failed(request)) is not None:
             return response
@@ -223,14 +254,39 @@ def logout_view(request: HttpRequest) -> HttpResponse:
 
 # --------------------------------------------------------------- poste
 def choose_workstation(request: HttpRequest) -> HttpResponse:
+    """Enregistre ce terminal comme poste de travail : réservé au gérant (2FA validée).
+
+    Seuls les terminaux enregistrés affichent l'équipe et acceptent les PIN : depuis un
+    navigateur quelconque, personne ne peut deviner un PIN ni verrouiller les comptes.
+    """
+    if not request.user.is_authenticated or needs_otp(request.user):
+        request.session[AFTER_OTP_KEY] = "workstation"
+    if not request.user.is_authenticated:
+        messages.info(request, "Connectez-vous comme gérant pour enregistrer ce terminal.")
+        return redirect("accounts:manager_login")
+    return _register_workstation(request)
+
+
+@permission_required("users.manage")
+def _register_workstation(request: HttpRequest) -> HttpResponse:
     form = WorkstationForm(
         request.POST or None, initial={"workstation": getattr(request, "workstation", None)}
     )
     if request.method == "POST" and form.is_valid():
+        workstation = form.cleaned_data["workstation"]
+        record(
+            current_user(request),
+            AuditAction.SETTINGS_CHANGE,
+            workstation,
+            reason="Terminal enregistré",
+            request=request,
+        )
+        # Le terminal sert ensuite à l'équipe : le gérant n'y reste pas connecté.
+        logout(request)
         response = redirect("accounts:login")
         response.set_signed_cookie(
             WORKSTATION_COOKIE,
-            form.cleaned_data["workstation"].pk,
+            workstation.pk,
             salt="poste",
             max_age=365 * 24 * 3600,
             httponly=True,
@@ -238,7 +294,8 @@ def choose_workstation(request: HttpRequest) -> HttpResponse:
             secure=request.is_secure(),
         )
         messages.success(
-            request, f"Ce terminal est maintenant le poste « {form.cleaned_data['workstation']} »."
+            request,
+            f"Ce terminal est enregistré comme poste « {workstation} ». Le gérant est déconnecté.",
         )
         return response
     return render(request, "accounts/workstation.html", {"form": form})

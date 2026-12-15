@@ -9,7 +9,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.accounts.permissions import HasRolePermission, has_perm
-from apps.accounts.services import check_manager_pin
+from apps.accounts.services import TooManyAttempts, check_manager_pin
 from apps.settings_app.models import Reason
 
 from . import services, transitions
@@ -106,7 +106,14 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         get_object_or_404(Order, pk=pk)
-        manager = check_manager_pin(data["manager_pin"]) if data.get("manager_pin") else None
+        try:
+            manager = (
+                check_manager_pin(data["manager_pin"], actor=request.user, request=request)
+                if data.get("manager_pin")
+                else None
+            )
+        except TooManyAttempts as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_429_TOO_MANY_REQUESTS)
         reason = Reason.objects.filter(pk=data.get("reason_id") or 0).first()
         try:
             order = transitions.apply(

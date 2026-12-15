@@ -10,11 +10,15 @@ from django_otp.oath import totp
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from apps.accounts import services
-from apps.accounts.middleware import LAST_ACTIVITY_KEY
+from apps.accounts.middleware import LAST_ACTIVITY_KEY, WORKSTATION_COOKIE
+from apps.accounts.models import Workstation
 from apps.audit.models import AuditAction, AuditLog
 from apps.settings_app.models import BusinessSettings
 
-pytestmark = pytest.mark.django_db
+# Les connexions par PIN se font depuis un terminal enregistré (fixture `terminal`).
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("terminal")]
+
+PASSWORD = "Mot-de-passe-solide-2026"
 
 
 def pin_url(user):
@@ -177,6 +181,51 @@ def test_five_wrong_totp_codes_log_the_manager_out(client, manager, manager_devi
     assert "_auth_user_id" not in client.session
 
 
+def test_logging_in_again_gives_no_new_totp_attempts(client, manager, manager_device):
+    """Le compteur 2FA est tenu par compte : se reconnecter avec le mot de passe ne le remet pas
+    à zéro (sinon le code à 6 chiffres se devine par séries de 5 essais)."""
+    login = {"username": "akissi", "password": PASSWORD}
+    client.post(reverse("accounts:manager_login"), login)
+    for _ in range(3):
+        client.post(reverse("accounts:otp_verify"), {"token": "000000"})
+    client.post(reverse("accounts:logout"))
+    client.post(reverse("accounts:manager_login"), login)
+    for _ in range(2):
+        response = client.post(reverse("accounts:otp_verify"), {"token": "000000"})
+    assert response["Location"] == reverse("accounts:manager_login")
+    assert AuditLog.objects.filter(
+        action=AuditAction.LOGIN_LOCKOUT, target_id=str(manager.pk)
+    ).exists()
+
+    # Bloqué 15 min : le bon mot de passe n'ouvre plus de session…
+    response = client.post(reverse("accounts:manager_login"), login)
+    assert response.status_code == 200
+    assert "Trop de codes 2FA incorrects" in response.content.decode()
+    assert "_auth_user_id" not in client.session
+
+
+def test_a_blocked_session_cannot_submit_the_right_totp(client, manager, manager_device):
+    client.post(reverse("accounts:manager_login"), {"username": "akissi", "password": PASSWORD})
+    for _ in range(5):
+        services.otp_failed(manager)  # 5 échecs depuis un autre onglet
+    response = client.post(reverse("accounts:otp_verify"), {"token": token_for(manager_device)})
+    assert response["Location"] == reverse("accounts:manager_login")
+    assert "_auth_user_id" not in client.session
+
+
+def test_right_totp_resets_the_counter(client, manager, manager_device):
+    client.post(reverse("accounts:manager_login"), {"username": "akissi", "password": PASSWORD})
+    for _ in range(4):
+        client.post(reverse("accounts:otp_verify"), {"token": "000000"})
+    manager_device.refresh_from_db()
+    manager_device.throttle_reset()  # django-otp impose aussi un délai croissant entre essais
+    response = client.post(reverse("accounts:otp_verify"), {"token": token_for(manager_device)})
+    assert response["Location"] == reverse("dashboard:home")
+    assert not services.otp_blocked(manager)
+    services.otp_failed(manager)
+    assert not services.otp_blocked(manager)
+
+
 # ------------------------------------------------------------------ session
 def test_session_expires_after_inactivity(login_as, operator):
     settings_ = BusinessSettings.load()
@@ -201,12 +250,76 @@ def test_manager_session_is_shorter(login_as, manager):
     assert client.get(reverse("dashboard:home"))["Location"] == reverse("accounts:login")
 
 
-# ------------------------------------------------------------------- poste
-def test_workstation_cookie_is_recorded_in_audit(client, operator, manager, login_as):
-    from apps.accounts.models import Workstation
+# ------------------------------------------------------------ terminaux
+def test_unregistered_terminal_hides_the_team_and_refuses_pins(client, operator):
+    client.cookies.pop(WORKSTATION_COOKIE)
+    response = client.get(reverse("accounts:login"))
+    content = response.content.decode()
+    assert response.status_code == 403
+    assert "Terminal non enregistré" in content
+    assert operator.get_full_name() not in content
 
-    caisse = Workstation.objects.create(name="Caisse 1", kind="CAISSE")
-    client.post(reverse("accounts:workstation"), {"workstation": caisse.pk})
+    # Ni PIN, ni verrouillage possible depuis un navigateur quelconque.
+    for _ in range(6):
+        response = client.post(pin_url(operator), {"pin": "0000"})
+        assert response["Location"] == reverse("accounts:login")
+    assert not services.is_locked(operator.username)
+    assert client.post(pin_url(operator), {"pin": "2580"})["Location"] == reverse("accounts:login")
+    assert "_auth_user_id" not in client.session
+
+
+def test_pin_backend_requires_a_registered_terminal(rf, operator, terminal):
+    from django.contrib.auth import authenticate
+
+    request = rf.post("/")
+    request.workstation = None
+    assert authenticate(request, username="awa", pin="2580") is None
+    request.workstation = terminal
+    assert authenticate(request, username="awa", pin="2580") == operator
+
+
+def test_forged_or_inactive_workstation_cookie_is_ignored(client, operator, terminal):
+    signed = client.cookies[WORKSTATION_COOKIE].value
+    client.cookies[WORKSTATION_COOKIE] = str(terminal.pk)  # non signé : falsifié
+    assert client.get(reverse("accounts:login")).status_code == 403
+
+    client.cookies[WORKSTATION_COOKIE] = signed
+    assert client.get(reverse("accounts:login")).status_code == 200
+    Workstation.objects.filter(pk=terminal.pk).update(is_active=False)  # poste retiré
+    assert client.get(reverse("accounts:login")).status_code == 403
+
+
+def test_only_a_verified_manager_registers_a_terminal(client, login_as, operator, manager):
+    client.cookies.pop(WORKSTATION_COOKIE)
+    response = client.get(reverse("accounts:workstation"))
+    assert response["Location"] == reverse("accounts:manager_login")
+    assert login_as(operator).get(reverse("accounts:workstation")).status_code == 403
+    client.post(reverse("accounts:logout"))
+    response = login_as(manager, otp=False).get(reverse("accounts:workstation"))
+    assert response["Location"] == reverse("accounts:otp_verify")
+
+
+def test_manager_registers_terminal_then_team_can_log_in(
+    client, login_as, manager, operator, manager_device
+):
+    client.cookies.pop(WORKSTATION_COOKIE)
+    cuisine = Workstation.objects.create(name="Cuisine", kind="CUISINE")
+    # Demandé depuis l'écran « Terminal non enregistré » : retour ici après la 2FA.
+    client.get(reverse("accounts:workstation"))
+    client.post(reverse("accounts:manager_login"), {"username": "akissi", "password": PASSWORD})
+    response = client.post(reverse("accounts:otp_verify"), {"token": token_for(manager_device)})
+    assert response["Location"] == reverse("accounts:workstation")
+
+    response = client.post(reverse("accounts:workstation"), {"workstation": cuisine.pk})
+    assert response["Location"] == reverse("accounts:login")
+    assert "_auth_user_id" not in client.session  # le gérant ne reste pas connecté
+    assert AuditLog.objects.filter(reason="Terminal enregistré", target_id=str(cuisine.pk)).exists()
+
+    assert operator.get_full_name() in client.get(reverse("accounts:login")).content.decode()
+    assert client.post(pin_url(operator), {"pin": "2580"})["Location"] == reverse("orders:home")
+
+
+def test_workstation_cookie_is_recorded_in_audit(login_as, operator, manager):
     client = login_as(manager)
     client.post(reverse("accounts:user_reset_pin", args=[operator.pk]))
     assert AuditLog.objects.filter(reason="PIN réinitialisé").get().workstation == "Caisse 1"

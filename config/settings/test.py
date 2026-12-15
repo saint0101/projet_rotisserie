@@ -11,6 +11,7 @@ DEBUG = False
 ENV_NAME = "test"
 ALLOWED_HOSTS = ["testserver", "localhost"]
 API_DOCS_ENABLED = True
+DEMO_COMMANDS_ALLOWED = True
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

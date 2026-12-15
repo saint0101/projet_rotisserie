@@ -3,12 +3,14 @@
 Toute modification d'un compte est tracée dans le journal d'audit (action USER_CHANGE).
 """
 
+import logging
 import secrets
 from typing import Any
 
 from axes.models import AccessAttempt
 from axes.utils import reset as axes_reset
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.http import HttpRequest
 from django.utils.text import slugify
@@ -17,6 +19,8 @@ from apps.audit.models import AuditAction
 from apps.audit.services import changes, record, snapshot
 
 from .models import PIN_LENGTH, Role, User
+
+logger = logging.getLogger(__name__)
 
 USER_AUDIT_FIELDS = ("username", "first_name", "last_name", "role", "phone", "is_active")
 
@@ -187,10 +191,88 @@ def unlock(actor: User, user: User, *, request: HttpRequest | None = None) -> No
     record(actor, AuditAction.USER_CHANGE, user, reason="Compte déverrouillé", request=request)
 
 
-def check_manager_pin(pin: str) -> User | None:
+# --------------------------------------------- limites d'essais (code du gérant, 2FA)
+# Compteurs dans le cache (Redis en prod : partagé entre les workers). Une fenêtre de 15 min
+# s'ouvre au 1er échec ; au 5e, l'action est bloquée 15 min. 10 000 PIN ou 1 000 000 de codes
+# TOTP ne se devinent donc plus par essais successifs.
+MAX_SECRET_FAILURES = 5
+SECRET_LOCK_SECONDS = 15 * 60
+
+
+class TooManyAttempts(PinError):
+    """Trop d'essais : l'action est bloquée pendant SECRET_LOCK_SECONDS."""
+
+
+def _failure_key(kind: str, user: Any) -> str:
+    return f"tr:failures:{kind}:{getattr(user, 'pk', None) or 'anonyme'}"
+
+
+def _register_failure(kind: str, user: Any) -> int:
+    key = _failure_key(kind, user)
+    cache.add(key, 0, timeout=SECRET_LOCK_SECONDS)
+    try:
+        failures = cache.incr(key)
+    except ValueError:  # clé expirée entre add et incr
+        cache.set(key, 1, timeout=SECRET_LOCK_SECONDS)
+        failures = 1
+    if failures >= MAX_SECRET_FAILURES:
+        cache.set(key, failures, timeout=SECRET_LOCK_SECONDS)  # blocage complet de 15 min
+    return failures
+
+
+def _is_blocked(kind: str, user: Any) -> bool:
+    return (cache.get(_failure_key(kind, user)) or 0) >= MAX_SECRET_FAILURES
+
+
+def _clear_failures(kind: str, user: Any) -> None:
+    cache.delete(_failure_key(kind, user))
+
+
+MANAGER_PIN_BLOCKED = (
+    "Trop de codes du gérant incorrects : réessayez dans 15 minutes ou faites valider "
+    "l'action par le gérant lui-même."
+)
+
+
+def check_manager_pin(
+    pin: str, *, actor: Any = None, request: HttpRequest | None = None
+) -> User | None:
     """Validation d'une action « CODE » sur un poste (remise, annulation…) : renvoie le gérant
-    dont le PIN correspond. Utilisé à partir de la phase 4."""
+    dont le PIN correspond, ou None.
+
+    5 codes faux par la même personne bloquent la saisie du code 15 min (TooManyAttempts) et
+    sont tracés dans le journal d'audit : sans cela, un PIN à 4 chiffres se devine en minutes.
+    """
+    if _is_blocked("manager_pin", actor):
+        raise TooManyAttempts(MANAGER_PIN_BLOCKED)
     for manager in User.objects.filter(role=Role.GERANT, is_active=True).exclude(pin_hash=""):
         if manager.check_pin(pin):
+            _clear_failures("manager_pin", actor)
             return manager
+    failures = _register_failure("manager_pin", actor)
+    logger.warning("Code du gérant incorrect (utilisateur %s, échec %s)", actor, failures)
+    if failures >= MAX_SECRET_FAILURES:
+        record(
+            actor,
+            AuditAction.LOGIN_LOCKOUT,
+            actor if getattr(actor, "pk", None) else None,
+            reason=f"{MAX_SECRET_FAILURES} codes du gérant incorrects : saisie bloquée 15 min",
+            request=request,
+        )
+        raise TooManyAttempts(MANAGER_PIN_BLOCKED)
     return None
+
+
+def otp_blocked(user: Any) -> bool:
+    """Le gérant a saisi trop de codes 2FA faux : connexion refusée 15 min, même avec le bon
+    mot de passe (le compteur ne dépend pas de la session)."""
+    return _is_blocked("otp", user)
+
+
+def otp_failed(user: Any) -> bool:
+    """Compte un code 2FA faux ; renvoie True quand le compte vient d'être bloqué."""
+    return _register_failure("otp", user) >= MAX_SECRET_FAILURES
+
+
+def otp_succeeded(user: Any) -> None:
+    _clear_failures("otp", user)

@@ -61,7 +61,17 @@ def test_seed_demo_is_idempotent():
     assert Product.objects.count() == 21
 
 
-def test_seed_demo_is_refused_in_production(settings):
-    settings.ENV_NAME = "prod"
-    with pytest.raises(CommandError):
-        call_command("seed_demo", verbosity=0)
+@pytest.mark.parametrize("command", ["seed_demo", "demo_totp"])
+def test_demo_commands_are_refused_outside_development(settings, command):
+    """Comptes au PIN connu et code 2FA affiché : jamais sur un serveur (test ou prod)."""
+    settings.DEMO_COMMANDS_ALLOWED = False
+    args = ["akissi"] if command == "demo_totp" else []
+    with pytest.raises(CommandError, match="DEMO_COMMANDS_ALLOWED"):
+        call_command(command, *args, verbosity=0)
+    assert not User.objects.exists()
+
+
+def test_server_settings_never_allow_demo_commands(settings):
+    """prod.py sert aussi au serveur de test : la valeur y est figée, pas lue dans l'env."""
+    source = (settings.BASE_DIR / "config" / "settings" / "prod.py").read_text()
+    assert "\nDEMO_COMMANDS_ALLOWED = False" in source

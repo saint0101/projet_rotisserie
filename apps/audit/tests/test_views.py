@@ -38,7 +38,8 @@ def test_list_filters_and_csv_export(login_as, manager, operator):
     assert "#042" not in body
 
 
-def test_record_captures_ip_and_changes_helper(rf, manager):
+def test_record_captures_ip_and_changes_helper(rf, manager, settings):
+    settings.TRUSTED_PROXY_COUNT = 2  # Cloudflare → Nginx (prod)
     request = rf.get("/", HTTP_X_FORWARDED_FOR="41.207.1.2, 10.0.0.1")
     entry = record(manager, AuditAction.EXPORT, target_label="Commandes", request=request)
     assert entry.ip_address == "41.207.1.2"
@@ -46,3 +47,11 @@ def test_record_captures_ip_and_changes_helper(rf, manager):
     before = snapshot(zone, ["name", "fee"])
     zone.fee = 2000
     assert changes(before, snapshot(zone, ["name", "fee"])) == ({"fee": 1000}, {"fee": 2000})
+
+
+def test_audit_csv_neutralizes_formulas(login_as, manager):
+    record(manager, AuditAction.EXPORT, target_label="=1+1", reason="@SUM(A1)")
+    response = login_as(manager).get(reverse("audit:list"), {"format": "csv"})
+    body = response.content.decode("utf-8-sig")
+    assert "'=1+1" in body
+    assert "'@SUM(A1)" in body

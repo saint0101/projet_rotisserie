@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.permissions import permission_required
+from apps.exports.services import csv_safe
 
 from .models import AuditAction, AuditLog
 
@@ -74,17 +75,17 @@ def _csv(qs: QuerySet[AuditLog]) -> HttpResponse:
     writer = csv.writer(response)
     writer.writerow(["Date", "Auteur", "Action", "Objet", "Avant", "Après", "Motif", "Poste", "IP"])
     for e in qs.iterator(chunk_size=500):
-        writer.writerow(
-            [
-                timezone.localtime(e.at).strftime("%Y-%m-%d %H:%M:%S"),
-                e.actor.get_full_name() if e.actor else "système",
-                e.get_action_display(),
-                e.target_repr,
-                e.before or "",
-                e.after or "",
-                e.reason,
-                e.workstation,
-                e.ip_address or "",
-            ]
-        )
+        row = [
+            timezone.localtime(e.at).strftime("%Y-%m-%d %H:%M:%S"),
+            e.actor.get_full_name() if e.actor else "système",
+            e.get_action_display(),
+            e.target_repr,
+            e.before or "",
+            e.after or "",
+            e.reason,
+            e.workstation,
+            e.ip_address or "",
+        ]
+        # Objet, motif, avant/après reprennent des saisies (noms, notes) : pas de formules.
+        writer.writerow([csv_safe(value) for value in row])
     return response

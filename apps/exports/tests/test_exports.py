@@ -75,3 +75,35 @@ def test_operator_cannot_export(login_as, operator):
         login_as(operator).get(reverse("exports:download", args=["clients", "csv"])).status_code
         == 403
     )
+
+
+FORMULA = '=HYPERLINK("http://exemple.invalid","Ouvrir")'
+
+
+def test_csv_export_neutralizes_formulas(login_as, manager, demo):
+    """Un nom saisi comme une formule ne s'exécute pas à l'ouverture de l'export."""
+    from apps.customers.models import Customer
+    from apps.exports.services import csv_safe
+
+    Customer.objects.filter(pk=Customer.objects.first().pk).update(name=FORMULA)
+    response = login_as(manager).get(reverse("exports:download", args=["clients", "csv"]))
+    content = b"".join(response.streaming_content).decode("utf-8-sig")
+    assert "'" + FORMULA.replace('"', '""') in content
+    assert csv_safe("+225 07") == "'+225 07"
+    assert csv_safe("-1") == "'-1"
+    assert csv_safe(-1500) == -1500  # les montants restent des nombres
+    assert csv_safe("Aya") == "Aya"
+
+
+def test_excel_export_keeps_formulas_as_text(login_as, manager, demo):
+    import zipfile
+
+    from apps.customers.models import Customer
+
+    Customer.objects.filter(pk=Customer.objects.first().pk).update(name=FORMULA)
+    response = login_as(manager).get(reverse("exports:download", args=["clients", "xlsx"]))
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        sheet_xml = archive.read("xl/worksheets/sheet1.xml").decode()
+    assert "<f>" not in sheet_xml  # aucune cellule formule
+    values = [c.value for row in load_workbook(io.BytesIO(response.content)).active for c in row]
+    assert FORMULA in values

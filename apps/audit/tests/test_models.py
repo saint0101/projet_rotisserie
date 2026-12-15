@@ -67,3 +67,33 @@ def test_database_allows_purge_after_one_year_only():
         cursor.execute("DELETE FROM audit_auditlog WHERE at < now() - interval '1 year'")
     assert not AuditLog.objects.filter(pk=old_id).exists()
     assert AuditLog.objects.filter(pk=recent.pk).exists()
+
+
+@pytest.mark.parametrize(
+    ("proxies", "forwarded", "remote", "expected"),
+    [
+        (0, "1.2.3.4", "10.0.0.5", "10.0.0.5"),  # sans proxy : X-Forwarded-For ignoré
+        # Cloudflare ajoute l'IP du client, Nginx celle de Cloudflare : le début est falsifiable.
+        (2, "6.6.6.6, 41.202.1.10, 172.68.1.1", "10.0.0.2", "41.202.1.10"),
+        (2, "41.202.1.10, 172.68.1.1", "10.0.0.2", "41.202.1.10"),
+        (2, "172.68.1.1", "10.0.0.2", None),  # chaîne incomplète : rien plutôt qu'une IP fausse
+        (1, "pas-une-ip", "10.0.0.2", None),  # valeur invalide : l'audit s'enregistre quand même
+    ],
+)
+def test_client_ip_cannot_be_forged(rf, settings, proxies, forwarded, remote, expected):
+    from apps.audit.services import client_ip
+
+    settings.TRUSTED_PROXY_COUNT = proxies
+    request = rf.get(
+        "/", HTTP_X_FORWARDED_FOR=forwarded, HTTP_CF_CONNECTING_IP="6.6.6.6", REMOTE_ADDR=remote
+    )
+    assert client_ip(request) == expected
+
+
+def test_audit_survives_a_junk_forwarded_header(rf, settings, manager):
+    from apps.audit.services import record
+
+    settings.TRUSTED_PROXY_COUNT = 1
+    request = rf.get("/", HTTP_X_FORWARDED_FOR="<script>")
+    entry = record(manager, AuditAction.USER_CHANGE, manager, request=request)
+    assert entry.ip_address is None

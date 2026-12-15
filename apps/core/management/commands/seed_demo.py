@@ -1,7 +1,7 @@
 """manage.py seed_demo : charge les données de démonstration de la maquette validée.
 
 Idempotent : les données de référence sont créées ou mises à jour ; les commandes de
-démo ne sont créées que si la base n'en contient aucune. Refusé en production.
+démo ne sont créées que si la base n'en contient aucune. Refusé hors développement (DEMO_COMMANDS_ALLOWED).
 
 Les commandes de la maquette sont recalculées pour respecter les règles du CDC :
 prix du canal (RG-04), suppléments d'options, frais de zone et livraison offerte
@@ -109,8 +109,11 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        if settings.ENV_NAME == "prod":
-            raise CommandError("seed_demo est interdit en production.")
+        if not settings.DEMO_COMMANDS_ALLOWED:
+            raise CommandError(
+                "seed_demo est réservé au développement (comptes au PIN connu) : "
+                "DEMO_COMMANDS_ALLOWED est désactivé."
+            )
         with transaction.atomic():
             self.seed_reference_data()
             password = self.seed_users()

@@ -1,0 +1,15 @@
+{% extends "layouts/auth.html" %}
+{% load ui %}
+{% block title %}Terminal non enregistré{% endblock %}
+{% block content %}
+<section class="card card-body text-center" style="max-width: 30rem" aria-labelledby="terminal-t">
+  <span class="text-primary fs-1 mb-2">{% icon "smartphone" %}</span>
+  <h1 id="terminal-t" class="h2">Terminal non enregistré</h1>
+  <p>L'équipe se connecte avec son code uniquement depuis les postes et téléphones enregistrés par le gérant.</p>
+  <p class="text-body-secondary">Gérant : connectez-vous sur ce terminal pour l'enregistrer (une seule fois).</p>
+  <div class="d-grid gap-2">
+    <a href="{% url 'accounts:workstation' %}" class="btn btn-primary btn-lg">{% icon "settings" %}Enregistrer ce terminal</a>
+    <a href="{% url 'accounts:manager_login' %}" class="btn btn-outline-primary btn-lg">{% icon "shield" %}Espace gérant</a>
+  </div>
+</section>
+{% endblock %}

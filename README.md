@@ -17,7 +17,7 @@ Ce dépôt contient le **lot 1 (MVP)**, dont la mise en production est prévue l
 Prérequis : Docker Desktop et [uv](https://docs.astral.sh/uv/). Node.js n'est pas nécessaire.
 
 ```bash
-cp .env.example .env      # facultatif en dev
+# .env (facultatif en dev) : non versionné, modèle .env.example à demander au responsable du projet
 make up                   # web, worker, beat, PostgreSQL, Redis, Mailpit (Docker)
 ```
 

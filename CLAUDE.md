@@ -111,6 +111,15 @@ Schéma et règles garanties en base : `docs/ARCHITECTURE.md`. Points clés :
 - **Mode papier** (`continuity.services`) : `start_outage` / `end_outage`, `reenter_order()` (crée via `create_order(..., reentered_at=)`, puis si « déjà servi » : `record_payment(enforce_cash_rules=False)` + transition `close_reentered` Validée → Livrée, réservée aux bons ressaisis). Écrans `/ressaisie/` (panne, liste du jour) et `/ressaisie/nouvelle/` (écran de saisie en mode ressaisie, `ReentryInputSerializer`).
 - **Sauvegardes** : `scripts/backup.sh`, `restore.sh`, `restore_test.sh` ; service `backup` (profil compose) ; `make backup`, `make restore-test` ; `BACKUP_DIR` active le contrôle `backup` de `/health/` (`apps/continuity/backups.py`). Procédure : `docs/SAUVEGARDES.md`.
 
+## Sécurité (audit du 14/12/2026, branche fix/securite)
+- **Terminaux enregistrés** : la liste de l'équipe et la connexion par PIN ne marchent que sur un terminal dont le cookie de poste signé (`tr_poste`) a été posé par le gérant 2FA (`/connexion/poste/`, bouton « Enregistrer ce terminal » dans Utilisateurs ; le gérant est ensuite déconnecté). Sinon : écran « Terminal non enregistré » (403) et `PinBackend` refuse. Retirer un poste = le désactiver. En dev : se connecter comme gérant (`demo_totp akissi`) puis enregistrer le navigateur. Tests : fixture `terminal`.
+- **Limites d'essais** (`accounts.services`, cache Redis, 5 échecs → blocage 15 min, audit LOGIN_LOCKOUT) : code du gérant par personne (`check_manager_pin(pin, actor=, request=)` lève `TooManyAttempts` ; à appeler hors transaction), 2FA par compte (`otp_failed` / `otp_blocked` : se reconnecter ne redonne pas d'essais).
+- **Démo** : `seed_demo` / `demo_totp` exigent `DEMO_COMMANDS_ALLOWED` (vrai en dev et pytest, figé à faux dans `prod.py`, donc aussi sur le serveur de test).
+- **Exports** : `exports.services.csv_safe()` / `xlsx_cells()` neutralisent les formules (exports et CSV du journal d'audit).
+- **IP de l'audit** : `TRUSTED_PROXY_COUNT` (0 par défaut, 2 en prod pour Cloudflare → Nginx) ; seule l'entrée de `X-Forwarded-For` posée par nos proxys est retenue, une valeur invalide donne None.
+- `.env.example` n'est plus versionné (`.gitignore`). Le mot de passe SMTP qui y figurait reste dans l'historique public : il doit être révoqué.
+- Restent à traiter en phase 7 : `FORWARDED_ALLOW_IPS` (défaut `*` dans `docker/entrypoint.sh`) à limiter à Nginx, CSP, configuration Nginx, chiffrement des sauvegardes hors site, changement forcé du mot de passe provisoire du gérant.
+
 ## Règles métier critiques (testées)
 - Rôles : GERANT, OPERATEUR, CUISINE, LIVREUR ; matrice centralisée dans `accounts/permissions.py`, appliquée aux vues HTML et à l'API.
 - Canaux : TELEPHONE, WHATSAPP, YANGO_FOOD, GLOVO, COMPTOIR, en données paramétrables (RG-01). Prix par canal (RG-04, EF-15).

@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import workstation_of
 from apps.accounts.permissions import has_perm, permission_required
-from apps.accounts.services import check_manager_pin
+from apps.accounts.services import TooManyAttempts, check_manager_pin
 from apps.catalog.services import menu_for_channel
 from apps.core.layout import layout_context
 from apps.delivery import services as delivery_services
@@ -345,7 +345,11 @@ def change_status(request: HttpRequest, pk: int) -> HttpResponse:
     target = request.POST.get("to", "")
     reason = Reason.objects.filter(pk=request.POST.get("reason") or 0).first()
     pin = request.POST.get("manager_pin", "")
-    manager = check_manager_pin(pin) if pin else None
+    try:
+        manager = check_manager_pin(pin, actor=request.user, request=request) if pin else None
+    except TooManyAttempts as exc:
+        messages.error(request, str(exc))
+        return redirect("orders:detail", pk=pk)
     if pin and manager is None:
         messages.error(request, "Code du gérant incorrect.")
         return redirect("orders:detail", pk=pk)

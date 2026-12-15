@@ -186,6 +186,44 @@ def test_discount_by_operator_needs_manager_pin(shop, operator, manager):
     assert AuditLog.objects.get(action=AuditAction.DISCOUNT).after["remise"] == 1000
 
 
+def test_wrong_manager_codes_block_discounts_per_person(shop, operator, manager):
+    from tests.factories import UserFactory
+
+    discount = {"kind": "AMOUNT", "value": 1000, "reason_id": shop.reasons.discount.pk}
+    for _ in range(4):
+        with pytest.raises(services.OrderInputError, match="Code du gérant incorrect"):
+            services.create_order(
+                operator, phone_order(shop, discount=discount, manager_pin="0000")
+            )
+    with pytest.raises(services.OrderInputError, match="Trop de codes du gérant"):
+        services.create_order(operator, phone_order(shop, discount=discount, manager_pin="0000"))
+    with pytest.raises(services.OrderInputError, match="Trop de codes du gérant"):
+        services.create_order(operator, phone_order(shop, discount=discount, manager_pin="7391"))
+    assert AuditLog.objects.filter(action=AuditAction.LOGIN_LOCKOUT).count() == 1
+
+    # Un autre opérateur n'est pas bloqué par les erreurs d'Awa.
+    colleague = UserFactory(username="brice", role="OPERATEUR")
+    order, _ = services.create_order(
+        colleague, phone_order(shop, discount=discount, manager_pin="7391")
+    )
+    assert order.discount_approved_by == manager
+
+
+def test_blocked_manager_code_also_blocks_late_updates(shop, operator, manager):
+    from apps.accounts import services as account_services
+    from apps.orders import transitions
+
+    order, _ = services.create_order(operator, phone_order(shop))
+    kitchen = type(operator).objects.create(username="moussa", role="CUISINE")
+    transitions.apply(order.pk, OrderStatus.EN_PREPARATION, kitchen)
+    for _ in range(5):
+        account_services._register_failure("manager_pin", operator)
+    with pytest.raises(services.OrderInputError, match="Trop de codes du gérant"):
+        services.update_order(
+            operator, order.pk, phone_order(shop, manager_pin="7391"), reason="Ajout"
+        )
+
+
 def test_discount_requires_a_reason(shop, operator):
     with pytest.raises(services.OrderInputError, match="motif de la remise"):
         services.create_order(

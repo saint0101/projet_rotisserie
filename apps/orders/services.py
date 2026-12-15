@@ -17,7 +17,7 @@ from django.utils import timezone
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import PERMISSIONS, role_allows
-from apps.accounts.services import check_manager_pin
+from apps.accounts.services import TooManyAttempts, check_manager_pin
 from apps.audit.models import AuditAction
 from apps.audit.services import record
 from apps.catalog.models import Option, Product
@@ -328,19 +328,33 @@ def _platform_time(data: dict[str, Any], channel: Channel, now: dt.datetime) -> 
     return moment
 
 
-def _approve_discount(actor: Any, pv: Preview, data: dict[str, Any]) -> Any:
+def _approve_discount(actor: Any, pv: Preview, data: dict[str, Any], request: Any = None) -> Any:
     if not pv.totals.discount_amount:
         return None
     if not pv.discount_needs_manager:
         return actor if getattr(actor, "role", None) == Role.GERANT else None
     if actor.role not in PERMISSIONS["orders.discount"].with_manager_code:
         raise OrderInputError("Votre rôle ne permet pas d'accorder une remise.", "discount")
-    manager = check_manager_pin(data.get("manager_pin") or "")
+    manager = _manager_from_pin(actor, data, request)
     if manager is None:
         raise OrderInputError(
             "Code du gérant incorrect : la remise n'est pas validée (RG-14).", "discount"
         )
     return manager
+
+
+def _manager_from_pin(actor: Any, data: dict[str, Any], request: Any = None) -> Any:
+    """Gérant dont le code a été saisi sur le poste (None si absent ou faux).
+
+    À appeler hors de toute transaction : le blocage après 5 essais est tracé dans l'audit,
+    qu'une annulation de la transaction effacerait."""
+    pin = data.get("manager_pin") or ""
+    if not pin:
+        return None
+    try:
+        return check_manager_pin(pin, actor=actor, request=request)
+    except TooManyAttempts as exc:
+        raise OrderInputError(str(exc), "manager_pin") from exc
 
 
 def create_order(
@@ -366,7 +380,7 @@ def create_order(
     platform_time = _platform_time(data, pv.channel, reentered_at or now)
     if reentered_at is not None and not role_allows(actor, "orders.reenter"):
         raise OrderInputError("Votre rôle ne permet pas de ressaisir des bons papier.")
-    approved_by = _approve_discount(actor, pv, data)
+    approved_by = _approve_discount(actor, pv, data, request)
     entry_seconds = max(0, min(int(data.get("entry_seconds") or 0), 3600))
     customer = pv.customer
     try:
@@ -544,6 +558,7 @@ def update_order(
     """
     if not reason.strip():
         raise OrderInputError("Le motif de la modification est obligatoire (EF-10).", "reason")
+    pin_manager = None if manager is not None else _manager_from_pin(actor, data, request)
     with transaction.atomic():
         order = Order.objects.select_for_update().select_related("channel").get(pk=order_id)
         if order.status in EDITABLE_BEFORE_PREP:
@@ -558,7 +573,7 @@ def update_order(
         if not role_allows(actor, needed):
             if getattr(actor, "role", None) not in PERMISSIONS[needed].with_manager_code:
                 raise OrderInputError("Votre rôle ne permet pas de modifier cette commande.")
-            approved_by = manager or check_manager_pin(data.get("manager_pin") or "")
+            approved_by = manager or pin_manager
             if approved_by is None:
                 raise OrderInputError(
                     "La préparation a commencé : le code du gérant est demandé (RG-08).",

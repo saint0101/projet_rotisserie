@@ -88,7 +88,7 @@ def test_manager_cannot_deactivate_own_account(login_as, manager):
     assert manager.is_active
 
 
-def test_list_shows_locked_accounts_and_matrix(login_as, manager, operator, client):
+def test_list_shows_locked_accounts_and_matrix(login_as, manager, operator, client, terminal):
     for _ in range(5):
         client.post(reverse("accounts:pin_login", args=[operator.username]), {"pin": "0000"})
     content = login_as(manager).get(reverse("accounts:user_list")).content.decode()

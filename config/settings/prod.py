@@ -9,6 +9,8 @@ from .base import *
 DEBUG = False
 ENV_NAME = env("ENV_NAME", default="prod")
 API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=False)
+DEMO_COMMANDS_ALLOWED = False  # comptes de démo au PIN connu : jamais sur un serveur exposé
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=2)  # Cloudflare → Nginx
 # Sonde HEALTHCHECK du conteneur (Host: 127.0.0.1) ; le trafic public passe par Nginx.
 ALLOWED_HOSTS = [*ALLOWED_HOSTS, "localhost", "127.0.0.1"]
 

@@ -18,6 +18,13 @@ DEBUG = env.bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 ENV_NAME = env("ENV_NAME", default="dev")  # dev | test | prod
+# seed_demo / demo_totp (comptes au PIN connu, code 2FA affiché) : postes de développement
+# seulement. Activé dans dev.py et test.py (pytest), jamais sur un serveur sauf choix explicite.
+DEMO_COMMANDS_ALLOWED = env.bool("DEMO_COMMANDS_ALLOWED", default=False)
+# Nombre de proxys de confiance devant l'application (Cloudflare + Nginx = 2). L'IP du client,
+# notée dans l'audit, est l'entrée de X-Forwarded-For ajoutée par le plus lointain d'entre eux ;
+# les entrées précédentes viennent du client et ne sont pas fiables. 0 = REMOTE_ADDR.
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=0)
 
 DJANGO_APPS = [
     "daphne",  # runserver ASGI en dev (doit précéder staticfiles)

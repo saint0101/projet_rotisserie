@@ -13,6 +13,7 @@ class PinBackend(ModelBackend):
 
     Le gérant ne se connecte pas par PIN : mot de passe + double authentification.
     Un PIN provisoire expiré (24 h) est refusé. Les échecs sont comptés par axes.
+    Le terminal doit avoir été enregistré par le gérant (cookie du poste, WorkstationMiddleware).
     """
 
     def authenticate(  # type: ignore[override]
@@ -24,6 +25,8 @@ class PinBackend(ModelBackend):
     ) -> User | None:
         if not username or not pin:
             return None
+        if getattr(request, "workstation", None) is None:
+            return None  # PIN accepté seulement depuis un terminal enregistré par le gérant
         try:
             user = User.objects.get(username=username)
         except User.DoesNotExist:

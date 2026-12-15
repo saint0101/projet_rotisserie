@@ -1,6 +1,6 @@
-"""manage.py demo_totp <identifiant> : affiche le code 2FA du moment (dev et test uniquement).
+"""manage.py demo_totp <identifiant> : affiche le code 2FA du moment (développement uniquement).
 
-Permet de se connecter à l'espace gérant de démo sans téléphone. Refusé en production.
+Permet de se connecter à l'espace gérant de démo sans téléphone. Refusé hors développement (DEMO_COMMANDS_ALLOWED).
 """
 
 import time
@@ -18,8 +18,10 @@ class Command(BaseCommand):
         parser.add_argument("username")
 
     def handle(self, *args, **options):
-        if settings.ENV_NAME == "prod":
-            raise CommandError("demo_totp est interdit en production.")
+        if not settings.DEMO_COMMANDS_ALLOWED:
+            raise CommandError(
+                "demo_totp est réservé au développement : DEMO_COMMANDS_ALLOWED est désactivé."
+            )
         device = TOTPDevice.objects.filter(
             user__username=options["username"], confirmed=True
         ).first()

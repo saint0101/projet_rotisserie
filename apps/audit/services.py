@@ -8,9 +8,11 @@
 
 import datetime as dt
 import decimal
+import ipaddress
 import uuid
 from typing import Any
 
+from django.conf import settings
 from django.db import models
 from django.http import HttpRequest
 
@@ -37,14 +39,26 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> tuple[dict[str, An
 
 
 def client_ip(request: HttpRequest | None) -> str | None:
+    """IP du client pour l'audit, non falsifiable par le client.
+
+    Chaque proxy ajoute à droite de X-Forwarded-For l'adresse qu'il voit : derrière
+    TRUSTED_PROXY_COUNT proxys de confiance, l'IP du client est la N-ième en partant de la
+    droite. Ce qui précède (et CF-Connecting-IP si on joint le serveur sans Cloudflare) est
+    écrit par le client. Une valeur qui n'est pas une IP est ignorée (elle ferait échouer
+    l'enregistrement de l'audit).
+    """
     if request is None:
         return None
-    # Derrière Cloudflare puis Nginx : l'IP réelle est dans CF-Connecting-IP / X-Forwarded-For.
-    forwarded = request.META.get("HTTP_CF_CONNECTING_IP") or request.META.get(
-        "HTTP_X_FORWARDED_FOR", ""
-    )
-    ip = forwarded.split(",")[0].strip() or request.META.get("REMOTE_ADDR")
-    return ip or None
+    candidate = request.META.get("REMOTE_ADDR", "")
+    proxies = settings.TRUSTED_PROXY_COUNT
+    if proxies > 0:
+        hops = [h.strip() for h in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")]
+        hops = [h for h in hops if h]
+        candidate = hops[-proxies] if len(hops) >= proxies else ""
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return None
 
 
 def record(

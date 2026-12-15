@@ -144,3 +144,42 @@ def test_edit_screen_and_update(login_as, operator, shop):
     )
     assert response.json()["ok"] is True
     assert Order.objects.get(pk=order_id).items_total == 3500
+
+
+def test_manager_code_is_blocked_after_five_wrong_tries(login_as, operator, manager, shop):
+    """Sans limite, un PIN à 4 chiffres se devine en quelques minutes (RG-08, RG-14)."""
+    from apps.audit.models import AuditAction, AuditLog
+    from apps.orders import transitions
+
+    client = login_as(operator)
+    order_id = post_json(client, reverse("orders:submit"), payload(shop)).json()["id"]
+    transitions.apply(
+        order_id, OrderStatus.EN_PREPARATION, UserFactory(username="moussa", role="CUISINE")
+    )
+    url = reverse("orders:change_status", args=[order_id])
+    cancel = {"to": "ANNULEE", "reason": shop.reasons.cancel.pk}
+    for pin in ("0000", "0001", "0002", "0003", "0004"):
+        client.post(url, {**cancel, "manager_pin": pin})
+    assert AuditLog.objects.filter(
+        action=AuditAction.LOGIN_LOCKOUT, target_id=str(operator.pk)
+    ).exists()
+
+    # Même le bon code est refusé pendant le blocage.
+    response = client.post(url, {**cancel, "manager_pin": "7391"}, follow=True)
+    assert "Trop de codes du gérant incorrects" in response.content.decode()
+    assert Order.objects.get(pk=order_id).status == OrderStatus.EN_PREPARATION
+
+
+def test_api_transition_answers_429_when_manager_code_is_blocked(login_as, operator, manager, shop):
+    from apps.accounts import services as account_services
+
+    client = login_as(operator)
+    order_id = post_json(client, reverse("orders:submit"), payload(shop)).json()["id"]
+    for _ in range(5):
+        account_services._register_failure("manager_pin", operator)
+    response = post_json(
+        client,
+        f"/api/v1/orders/{order_id}/transition/",
+        {"to": "ANNULEE", "reason_id": shop.reasons.cancel.pk, "manager_pin": "7391"},
+    )
+    assert response.status_code == 429

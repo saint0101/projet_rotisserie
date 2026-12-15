@@ -27,7 +27,7 @@ def test_home_sends_each_role_to_its_space(login_as, role, target):
     assert response["Location"] == reverse(target)
 
 
-def test_login_page_renders_brand_and_local_assets(client):
+def test_login_page_renders_brand_and_local_assets(client, terminal):
     content = client.get(reverse("accounts:login")).content.decode()
     assert "Qui êtes-vous ?" in content
     assert "données non réelles" not in content  # pas de bandeau d'environnement

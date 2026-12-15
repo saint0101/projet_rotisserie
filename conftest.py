@@ -7,6 +7,31 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 from tests.factories import UserFactory
 
 
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    """Compteurs d'essais (code du gérant, 2FA) dans le cache : repartir de zéro à chaque test."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.fixture
+def terminal(client, db):
+    """Le client devient un terminal enregistré par le gérant (poste « Caisse 1 »)."""
+    from django.core.signing import get_cookie_signer
+
+    from apps.accounts.middleware import WORKSTATION_COOKIE
+    from apps.accounts.models import Workstation
+
+    workstation, _ = Workstation.objects.get_or_create(name="Caisse 1", defaults={"kind": "CAISSE"})
+    client.cookies[WORKSTATION_COOKIE] = get_cookie_signer(salt=WORKSTATION_COOKIE + "poste").sign(
+        str(workstation.pk)
+    )
+    return workstation
+
+
 @pytest.fixture
 def operator(db):
     user = UserFactory(username="awa", role="OPERATEUR")

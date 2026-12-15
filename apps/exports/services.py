@@ -274,6 +274,31 @@ def filename(dataset: Dataset, p: Period, ext: str) -> str:
     return f"tasty-roasty_{dataset.key}{suffix}_{stamp}.{ext}"
 
 
+# Injection de formules (CSV/Excel) : un nom de client saisi « =HYPERLINK(...) » s'exécuterait
+# à l'ouverture de l'export sur le poste du gérant. Les textes concernés sont neutralisés.
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_safe(value: Any) -> Any:
+    """CSV : apostrophe devant un texte qu'un tableur lirait comme une formule (OWASP)."""
+    if isinstance(value, str) and value.startswith(FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
+def xlsx_cells(sheet: Any, row: Row) -> list[Any]:
+    """Excel : un texte reste du texte (openpyxl écrit en formule tout texte commençant par =)."""
+    cells: list[Any] = []
+    for value in row:
+        if isinstance(value, str) and value.startswith("="):
+            cell = WriteOnlyCell(sheet, value=value)
+            cell.data_type = "s"
+            cells.append(cell)
+        else:
+            cells.append(value)
+    return cells
+
+
 class _Echo:
     def write(self, value: str) -> str:
         return value
@@ -287,7 +312,7 @@ def csv_response(dataset: Dataset, p: Period) -> StreamingHttpResponse:
         yield "﻿"
         yield writer.writerow(dataset.header)
         for row in dataset.rows(p):
-            yield writer.writerow(row)
+            yield writer.writerow([csv_safe(value) for value in row])
 
     response = StreamingHttpResponse(stream(), content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{filename(dataset, p, "csv")}"'
@@ -304,7 +329,7 @@ def xlsx_response(dataset: Dataset, p: Period) -> HttpResponse:
         header.append(cell)
     sheet.append(header)
     for row in dataset.rows(p):
-        sheet.append(row)
+        sheet.append(xlsx_cells(sheet, row))
     buffer = io.BytesIO()
     workbook.save(buffer)
     response = HttpResponse(
